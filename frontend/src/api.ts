@@ -34,7 +34,10 @@ export interface TemplateInfo {
 
 export interface Overview {
   rooms: RoomSummary[];
-  user: { id: string; last_room: string | null; hold: string; hold_minutes: number; default_template: string | null };
+  user: {
+    id: string; last_room: string | null; hold: string; hold_minutes: number;
+    default_template: string | null; area_entity?: string | null;
+  };
   templates: TemplateInfo[];
   global_permissions: Perms;
   device_types: Record<string, { icon: string; commands: string[]; roles: string[] }>;
@@ -82,10 +85,14 @@ export interface DeviceView {
   missing: string[];
 }
 
+export interface NetworkAction { kind: string; command?: string; service?: string; data?: Record<string, unknown> }
+
 export interface CommandEntry {
   source: string;
   named_on?: string;
   label?: string;
+  action?: NetworkAction;
+  custom?: boolean;
   library?: { set_id: string; button: string; licence: string };
 }
 
@@ -100,6 +107,12 @@ export interface DeviceSetup {
   code_set: { id: string; name: string; source: string; licence: string } | null;
   extra_commands: string[];
   commands: Record<string, CommandEntry>;
+  entity_id?: string | null;
+  remote_entity?: string | null;
+  media_entity?: string | null;
+  platform?: string | null;
+  apps?: string[];
+  app_sources?: string[];
 }
 
 export interface RoomAction {
@@ -159,7 +172,17 @@ export interface SetSummary {
   matched_buttons?: string[];
 }
 
-export interface Suggestion { entity_id: string; name: string; type: string; platform: string }
+export interface Suggestion { entity_id: string; name: string; type: string; platform: string; keymap: boolean }
+
+export interface Guess {
+  area_id: string | null;
+  applied: boolean;
+  prominent: boolean;
+  room: string | null;
+  guess: { area_id: string | null; confidence: number; level: "high" | "medium" | "low"; reasons: string[] };
+  signals: { bermuda_entity: string | null; bermuda: string | null; unifi: string | null; occupied: string[]; trackers: string[] };
+  area_sensors: string[];
+}
 
 export interface MigrationPreview {
   state_found: boolean;
@@ -198,7 +221,10 @@ export class RemoteApi {
   deleteTemplate = (template_id: string) => this.ws<void>("template/delete", { template_id });
   updateRoom = (area_id: string, data: Record<string, unknown>) => this.ws<void>("room/update", { area_id, ...data });
   createDevice = (area_id: string, data: Record<string, unknown>) =>
-    this.ws<{ device_id: string }>("device/create", { area_id, ...data });
+    this.ws<{ device_id: string; commands: number }>("device/create", { area_id, ...data });
+  guess = () => this.ws<Guess>("guess");
+  setNetworkCommand = (device_id: string, command: string, action: NetworkAction) =>
+    this.ws<void>("code/network", { device_id, command, action });
   updateDevice = (device_id: string, data: Record<string, unknown>) => this.ws<void>("device/update", { device_id, ...data });
   deleteDevice = (device_id: string) => this.ws<void>("device/delete", { device_id });
   send = (device_id: string, command: string, confirm = false) =>

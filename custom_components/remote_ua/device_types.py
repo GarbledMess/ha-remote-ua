@@ -18,6 +18,8 @@ ROLE_NUMBERS: Final = "numbers"
 ROLE_INPUT: Final = "input"
 ROLE_APPS: Final = "apps"
 ROLE_MENU: Final = "menu"
+#: Pseudo-role: shown only on the device's own remote, under "More".
+ROLE_MORE: Final = "more"
 
 #: Display order of roles in a combined remote.
 ROLES: Final = (
@@ -168,6 +170,8 @@ DEVICE_TYPES: Final[dict[str, DeviceType]] = {
                 *_NAV,
                 _c("menu", ROLE_MENU, "mdi:menu"),
                 *_PLAYBACK,
+                _c("previous", ROLE_PLAYBACK, "mdi:skip-previous"),
+                _c("next", ROLE_PLAYBACK, "mdi:skip-next"),
                 *_VOLUME,
             ),
             roles=(ROLE_POWER, ROLE_NAVIGATION, ROLE_PLAYBACK, ROLE_MENU, ROLE_APPS),
@@ -212,6 +216,21 @@ DEVICE_TYPES: Final[dict[str, DeviceType]] = {
         ),
     )
 }
+
+#: Commands no type lists by default but devices may have (network devices
+#: in particular), with their role and icon.
+EXTRA_COMMANDS: Final[dict[str, CommandDef]] = {
+    c.name: c
+    for c in (
+        _c("power_on", ROLE_MORE, "mdi:power-on"),
+        _c("power_off", ROLE_MORE, "mdi:power-off"),
+        _c("previous", ROLE_PLAYBACK, "mdi:skip-previous"),
+        _c("next", ROLE_PLAYBACK, "mdi:skip-next"),
+    )
+}
+
+#: Prefix of app/source launch commands (role "apps").
+APP_PREFIX: Final = "app_"
 
 #: Aliases from library button names (HA core enum members, Flipper button
 #: names, HAIR aliases) to canonical command names. Keys are normalised with

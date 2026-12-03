@@ -2,7 +2,7 @@
 import { LitElement, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
-  RemoteApi, type ButtonView, type Hass, type Layout, type LayoutSection, type Overview,
+  RemoteApi, type ButtonView, type Guess, type Hass, type Layout, type LayoutSection, type Overview,
   type RoomView, type Suggestion, type Transmitter,
 } from "./api";
 import { cardStyles } from "./styles";
@@ -14,6 +14,24 @@ import "./setup-panel";
 const VERSION = "0.1.0";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
+const PIN_KEY = "remote_ua.pinned_room";
+
+function readPin(): string | null {
+  try {
+    return window.localStorage.getItem(PIN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writePin(areaId: string | null): void {
+  try {
+    if (areaId) window.localStorage.setItem(PIN_KEY, areaId);
+    else window.localStorage.removeItem(PIN_KEY);
+  } catch {
+    /* storage blocked: pinning is a convenience */
+  }
+}
 
 interface CardConfig { type: string; room?: string; title?: string }
 
@@ -45,6 +63,8 @@ export class RemoteUaCard extends LitElement {
   @state() private draft: Layout | null = null;
   @state() private templateName = "";
   @state() private templateShared = false;
+  @state() private guess?: Guess;
+  @state() private pinned: string | null = readPin();
 
   private api?: RemoteApi;
   private unsubEvents?: () => Promise<void>;
@@ -117,8 +137,18 @@ export class RemoteUaCard extends LitElement {
       return;
     }
     const rooms = this.overview.rooms;
-    const pinned = this.config.room;
-    const wanted = pinned ?? this.areaId ?? this.overview.user.last_room ?? rooms.find((r) => r.configured)?.area_id ?? rooms[0]?.area_id;
+    const pinned = this.config.room ?? this.pinned ?? undefined;
+    this.guess = undefined;
+    if (!pinned) {
+      try {
+        // Re-guessed on every open and every return to the app; the user's
+        // hold setting decides whether the guess replaces their pick.
+        this.guess = await this.api.guess();
+      } catch {
+        /* detection is optional */
+      }
+    }
+    const wanted = pinned ?? this.guess?.area_id ?? this.areaId ?? this.overview.user.last_room ?? rooms.find((r) => r.configured)?.area_id ?? rooms[0]?.area_id;
     this.areaId = rooms.some((r) => r.area_id === wanted) ? wanted : rooms[0]?.area_id;
     await this.loadRoom();
   }
@@ -138,7 +168,8 @@ export class RemoteUaCard extends LitElement {
     this.areaId = areaId;
     this.tab = "room";
     this.draft = null;
-    await this.api?.updateUser({ last_room: areaId });
+    this.guess = undefined;
+    await this.api?.updateUser({ last_room: areaId, manual: true });
     await this.loadRoom();
   }
 
@@ -269,7 +300,45 @@ export class RemoteUaCard extends LitElement {
       ${room.permissions.edit
         ? html`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.templateShared} @change=${(e: Event) => (this.templateShared = (e.target as HTMLInputElement).checked)} />${t("layout.shared")}</label>`
         : nothing}
-      <div class="actions-row"><button class="action" ?disabled=${!this.templateName} @click=${this.saveTemplate}>${t("save")}</button></div>`;
+      <div class="actions-row"><button class="action" ?disabled=${!this.templateName} @click=${this.saveTemplate}>${t("save")}</button></div>
+      ${this.renderMe()}`;
+  }
+
+  private async updateMe(data: Record<string, unknown>): Promise<void> {
+    await this.api?.updateUser(data);
+    this.overview = await this.api!.overview();
+  }
+
+  private renderMe(): TemplateResult {
+    const user = this.overview!.user;
+    const room = this.room!;
+    const g = this.guess;
+    const sensors = g?.area_sensors ?? [];
+    return html`<h3>${t("me.title")}</h3>
+      ${g?.room ? html`<div class="note">${t("me.now", { room: g.room, level: g.guess.level })}</div>` : nothing}
+      <label class="field">${t("me.hold")}
+        <select data-field="hold" @change=${(e: Event) => this.updateMe({ hold: (e.target as HTMLSelectElement).value })}>
+          ${["guess_on_open", "guess_after", "sticky"].map((h) => html`<option value=${h} ?selected=${h === user.hold}>${t(`hold.${h}`)}</option>`)}
+        </select></label>
+      ${user.hold === "guess_after"
+        ? html`<label class="field">${t("me.minutes")}<input type="number" min="1" .value=${String(user.hold_minutes)}
+            @change=${(e: Event) => this.updateMe({ hold_minutes: Number((e.target as HTMLInputElement).value) || 10 })} /></label>`
+        : nothing}
+      ${sensors.length
+        ? html`<label class="field">${t("me.sensor")}
+            <select @change=${(e: Event) => this.updateMe({ area_entity: (e.target as HTMLSelectElement).value || null })}>
+              <option value="">${t("me.sensor_auto")}</option>
+              ${sensors.map((x) => html`<option value=${x} ?selected=${x === user.area_entity}>${x}</option>`)}
+            </select></label>`
+        : nothing}
+      ${this.config.room
+        ? nothing
+        : html`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.pinned === room.area_id}
+              @change=${(e: Event) => {
+                this.pinned = (e.target as HTMLInputElement).checked ? room.area_id : null;
+                writePin(this.pinned);
+              }} />${t("me.pin", { room: room.name ?? "" })}</label>
+            <div class="note">${t("me.pin_note")}</div>`}`;
   }
 
   // ---------------------------------------------------------------- render
@@ -279,11 +348,11 @@ export class RemoteUaCard extends LitElement {
     const room = this.room;
     const canSetup = room && (room.permissions.edit || room.permissions.learn);
     return html`<div class="header">
-      ${this.config.room
-        ? html`<div class="grow" style="flex:1;font-size:16px">${this.config.title ?? room?.name ?? ""}</div>`
-        : html`<div class="rooms" role="tablist" aria-label=${t("room.pick")}>
+      ${this.config.room || this.pinned
+        ? html`<div class="grow" style="flex:1;font-size:16px">${this.config.title ?? room?.name ?? ""}${this.pinned && !this.config.room ? html` ${icon("mdi:pin")}` : nothing}</div>`
+        : html`<div class="rooms ${this.guess?.prominent ? "prominent" : ""}" role="tablist" aria-label=${t("room.pick")}>
             ${rooms.map((r) => html`<button class="chip ${r.area_id === this.areaId ? "on" : ""} ${r.configured ? "" : "dim"}"
-              role="tab" aria-selected=${r.area_id === this.areaId} @click=${() => this.pickRoom(r.area_id)}>${r.name}</button>`)}
+              role="tab" aria-selected=${r.area_id === this.areaId} title=${r.name} @click=${() => this.pickRoom(r.area_id)}>${this.guess?.applied && r.area_id === this.areaId ? icon("mdi:map-marker") : nothing}${r.name}</button>`)}
           </div>`}
       ${canSetup && room?.permissions.learn
         ? html`<button class="icon-btn ${this.learnMode ? "on" : ""}" title="Learn mode" aria-pressed=${this.learnMode}
@@ -376,6 +445,9 @@ export class RemoteUaCard extends LitElement {
       @ua-open-library=${(e: CustomEvent) => (this.dialog = { kind: "library", deviceId: e.detail.deviceId })}
       @ua-open-train=${(e: CustomEvent) => (this.dialog = { kind: "train", deviceId: e.detail.deviceId })}
     >
+      ${this.guess?.prominent && !this.pinned && !this.config.room
+        ? html`<div class="banner unsure">${icon("mdi:map-marker-question")}<span class="grow">${t("guess.unsure")}</span></div>`
+        : nothing}
       ${this.renderHeader()}
       ${this.heard
         ? html`<div class="banner"><span class="grow">${t("heard.banner", { room: this.heard.room, protocol: this.heard.protocol })}</span>

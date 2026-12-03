@@ -35,7 +35,8 @@ CONF_HAIR: Final = "hair_enabled"
 # Backends
 BACKEND_BROADLINK: Final = "broadlink"
 BACKEND_INFRARED: Final = "infrared"
-BACKENDS: Final = (BACKEND_BROADLINK, BACKEND_INFRARED)
+BACKEND_NETWORK: Final = "network"
+BACKENDS: Final = (BACKEND_BROADLINK, BACKEND_INFRARED, BACKEND_NETWORK)
 
 # Code sources
 SOURCE_BROADLINK_NAMED: Final = "broadlink_named"
@@ -44,6 +45,7 @@ SOURCE_LIBRARY: Final = "library"
 SOURCE_PASTED: Final = "pasted"
 SOURCE_TRAINED: Final = "trained"
 SOURCE_MIGRATED: Final = "migrated"
+SOURCE_NETWORK: Final = "network"
 
 # Room choice behaviour ("hold")
 HOLD_STICKY: Final = "sticky"

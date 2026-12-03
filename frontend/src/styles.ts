@@ -47,6 +47,9 @@ export const cardStyles = css`
     color: var(--text-primary-color, #fff);
   }
   .chip.dim { opacity: 0.6; }
+  .chip ha-icon { --mdc-icon-size: 16px; margin: -2px 4px 0 -4px; vertical-align: middle; }
+  .rooms.prominent { flex-wrap: wrap; overflow: visible; padding: 4px; border-radius: 14px; outline: 2px solid var(--ua-accent); }
+  .rooms.prominent .chip { padding: 9px 16px; font-size: 15px; }
   .icon-btn {
     border: none;
     background: transparent;
@@ -165,6 +168,7 @@ export const cardStyles = css`
     font-size: 14px;
   }
   .banner .grow { flex: 1; }
+  .banner.unsure { background: rgba(255, 152, 0, 0.16); }
   .toast {
     position: sticky;
     bottom: 0;

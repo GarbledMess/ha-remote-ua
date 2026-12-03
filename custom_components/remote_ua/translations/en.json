@@ -43,6 +43,9 @@
     "no_transmitter_can_send": {
       "message": "No transmitter for this device can send {command}."
     },
+    "network_failed": {
+      "message": "Could not send {command}: {error}."
+    },
     "unsupported_transmitter": {
       "message": "{entity_id} cannot send IR codes."
     },

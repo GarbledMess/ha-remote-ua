@@ -34,6 +34,7 @@ from .capture import CaptureHub
 from .const import (
     BACKEND_BROADLINK,
     BACKEND_INFRARED,
+    BACKEND_NETWORK,
     CONF_FLIPPER,
     CONF_HAIR,
     CONF_PERMISSIONS,
@@ -45,12 +46,13 @@ from .const import (
     SOURCE_CAPTURED,
     SOURCE_LIBRARY,
     SOURCE_MIGRATED,
+    SOURCE_NETWORK,
     SOURCE_PASTED,
     SOURCE_TRAINED,
     TEMPLATE_ROLE,
     TEMPLATE_ROOM,
 )
-from .device_types import DEVICE_TYPES, guess_type, slug_command
+from .device_types import APP_PREFIX, DEVICE_TYPES, guess_type, slug_command
 from .ircodec import IRCode, identity_label, similar
 from .layout import (
     choose_template,
@@ -66,6 +68,8 @@ from .library.ha_core import HACoreSource
 from .library.hair import HairSource
 from .library.imported import ImportedSource, detect_format, parse_import
 from .migration import parse_dashboard, plan
+from .network import KEYMAP_PLATFORMS, app_sources, network_entries
+from .presence import combine, decide, gather
 from .store import RemoteStorage, new_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -224,6 +228,7 @@ class RemoteManager:
                 "hold": settings.get("hold"),
                 "hold_minutes": settings.get("hold_minutes"),
                 "default_template": settings.get("default_template"),
+                "area_entity": settings.get("area_entity"),
             },
             "templates": [full_template(), *templates],
             "global_permissions": perms.summary(user, self.global_permissions, None),
@@ -285,7 +290,7 @@ class RemoteManager:
                 "receivers": self.room_receivers(area_id),
                 "default_template": room.get("default_template"),
                 "room_permissions": room.get("permissions", {}),
-                "devices": [_setup_device(d) for d in room_devices],
+                "devices": [self._setup_device(d) for d in room_devices],
             }
         return view
 
@@ -293,8 +298,11 @@ class RemoteManager:
         """Auto-detected media_player/remote entities in an area."""
         ent_reg = er.async_get(self.hass)
         dev_reg = dr.async_get(self.hass)
-        used = {d.get("entity_id") for d in self.storage.devices.values()}
-        out = []
+        used: set[str | None] = set()
+        for d in self.storage.devices.values():
+            used.update((d.get("entity_id"), d.get("remote_entity"), d.get("media_entity")))
+        out: list[dict[str, Any]] = []
+        seen: dict[str, int] = {}
         for entry in ent_reg.entities.values():
             if entry.domain not in ("media_player", "remote") or entry.disabled:
                 continue
@@ -315,17 +323,25 @@ class RemoteManager:
                 or entry.device_class
                 or entry.original_device_class
             )
-            out.append(
-                {
-                    "entity_id": entry.entity_id,
-                    "name": (state.attributes.get("friendly_name") if state else None)
-                    or entry.name
-                    or entry.original_name
-                    or entry.entity_id,
-                    "type": guess_type(entry.domain, device_class, entry.platform),
-                    "platform": entry.platform,
-                }
-            )
+            item = {
+                "entity_id": entry.entity_id,
+                "name": (state.attributes.get("friendly_name") if state else None)
+                or entry.name
+                or entry.original_name
+                or entry.entity_id,
+                "type": guess_type(entry.domain, device_class, entry.platform),
+                "platform": entry.platform,
+                "keymap": entry.platform in KEYMAP_PLATFORMS,
+            }
+            # One suggestion per HA device; prefer its media_player (it has
+            # apps and state), the remote is found again when it is added.
+            key = entry.device_id or entry.entity_id
+            if key in seen:
+                if entry.domain == "media_player":
+                    out[seen[key]] = item
+                continue
+            seen[key] = len(out)
+            out.append(item)
         return out
 
     # ------------------------------------------------------------ user state
@@ -334,10 +350,40 @@ class RemoteManager:
     def set_user(self, user: User, changes: dict[str, Any]) -> None:
         """Update a user's own settings."""
         settings = self.storage.user(user.id)
-        for key in ("last_room", "hold", "hold_minutes", "default_template"):
+        for key in ("last_room", "hold", "hold_minutes", "default_template", "area_entity"):
             if key in changes:
                 settings[key] = changes[key]
+        if changes.get("manual") and "last_room" in changes:
+            settings["picked_at"] = time.time()
         self.storage.async_schedule_save()
+
+    def guess_room(self, user: User) -> dict[str, Any]:
+        """Guess the user's room and apply their hold setting."""
+        settings = self.storage.user(user.id)
+        signals = gather(self.hass, user.id, settings)
+        rooms = {a for a, r in self.storage.rooms.items() if r.get("device_ids")}
+        guess = combine(signals, rooms)
+        result = decide(settings, guess, time.time())
+        if result["applied"] and result["area_id"] != settings.get("last_room"):
+            settings["last_room"] = result["area_id"]
+            self.storage.async_schedule_save()
+        area_sensors = [
+            s.entity_id
+            for s in self.hass.states.async_all("sensor")
+            if "area_id" in s.attributes and "current_mac" in s.attributes
+        ]
+        return result | {
+            "guess": guess,
+            "room": self.area_name(guess["area_id"]) if guess["area_id"] else None,
+            "signals": {
+                "bermuda_entity": signals.bermuda_entity,
+                "bermuda": signals.bermuda,
+                "unifi": signals.unifi,
+                "occupied": sorted(signals.occupied),
+                "trackers": signals.trackers,
+            },
+            "area_sensors": area_sensors,
+        }
 
     @callback
     def choose_room_template(self, user: User, area_id: str, template_id: str | None) -> None:
@@ -470,6 +516,10 @@ class RemoteManager:
             "code_set": None,
             "created": dt_util.utcnow().isoformat(),
         }
+        if device["backend"] == BACKEND_NETWORK:
+            if not device["entity_id"]:
+                raise HomeAssistantError("network devices need an entity")
+            self._refresh_network(device, data.get("apps"))
         self.storage.devices[device_id] = device
         room["device_ids"].append(device_id)
         if device["transmitter"] and device["transmitter"] not in room["transmitters"]:
@@ -494,6 +544,12 @@ class RemoteManager:
         ):
             if key in changes:
                 device[key] = changes[key]
+        if device.get("backend") == BACKEND_NETWORK and (
+            {"entity_id", "backend", "apps"} & changes.keys() or changes.get("refresh")
+        ):
+            if not device.get("entity_id"):
+                raise HomeAssistantError("network devices need an entity")
+            self._refresh_network(device, changes.get("apps", device.get("apps")))
         if "area_id" in changes and changes["area_id"] != device["area_id"]:
             new_room = self.room_or_raise(changes["area_id"], create=True)
             old_room = self.storage.rooms.get(device["area_id"])
@@ -515,6 +571,54 @@ class RemoteManager:
             room["roles"] = {r: d for r, d in room.get("roles", {}).items() if d != device_id}
         del self.storage.devices[device_id]
         self._changed("device", device["area_id"])
+
+    def _refresh_network(self, device: dict[str, Any], apps: list[str] | None) -> None:
+        """(Re)build a network device's commands from its entities.
+
+        Commands the user set by hand, and codes from any other source, stay.
+        """
+        commands, related = network_entries(self.hass, device["entity_id"], apps)
+        device["remote_entity"] = related["remote"]
+        device["media_entity"] = related["media_player"]
+        device["platform"] = related["platform"]
+        device["apps"] = (
+            apps
+            if apps is not None
+            else [
+                c["label"]
+                for n, c in commands.items()
+                if n.startswith(APP_PREFIX) and c.get("label")
+            ]
+        )
+        kept = {
+            name: entry
+            for name, entry in device.get("commands", {}).items()
+            if entry.get("source") != SOURCE_NETWORK or entry.get("custom")
+        }
+        device["commands"] = {**commands, **kept}
+        device["extra_commands"] = [
+            c
+            for c in device.get("extra_commands", [])
+            if c in device["commands"] or not c.startswith(APP_PREFIX)
+        ]
+
+    def _setup_device(self, device: dict[str, Any]) -> dict[str, Any]:
+        out = _setup_device(device)
+        if device.get("backend") == BACKEND_NETWORK:
+            out["app_sources"] = app_sources(self.hass, device.get("media_entity"))
+        return out
+
+    def set_network_command(
+        self, user: User, device_id: str, command: str, action: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Set what one button of a network device sends, by hand."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        if device.get("backend") != BACKEND_NETWORK:
+            raise HomeAssistantError("only network devices take network commands")
+        entry = self._set_entry(device, command, SOURCE_NETWORK, action=action, custom=True)
+        self._changed("codes", device["area_id"])
+        return entry
 
     # ------------------------------------------------------------- codes
 

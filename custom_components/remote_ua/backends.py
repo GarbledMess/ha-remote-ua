@@ -20,8 +20,9 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from .const import DOMAIN
+from .const import DOMAIN, SOURCE_NETWORK
 from .ircodec import IRCode, code_to_broadlink
+from .network import NetworkError, async_send_network
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -130,6 +131,11 @@ async def async_send_device_command(
     entry = device.get("commands", {}).get(command)
     if not entry:
         raise SendError("command_not_set", command=command)
+    if entry.get("source") == SOURCE_NETWORK:
+        try:
+            return await async_send_network(hass, device, entry, context)
+        except NetworkError as err:
+            raise SendError("network_failed", command=command, error=str(err)) from err
     code_data = entry.get("code")
     code = IRCode.from_dict(code_data) if code_data else None
     named_on = entry.get("named_on")

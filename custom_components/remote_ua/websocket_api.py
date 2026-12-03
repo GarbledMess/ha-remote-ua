@@ -155,6 +155,8 @@ async def ws_transmitters(
         vol.Optional("hold"): vol.In(HOLDS),
         vol.Optional("hold_minutes"): vol.All(int, vol.Range(min=1, max=24 * 60)),
         vol.Optional("default_template"): vol.Any(str, None),
+        vol.Optional("area_entity"): vol.Any(str, None),
+        vol.Optional("manual"): bool,
     }
 )
 @websocket_api.async_response
@@ -166,6 +168,14 @@ async def ws_user_update(
     changes = {k: v for k, v in msg.items() if k not in ("id", "type")}
     _manager(hass).set_user(connection.user, changes)
     connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/guess"})
+@websocket_api.async_response
+@_guard
+async def ws_guess(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Guess the caller's room (applies their hold setting)."""
+    connection.send_result(msg["id"], _manager(hass).guess_room(connection.user))
 
 
 @websocket_api.websocket_command(
@@ -279,6 +289,7 @@ _DEVICE_FIELDS: dict[Any, Any] = {
     vol.Optional("fallback_transmitter"): vol.Any(str, None),
     vol.Optional("broadlink_device"): str,
     vol.Optional("entity_id"): vol.Any(str, None),
+    vol.Optional("apps"): vol.Any([str], None),
 }
 
 
@@ -299,7 +310,9 @@ async def ws_device_create(
     data = {k: v for k, v in msg.items() if k not in ("id", "type", "area_id", "device_type")}
     data["type"] = msg.get("device_type", "generic")
     device = _manager(hass).create_device(connection.user, msg["area_id"], data)
-    connection.send_result(msg["id"], {"device_id": device["id"]})
+    connection.send_result(
+        msg["id"], {"device_id": device["id"], "commands": len(device["commands"])}
+    )
 
 
 @websocket_api.websocket_command(
@@ -309,6 +322,7 @@ async def ws_device_create(
         vol.Optional("name"): vol.All(str, vol.Length(min=1, max=60)),
         vol.Optional("area_id"): str,
         vol.Optional("extra_commands"): [str],
+        vol.Optional("refresh"): bool,
         **_DEVICE_FIELDS,
     }
 )
@@ -335,6 +349,38 @@ async def ws_device_delete(
 ) -> None:
     """Remove a device."""
     _manager(hass).delete_device(connection.user, msg["device_id"])
+    connection.send_result(msg["id"])
+
+
+_NETWORK_ACTION = vol.Any(
+    vol.Schema({vol.Required("kind"): vol.In(("remote", "adb")), vol.Required("command"): str}),
+    vol.Schema(
+        {
+            vol.Required("kind"): "service",
+            vol.Required("service"): vol.Match(r"^media_player\.[a-z_]+$"),
+            vol.Optional("data", default=dict): dict,
+        }
+    ),
+)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/code/network",
+        vol.Required("device_id"): str,
+        vol.Required("command"): str,
+        vol.Required("action"): _NETWORK_ACTION,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_code_network(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Set by hand what a network device's button sends."""
+    _manager(hass).set_network_command(
+        connection.user, msg["device_id"], msg["command"], msg["action"]
+    )
     connection.send_result(msg["id"])
 
 
@@ -737,6 +783,7 @@ COMMANDS = (
     ws_suggestions,
     ws_transmitters,
     ws_user_update,
+    ws_guess,
     ws_layout_choose,
     ws_layout_save,
     ws_template_save,
@@ -750,6 +797,7 @@ COMMANDS = (
     ws_code_paste,
     ws_code_store,
     ws_code_clear,
+    ws_code_network,
     ws_learn_broadlink,
     ws_capture,
     ws_library_search,

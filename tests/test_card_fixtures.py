@@ -18,6 +18,8 @@ from homeassistant.helpers import area_registry as ar
 from custom_components.remote_ua.ircodec import code_from_identity, flipper_identity
 from custom_components.remote_ua.manager import RemoteManager
 
+from .test_network import add_entities
+
 FIXTURES = Path(__file__).parent.parent / "frontend" / "test" / "fixtures"
 
 
@@ -62,6 +64,19 @@ async def test_card_fixtures(
                 flipper_identity("NECext", "EE 87 00 00", f"{0x10 + i:02X} 00 00 00")
             ),
         )
+    # A Fire TV through the Android Debug Bridge integration (stage 2).
+    fire_media, _ = add_entities(
+        hass,
+        living,
+        "androidtv",
+        "Fire TV",
+        sources=["Netflix", "Prime Video", "YouTube", "Disney+", "Plex", "BBC iPlayer"],
+    )
+    manager.create_device(
+        hass_admin_user,
+        living,
+        {"name": "Fire TV", "type": "streamer", "backend": "network", "entity_id": fire_media},
+    )
     manager.update_room(
         hass_admin_user,
         living,
@@ -111,6 +126,16 @@ async def test_card_fixtures(
         ],
         "library": await manager.library.async_search("samsung", "tv"),
     }
+    # Room guesses (stage 3): Bermuda puts the phone in the living room, then
+    # loses it and only an unrelated motion sensor is left.
+    hass.states.async_set(
+        "sensor.phone_area", "Living Room", {"area_id": living, "current_mac": "aa"}
+    )
+    manager.set_user(hass_admin_user, {"area_entity": "sensor.phone_area"})
+    data["guess_high"] = manager.guess_room(hass_admin_user)
+    hass.states.async_set("sensor.phone_area", "unknown", {"area_id": None, "current_mac": "aa"})
+    data["guess_low"] = manager.guess_room(hass_admin_user)
+    manager.set_user(hass_admin_user, {"area_entity": None})
     data["identify"] = await manager.library.async_identify(
         [
             code_from_identity(flipper_identity("Samsung32", "07 00 00 00", "02 00 00 00")),
@@ -126,7 +151,7 @@ async def test_card_fixtures(
                 json.dumps(value, indent=1, sort_keys=True) + "\n"
             )
         return
-    for name in ("overview_admin", "room_admin", "room_user"):
+    for name in ("overview_admin", "room_admin", "room_user", "guess_high", "guess_low"):
         committed = json.loads((FIXTURES / f"{name}.json").read_text())
         assert _shape(committed) == _shape(data[name]), (
             f"{name}.json is stale: run with UPDATE_CARD_FIXTURES=1"

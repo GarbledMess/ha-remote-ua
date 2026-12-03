@@ -11,13 +11,36 @@ else's remote.
 
 ## What it does
 
-- **Rooms are areas.** Pick a room on the card; your pick is remembered for you.
+- **Rooms are areas.** The card guesses which room you are in and opens it;
+  you can always pick another, and your pick is remembered for you.
+- **Room detection** combines, with a confidence:
+  1. the area of your phone from [Bermuda](https://github.com/agittins/bermuda)
+     (its "Area" sensor on the same device as one of your person's trackers,
+     or a sensor you choose);
+  2. occupancy, presence and motion sensors in each area (they say a room is
+     occupied, not by whom);
+  3. the UniFi access point your phone is connected to, mapped to that access
+     point's area (a coarse fallback).
+
+  Recent remote use is deliberately not a signal. When the guess is unsure the
+  card keeps your last room and shows the room picker up front. Per user you
+  choose when a guess may replace your pick: every time you open the remote
+  (including returning to the app), after N minutes, or never. A wall tablet
+  can be pinned to its room from the card (saved in that browser) or with
+  `room:` in the card config.
 - **Device types** (TV, soundbar, AV receiver, streamer, projector, fan, other)
   start as full remotes with sensible buttons and roles.
 - **Sends through** Broadlink `remote` entities (named commands, exactly as
   before, or raw codes) and native Home Assistant `infrared` emitters (ESPHome
   IR proxies, and Broadlinks on releases that give them one). Each device has a
   transmitter and an optional fallback.
+- **Network devices**: a `media_player`/`remote` entity from another
+  integration, no IR involved. Fire TV and other Android devices through the
+  Android Debug Bridge integration get every button as a key event, plus their
+  apps; Google TV (Android TV Remote), Roku and Apple TV use their own
+  integration's remote key names. Anything else gets the media controls its
+  entity supports, and any button can be set by hand to a remote command or a
+  `media_player` action.
 - **Finding codes**, stopping at the first thing that works:
   1. press a couple of buttons on the original remote near an `infrared`
      receiver and it identifies the code set ("Looks like Samsung TV, matched

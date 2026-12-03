@@ -28,7 +28,9 @@ after(async () => {
   await browser?.close();
 });
 
-async function mount({ role = "admin", dark = false, width = 390, height = 844 } = {}) {
+const FIRE_SUGGESTION = { entity_id: "media_player.living_room_fire_tv", name: "Fire TV", type: "streamer", platform: "androidtv", keymap: true };
+
+async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   const data = {
     overview: fixture("overview_admin"),
@@ -36,13 +38,19 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844 }
     transmitters: fixture("transmitters"),
     library: fixture("library"),
     identify: fixture("identify"),
+    guess: fixture(guess === "low" ? "guess_low" : "guess_high"),
+    suggestions,
   };
   if (role !== "admin") {
     data.overview.rooms = data.overview.rooms.map((r) => ({ ...r, permissions: { learn: false, edit: false, admin: false } }));
   }
-  await page.setContent(`<!doctype html><html><head><meta name="viewport" content="width=device-width">
+  // A real origin, so the card can use localStorage (pinned screens).
+  const body = `<!doctype html><html><head><meta name="viewport" content="width=device-width">
     <style>html,body{margin:0;font-family:Roboto,system-ui,sans-serif;${dark ? DARK : LIGHT}} #wrap{padding:12px}</style></head>
-    <body><div id="wrap"></div></body></html>`);
+    <body><div id="wrap"></div></body></html>`;
+  await page.route("http://card.test/**", (route) => route.fulfill({ contentType: "text/html", body }));
+  await page.goto("http://card.test/");
+  if (pin) await page.evaluate((pin) => window.localStorage.setItem("remote_ua.pinned_room", pin), pin);
   await page.addScriptTag({ content: stubsJs, type: "module" });
   await page.evaluate((data) => {
     window.__calls = [];
@@ -58,8 +66,14 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844 }
         if (t === "transmitters") return data.transmitters;
         if (t === "library/search") return data.library;
         if (t === "identify") return data.identify;
-        if (t === "suggestions") return [];
-        if (t === "device/create") return { device_id: "new_device" };
+        if (t === "suggestions") return data.suggestions;
+        if (t === "guess") return data.guess;
+        if (t === "user/update") {
+          const { type, id, manual, ...changes } = msg;
+          Object.assign(data.overview.user, changes);
+          return null;
+        }
+        if (t === "device/create") return { device_id: "new_device", commands: 33 };
         if (t === "candidate/send") return { sent: true, heard: true };
         if (t === "bind") return { bound: ["power"], kept: [], missing: ["record", "guide"] };
         if (t === "send") return { transmitter: "remote.living_room", heard: null };
@@ -102,8 +116,8 @@ test("combined room remote for an everyday user", async () => {
   assert.deepEqual(quick, ["Movie night", "Power", "Input"]);
   // Without learn/edit permission there is no learn-mode toggle.
   assert.equal(await c.locator('button[title="Learn mode"]').count(), 0);
-  // Buttons with no code are greyed out (record was left unlearned).
-  assert.equal(await c.locator('button.missing[title="Record"]').count(), 1);
+  // Buttons with no code are greyed out (the TV's guide was left unlearned).
+  assert.equal(await c.locator('button.missing[title="Guide"]').count(), 1);
   await page.screenshot({ path: join(shots, "01-room-remote-phone.png"), fullPage: true });
   await page.close();
 });
@@ -127,7 +141,7 @@ test("pressing a button sends that device's command, with hold-to-repeat", async
 test("each device keeps its full remote", async () => {
   const page = await mount({ role: "user" });
   const c = card(page);
-  await c.locator(".tab", { hasText: "TV" }).click();
+  await c.locator(".tab", { hasText: /^\s*TV\s*$/ }).click();
   await c.locator('button[title="Settings"]').waitFor();
   assert.ok((await c.locator(".section").count()) >= 5);
   await page.screenshot({ path: join(shots, "02-device-remote-tv.png"), fullPage: true });
@@ -203,8 +217,8 @@ test("guided learning walks missing buttons", async () => {
   const page = await mount({ role: "admin" });
   const c = card(page);
   await c.locator('button[title="Learn mode"]').click();
-  await c.locator('button.learnable[title="Record"]').click();
-  await c.getByText("Press Record on your remote.").waitFor();
+  await c.locator('button.learnable[title="Guide"]').click();
+  await c.getByText("Press Guide on your remote.").waitFor();
   await page.screenshot({ path: join(shots, "09-learn-mode.png") });
   await page.close();
 });
@@ -212,5 +226,108 @@ test("guided learning walks missing buttons", async () => {
 test("dark theme", async () => {
   const page = await mount({ role: "user", dark: true });
   await page.screenshot({ path: join(shots, "10-room-remote-dark.png"), fullPage: true });
+  await page.close();
+});
+
+test("Fire TV: a network device with its apps (stage 2)", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  // On the combined remote, apps and playback come from the Fire TV.
+  const room = fixture("room_user");
+  const fire = room.devices.find((d) => d.name === "Fire TV");
+  assert.equal(room.roles.apps, fire.id);
+  assert.equal(room.roles.playback, fire.id);
+  await c.locator(".tab", { hasText: "Fire TV" }).click();
+  const apps = await c.locator('[data-section$=":apps"] button').evaluateAll((els) => els.map((e) => e.title));
+  assert.deepEqual(apps, ["Netflix", "Prime Video", "YouTube", "Disney+", "Plex", "BBC iPlayer"]);
+  assert.equal(await c.locator(".section button.missing").count(), 0, "every Fire TV button works");
+  await page.screenshot({ path: join(shots, "11-fire-tv-remote.png"), fullPage: true });
+  await c.locator('button[title="Netflix"]').hover();
+  await page.mouse.down();
+  await page.mouse.up();
+  const send = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/send"));
+  assert.deepEqual([send.device_id, send.command], [fire.id, "app_netflix"]);
+  await page.close();
+});
+
+test("add device: a Fire TV found in the room needs no IR", async () => {
+  const page = await mount({ role: "admin", suggestions: [FIRE_SUGGESTION] });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Devices" }).click();
+  await c.locator("button", { hasText: "Add device" }).click();
+  await c.locator("ua-add-device .chip", { hasText: "Fire TV" }).click();
+  await c.getByText("Controlled over the network").waitFor();
+  assert.equal(await c.locator("ua-add-device select").count(), 1, "no transmitter picker");
+  await page.screenshot({ path: join(shots, "12-add-network-device.png") });
+  await c.locator("ua-add-device button", { hasText: "Next" }).click();
+  await c.getByText("33 buttons set up from Fire TV. Nothing to learn.").waitFor();
+  const create = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/device/create"));
+  assert.deepEqual([create.backend, create.entity_id, create.device_type], ["network", FIRE_SUGGESTION.entity_id, "streamer"]);
+  await page.close();
+});
+
+test("edit a network device: apps and hand-set commands", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Devices" }).click();
+  await c.locator("ua-devices-panel .row", { hasText: "Fire TV" }).first().click();
+  await c.getByText("Apps on the remote").waitFor();
+  await c.locator('ua-devices-panel [data-command="settings"] button', { hasText: "Set" }).click();
+  await c.locator("ua-devices-panel input").first().fill("input keyevent 176");
+  await c.locator("ua-devices-panel .row", { hasText: "Fire TV" }).first().evaluate((el) => el.scrollIntoView());
+  await page.screenshot({ path: join(shots, "13-edit-network-device.png") });
+  await c.locator("ua-devices-panel input").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shots, "13b-set-network-command.png") });
+  await c.locator("ua-devices-panel button", { hasText: "Save" }).click();
+  const set = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/code/network"));
+  assert.deepEqual([set.command, set.action], ["settings", { kind: "remote", command: "input keyevent 176" }]);
+  await c.locator("ua-devices-panel [data-apps] .chip", { hasText: "Plex" }).click();
+  const update = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/device/update"));
+  assert.deepEqual(update.apps, ["Netflix", "Prime Video", "YouTube", "Disney+", "BBC iPlayer"]);
+  await page.close();
+});
+
+test("room guess: a confident guess opens that room, marked as guessed (stage 3)", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  assert.equal(await c.locator(".chip.on ha-icon").count(), 1, "map marker on the guessed room");
+  assert.equal(await c.locator(".banner.unsure").count(), 0);
+  await page.close();
+});
+
+test("room guess: unsure keeps the last room and puts the picker up front", async () => {
+  const page = await mount({ role: "user", guess: "low" });
+  const c = card(page);
+  await c.getByText("Not sure which room you're in. Pick one:").waitFor();
+  assert.equal(await c.locator(".rooms.prominent").count(), 1);
+  await page.screenshot({ path: join(shots, "14-room-unsure.png") });
+  await c.locator(".chip", { hasText: "Bedroom" }).click();
+  const upd = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/user/update"));
+  assert.equal(upd.manual, true, "a tap is a manual pick");
+  assert.equal(await c.locator(".banner.unsure").count(), 0);
+  await page.close();
+});
+
+test("room choice settings and pinning a wall tablet", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator('select[data-field="hold"]').selectOption("guess_after");
+  const upd = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/user/update"));
+  assert.equal(upd.hold, "guess_after");
+  await c.getByText("Keep this screen on Living Room").click();
+  assert.equal(await page.evaluate(() => window.localStorage.getItem("remote_ua.pinned_room")), fixture("room_user").area_id);
+  assert.equal(await c.locator(".rooms").count(), 0, "a pinned screen hides the room picker");
+  await c.locator("h3", { hasText: "Room choice" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shots, "15-room-choice-settings.png") });
+  await page.close();
+});
+
+test("a pinned screen does not guess", async () => {
+  const page = await mount({ role: "user", pin: "living_room" });
+  const calls = await page.evaluate(() => window.__calls.map((m) => m.type));
+  assert.ok(!calls.includes("remote_ua/guess"));
   await page.close();
 });

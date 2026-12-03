@@ -71,6 +71,7 @@ export class UaAddDevice extends UaDialog {
   @state() private query = "";
   @state() private busy = false;
   @state() private result = "";
+  @state() private network = false;
   private unsub?: () => Promise<void>;
 
   connectedCallback(): void {
@@ -90,13 +91,26 @@ export class UaAddDevice extends UaDialog {
 
   private async createDevice(): Promise<void> {
     await this.guard(async () => {
+      const name = this.name || typeLabel(this.type);
+      if (this.entityId) {
+        // Network device (Fire TV and other integrations): its buttons come
+        // from the integration, nothing to identify or learn.
+        const res = await this.api.createDevice(this.room.area_id, {
+          name, device_type: this.type, backend: "network", entity_id: this.entityId,
+        });
+        this.deviceId = res.device_id;
+        this.result = t("net.added", { count: res.commands, name });
+        this.network = true;
+        this.step = "done";
+        fire(this, "ua-changed");
+        return;
+      }
       const backend = this.transmitter.startsWith("infrared.") ? "infrared" : "broadlink";
       const res = await this.api.createDevice(this.room.area_id, {
-        name: this.name || typeLabel(this.type),
+        name,
         device_type: this.type,
         backend,
         transmitter: this.transmitter || null,
-        entity_id: this.entityId,
       });
       this.deviceId = res.device_id;
       this.step = "identify";
@@ -161,7 +175,10 @@ export class UaAddDevice extends UaDialog {
             <div class="actions-row">
               ${this.suggestions.map(
                 (s) => html`<button class="chip ${this.entityId === s.entity_id ? "on" : ""}"
-                  @click=${() => { this.entityId = s.entity_id; this.name = s.name; this.type = s.type; }}>${s.name}</button>`,
+                  @click=${() => {
+                    if (this.entityId === s.entity_id) { this.entityId = null; return; }
+                    this.entityId = s.entity_id; this.name = s.name; this.type = s.type;
+                  }}>${s.name}</button>`,
               )}
             </div>`
         : nothing}
@@ -175,17 +192,19 @@ export class UaAddDevice extends UaDialog {
           )}
         </select>
       </label>
-      <label class="field">${t("device.transmitter")}
-        <select @change=${(e: Event) => (this.transmitter = (e.target as HTMLSelectElement).value)}>
-          ${this.emitters().map(
-            (x) => html`<option value=${x.entity_id} ?selected=${x.entity_id === this.transmitter}>
-              ${x.name}${x.area_name ? ` (${x.area_name})` : ""}</option>`,
-          )}
-        </select>
-      </label>
+      ${this.entityId
+        ? html`<div class="note">${icon("mdi:lan")} ${t("wizard.no_transmitter_needed")}</div>`
+        : html`<label class="field">${t("device.transmitter")}
+            <select @change=${(e: Event) => (this.transmitter = (e.target as HTMLSelectElement).value)}>
+              ${this.emitters().map(
+                (x) => html`<option value=${x.entity_id} ?selected=${x.entity_id === this.transmitter}>
+                  ${x.name}${x.area_name ? ` (${x.area_name})` : ""}</option>`,
+              )}
+            </select>
+          </label>`}
       <div class="actions-row">
         <button class="action" @click=${() => this.close()}>${t("wizard.cancel")}</button>
-        <button class="action primary" ?disabled=${!this.transmitter} @click=${this.createDevice}>${t("wizard.next")}</button>
+        <button class="action primary" ?disabled=${!this.transmitter && !this.entityId} @click=${this.createDevice}>${t("wizard.next")}</button>
       </div>`;
   }
 
@@ -249,8 +268,10 @@ export class UaAddDevice extends UaDialog {
       : this.step === "results" ? this.renderResults()
       : html`<div class="big-prompt">${this.result}</div>
           <div class="actions-row">
-            <button class="action" @click=${() => this.close(true)}>${t("close")}</button>
-            <button class="action primary" @click=${() => fire(this, "ua-open-learn", { deviceId: this.deviceId })}>${t("codes.guided")}</button>
+            ${this.network
+              ? html`<button class="action primary" @click=${() => this.close(true)}>${t("close")}</button>`
+              : html`<button class="action" @click=${() => this.close(true)}>${t("close")}</button>
+                <button class="action primary" @click=${() => fire(this, "ua-open-learn", { deviceId: this.deviceId })}>${t("codes.guided")}</button>`}
           </div>`;
     return this.frame(t("wizard.title"), body);
   }

@@ -1,9 +1,10 @@
 // Edit mode: devices and codes, room setup, permissions, migration import.
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { DeviceSetup, MigrationPreview, RemoteApi, RoomAction, RoomView, TemplateInfo, Transmitter } from "./api";
+import type { CommandEntry, DeviceSetup, MigrationPreview, RemoteApi, RoomAction, RoomView, TemplateInfo, Transmitter } from "./api";
 import { cardStyles } from "./styles";
 import { commandLabel, roleLabel, t, typeLabel } from "./strings";
+import { icon } from "./remote-view";
 
 function fire(el: HTMLElement, type: string, detail: unknown = {}): void {
   el.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
@@ -19,16 +20,84 @@ export class UaDevicesPanel extends LitElement {
   @property({ attribute: false }) transmitters: Transmitter[] = [];
   @property({ attribute: false }) deviceCommands: Record<string, string[]> = {};
   @state() private open: string | null = null;
+  @state() private editing: { device: string; command: string; value: string } | null = null;
 
   private allCommands(d: DeviceSetup): string[] {
     const base = this.deviceCommands[d.type] ?? [];
     const out = [...base];
     for (const c of [...d.extra_commands, ...Object.keys(d.commands)]) if (!out.includes(c)) out.push(c);
-    return out;
+    // Apps last, in the order they were picked.
+    return [...out.filter((c) => !c.startsWith("app_")), ...out.filter((c) => c.startsWith("app_"))];
   }
 
   private sourceLabel(source: string): string {
-    return ({ broadlink_named: "Broadlink", migrated: "imported", library: "library", captured: "captured", pasted: "pasted", trained: "trained" } as Record<string, string>)[source] ?? source;
+    return ({ broadlink_named: "Broadlink", migrated: "imported", library: "library", captured: "captured", pasted: "pasted", trained: "trained", network: "network" } as Record<string, string>)[source] ?? source;
+  }
+
+  private entryDetail(e: CommandEntry): string {
+    const a = e.action;
+    if (!a) return e.label ?? "";
+    if (a.kind === "remote" || a.kind === "adb") return a.command ?? "";
+    if (a.kind === "service") return `${a.service}${a.data?.source ? ` · ${a.data.source}` : ""}`;
+    if (a.kind === "remote_on") return "remote.turn_on";
+    if (a.kind === "remote_off") return "remote.turn_off";
+    return a.kind;
+  }
+
+  private async saveNetwork(d: DeviceSetup): Promise<void> {
+    const ed = this.editing;
+    if (!ed) return;
+    const value = ed.value.trim();
+    const action = d.remote_entity && !value.startsWith("media_player.")
+      ? { kind: "remote", command: value }
+      : { kind: "service", service: value };
+    await this.api.setNetworkCommand(d.id, ed.command, action);
+    this.editing = null;
+    fire(this, "ua-changed");
+  }
+
+  private renderNetwork(d: DeviceSetup, commands: string[]): TemplateResult {
+    const perms = this.room.permissions;
+    const target = d.remote_entity ?? d.media_entity ?? d.entity_id ?? "";
+    const apps = new Set(d.apps ?? []);
+    return html`
+      ${perms.edit
+        ? html`<div class="actions-row">
+            <button class="action" @click=${() => this.updateDevice(d, { refresh: true })}>${icon("mdi:refresh")} ${t("net.refresh")}</button>
+          </div>
+          ${d.app_sources?.length
+            ? html`<div class="note">${t("net.apps")}</div>
+              <div class="actions-row" data-apps>
+                ${d.app_sources.map((a) => html`<button class="chip ${apps.has(a) ? "on" : ""}" @click=${() => {
+                  const next = d.app_sources!.filter((x) => (x === a ? !apps.has(a) : apps.has(x)));
+                  void this.updateDevice(d, { apps: next });
+                }}>${a}</button>`)}
+              </div>`
+            : nothing}`
+        : nothing}
+      <div>
+        ${commands.map((c) => {
+          const e = d.commands[c];
+          const editing = this.editing?.device === d.id && this.editing.command === c;
+          return html`<div class="row" data-command=${c}>
+            <div class="grow">${e?.label ?? commandLabel(c)}<div class="sub">${e ? `${this.sourceLabel(e.source)}${e.custom ? " (set by hand)" : ""} · ${this.entryDetail(e)}` : t("net.not_mapped")}</div></div>
+            ${perms.learn && !editing
+              ? html`<button class="action" @click=${() => (this.editing = { device: d.id, command: c, value: e?.action?.command ?? e?.action?.service ?? "" })}>${t("net.set")}</button>
+                ${e ? html`<button class="action danger" @click=${() => this.clear(d, c)}>${t("codes.clear")}</button>` : nothing}`
+              : nothing}
+          </div>
+          ${editing
+            ? html`<div class="row">
+                <label class="field grow" style="margin:0">${t("net.command", { entity: target })}
+                  <input .value=${this.editing!.value} placeholder=${d.remote_entity ? "input keyevent 3" : "media_player.toggle"}
+                    @input=${(ev: InputEvent) => (this.editing = { ...this.editing!, value: (ev.target as HTMLInputElement).value })} /></label>
+                <button class="action" @click=${() => (this.editing = null)}>${t("cancel")}</button>
+                <button class="action primary" ?disabled=${!this.editing!.value.trim()} @click=${() => this.saveNetwork(d)}>${t("save")}</button>
+              </div>`
+            : nothing}`;
+        })}
+      </div>
+      ${perms.edit ? html`<div class="actions-row"><button class="action danger" @click=${() => this.removeDevice(d)}>${t("device.delete")}</button></div>` : nothing}`;
   }
 
   private renderDevice(d: DeviceSetup): TemplateResult {
@@ -40,10 +109,11 @@ export class UaDevicesPanel extends LitElement {
     return html`<div class="list">
       <div class="row" @click=${() => (this.open = isOpen ? null : d.id)} style="cursor:pointer">
         <ha-icon .icon=${"mdi:" + ({ tv: "television", soundbar: "soundbar", av_receiver: "audio-video", streamer: "cast", projector: "projector", fan: "fan" } as Record<string, string>)[d.type] || "mdi:remote"}></ha-icon>
-        <div class="grow">${d.name}<div class="sub">${typeLabel(d.type)} · ${d.transmitter ?? t("device.none")}</div></div>
+        <div class="grow">${d.name}<div class="sub">${typeLabel(d.type)} · ${d.backend === "network" ? t("net.from", { entity: d.remote_entity ?? d.entity_id ?? "" }) : d.transmitter ?? t("device.none")}</div></div>
         <span class="pill ${missing.length ? "warn" : "ok"}">${learned}/${commands.length}</span>
       </div>
-      ${isOpen
+      ${isOpen && d.backend === "network" ? this.renderNetwork(d, commands) : nothing}
+      ${isOpen && d.backend !== "network"
         ? html`
           ${perms.edit
             ? html`<label class="field">${t("device.transmitter")}

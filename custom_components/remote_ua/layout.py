@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .const import FULL_TEMPLATE_ID, TEMPLATE_ROLE, TEMPLATE_ROOM
-from .device_types import DEVICE_TYPES, ROLES
+from .device_types import APP_PREFIX, DEVICE_TYPES, EXTRA_COMMANDS, ROLE_APPS, ROLES
 
 ACTION_PREFIX = "action:"
 
@@ -29,6 +29,11 @@ def command_meta(device: dict[str, Any], command: str) -> dict[str, Any]:
     for c in dtype.commands:
         if c.name == command:
             return {"icon": c.icon, "role": c.role}
+    if command in EXTRA_COMMANDS:
+        extra = EXTRA_COMMANDS[command]
+        return {"icon": extra.icon, "role": extra.role}
+    if command.startswith(APP_PREFIX):
+        return {"icon": "mdi:application-outline", "role": ROLE_APPS}
     for dtype2 in DEVICE_TYPES.values():
         for c in dtype2.commands:
             if c.name == command:
@@ -142,7 +147,7 @@ def _button(device: dict[str, Any], spec: str | dict[str, Any]) -> dict[str, Any
     return {
         "device_id": device["id"],
         "command": command,
-        "label": spec.get("label"),
+        "label": spec.get("label") or (entry.get("label") if entry else None),
         "icon": spec.get("icon") or meta["icon"],
         "wide": bool(spec.get("wide")),
         "available": bool(entry),
