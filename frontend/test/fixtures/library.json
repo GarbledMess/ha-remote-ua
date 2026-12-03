@@ -1,0 +1,11 @@
+[
+ {
+  "brand": "Samsung",
+  "category": "tv",
+  "id": "ha_core:samsung.tv.SamsungTVCode",
+  "licence": "MIT (home-assistant-libs/infrared-protocols)",
+  "model": "tv",
+  "name": "Samsung TV",
+  "source": "ha_core"
+ }
+]

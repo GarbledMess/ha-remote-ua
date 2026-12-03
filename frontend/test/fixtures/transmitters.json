@@ -1,0 +1,26 @@
+[
+ {
+  "area_id": "living_room",
+  "area_name": "Living Room",
+  "entity_id": "remote.living_room",
+  "kind": "broadlink",
+  "name": "Living Room Broadlink",
+  "role": "emitter"
+ },
+ {
+  "area_id": "living_room",
+  "area_name": "Living Room",
+  "entity_id": "infrared.living_room_blaster",
+  "kind": "infrared",
+  "name": "Presence node IR blaster",
+  "role": "emitter"
+ },
+ {
+  "area_id": "living_room",
+  "area_name": "Living Room",
+  "entity_id": "infrared.living_room_receiver",
+  "kind": "infrared",
+  "name": "Presence node IR receiver",
+  "role": "receiver"
+ }
+]

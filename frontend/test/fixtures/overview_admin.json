@@ -1,0 +1,276 @@
+{
+ "device_types": {
+  "av_receiver": {
+   "commands": [
+    "power",
+    "input",
+    "volume_up",
+    "volume_down",
+    "mute",
+    "sound_mode",
+    "up",
+    "down",
+    "left",
+    "right",
+    "ok",
+    "back",
+    "menu"
+   ],
+   "icon": "mdi:audio-video",
+   "roles": [
+    "power",
+    "volume",
+    "input"
+   ]
+  },
+  "fan": {
+   "commands": [
+    "power",
+    "speed_up",
+    "speed_down",
+    "oscillate",
+    "timer",
+    "mode",
+    "light"
+   ],
+   "icon": "mdi:fan",
+   "roles": [
+    "power"
+   ]
+  },
+  "generic": {
+   "commands": [
+    "power"
+   ],
+   "icon": "mdi:remote",
+   "roles": [
+    "power"
+   ]
+  },
+  "projector": {
+   "commands": [
+    "power",
+    "input",
+    "up",
+    "down",
+    "left",
+    "right",
+    "ok",
+    "back",
+    "menu",
+    "focus_in",
+    "focus_out",
+    "keystone_up",
+    "keystone_down",
+    "blank",
+    "volume_up",
+    "volume_down",
+    "mute"
+   ],
+   "icon": "mdi:projector",
+   "roles": [
+    "power",
+    "input",
+    "menu"
+   ]
+  },
+  "soundbar": {
+   "commands": [
+    "power",
+    "input",
+    "volume_up",
+    "volume_down",
+    "mute",
+    "sound_mode",
+    "bass_up",
+    "bass_down"
+   ],
+   "icon": "mdi:soundbar",
+   "roles": [
+    "power",
+    "volume",
+    "input"
+   ]
+  },
+  "streamer": {
+   "commands": [
+    "power",
+    "up",
+    "down",
+    "left",
+    "right",
+    "ok",
+    "back",
+    "home",
+    "menu",
+    "play_pause",
+    "stop",
+    "rewind",
+    "fast_forward",
+    "previous",
+    "next",
+    "volume_up",
+    "volume_down",
+    "mute"
+   ],
+   "icon": "mdi:cast",
+   "roles": [
+    "power",
+    "navigation",
+    "playback",
+    "menu",
+    "apps"
+   ]
+  },
+  "tv": {
+   "commands": [
+    "power",
+    "input",
+    "up",
+    "down",
+    "left",
+    "right",
+    "ok",
+    "back",
+    "home",
+    "menu",
+    "exit",
+    "info",
+    "guide",
+    "settings",
+    "volume_up",
+    "volume_down",
+    "mute",
+    "channel_up",
+    "channel_down",
+    "play_pause",
+    "stop",
+    "rewind",
+    "fast_forward",
+    "record",
+    "num_0",
+    "num_1",
+    "num_2",
+    "num_3",
+    "num_4",
+    "num_5",
+    "num_6",
+    "num_7",
+    "num_8",
+    "num_9"
+   ],
+   "icon": "mdi:television",
+   "roles": [
+    "power",
+    "input",
+    "navigation",
+    "volume",
+    "channels",
+    "playback",
+    "menu",
+    "numbers"
+   ]
+  }
+ },
+ "global_permissions": {
+  "admin": true,
+  "edit": true,
+  "learn": true
+ },
+ "rooms": [
+  {
+   "area_id": "bedroom",
+   "configured": false,
+   "icon": null,
+   "name": "Bedroom",
+   "permissions": {
+    "admin": true,
+    "edit": true,
+    "learn": true
+   }
+  },
+  {
+   "area_id": "kitchen",
+   "configured": false,
+   "icon": null,
+   "name": "Kitchen",
+   "permissions": {
+    "admin": true,
+    "edit": true,
+    "learn": true
+   }
+  },
+  {
+   "area_id": "living_room",
+   "configured": true,
+   "icon": null,
+   "name": "Living Room",
+   "permissions": {
+    "admin": true,
+    "edit": true,
+    "learn": true
+   }
+  }
+ ],
+ "templates": [
+  {
+   "builtin": true,
+   "id": "builtin:full",
+   "kind": "role",
+   "layout": {
+    "sections": [
+     {
+      "actions": true,
+      "id": "actions"
+     },
+     {
+      "id": "power",
+      "role": "power"
+     },
+     {
+      "id": "input",
+      "role": "input"
+     },
+     {
+      "id": "navigation",
+      "role": "navigation"
+     },
+     {
+      "id": "volume",
+      "role": "volume"
+     },
+     {
+      "id": "channels",
+      "role": "channels"
+     },
+     {
+      "id": "playback",
+      "role": "playback"
+     },
+     {
+      "id": "menu",
+      "role": "menu"
+     },
+     {
+      "id": "numbers",
+      "role": "numbers"
+     },
+     {
+      "id": "apps",
+      "role": "apps"
+     }
+    ]
+   },
+   "name": "Full",
+   "owner": null
+  }
+ ],
+ "user": {
+  "area_entity": null,
+  "default_template": null,
+  "hold": "guess_on_open",
+  "hold_minutes": 10,
+  "id": "4768ada15db74650ab3d8848968acde8",
+  "last_room": null
+ }
+}

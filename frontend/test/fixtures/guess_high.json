@@ -1,0 +1,24 @@
+{
+ "applied": true,
+ "area_id": "living_room",
+ "area_sensors": [
+  "sensor.phone_area"
+ ],
+ "guess": {
+  "area_id": "living_room",
+  "confidence": 0.7,
+  "level": "high",
+  "reasons": [
+   "bermuda"
+  ]
+ },
+ "prominent": false,
+ "room": "Living Room",
+ "signals": {
+  "bermuda": "living_room",
+  "bermuda_entity": "sensor.phone_area",
+  "occupied": [],
+  "trackers": [],
+  "unifi": null
+ }
+}

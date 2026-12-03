@@ -1,0 +1,4 @@
+# Tool versions used by CI and locally. The HA test harness is pinned per job
+# in .github/workflows/ci.yaml (minimum and latest supported).
+ruff==0.17.6
+mypy==2.4.1

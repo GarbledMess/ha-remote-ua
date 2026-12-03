@@ -1,0 +1,326 @@
+// Edit mode: devices and codes, room setup, permissions, migration import.
+import { LitElement, html, nothing, type TemplateResult } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import type { CommandEntry, DeviceSetup, MigrationPreview, RemoteApi, RoomAction, RoomView, TemplateInfo, Transmitter } from "./api";
+import { cardStyles } from "./styles";
+import { commandLabel, roleLabel, t, typeLabel } from "./strings";
+import { icon } from "./remote-view";
+
+function fire(el: HTMLElement, type: string, detail: unknown = {}): void {
+  el.dispatchEvent(new CustomEvent(type, { detail, bubbles: true, composed: true }));
+}
+
+const ROLES = ["power", "input", "navigation", "volume", "channels", "playback", "menu", "numbers", "apps"];
+
+@customElement("ua-devices-panel")
+export class UaDevicesPanel extends LitElement {
+  static styles = cardStyles;
+  @property({ attribute: false }) api!: RemoteApi;
+  @property({ attribute: false }) room!: RoomView;
+  @property({ attribute: false }) transmitters: Transmitter[] = [];
+  @property({ attribute: false }) deviceCommands: Record<string, string[]> = {};
+  @state() private open: string | null = null;
+  @state() private editing: { device: string; command: string; value: string } | null = null;
+
+  private allCommands(d: DeviceSetup): string[] {
+    const base = this.deviceCommands[d.type] ?? [];
+    const out = [...base];
+    for (const c of [...d.extra_commands, ...Object.keys(d.commands)]) if (!out.includes(c)) out.push(c);
+    // Apps last, in the order they were picked.
+    return [...out.filter((c) => !c.startsWith("app_")), ...out.filter((c) => c.startsWith("app_"))];
+  }
+
+  private sourceLabel(source: string): string {
+    return ({ broadlink_named: "Broadlink", migrated: "imported", library: "library", captured: "captured", pasted: "pasted", trained: "trained", network: "network" } as Record<string, string>)[source] ?? source;
+  }
+
+  private entryDetail(e: CommandEntry): string {
+    const a = e.action;
+    if (!a) return e.label ?? "";
+    if (a.kind === "remote" || a.kind === "adb") return a.command ?? "";
+    if (a.kind === "service") return `${a.service}${a.data?.source ? ` · ${a.data.source}` : ""}`;
+    if (a.kind === "remote_on") return "remote.turn_on";
+    if (a.kind === "remote_off") return "remote.turn_off";
+    return a.kind;
+  }
+
+  private async saveNetwork(d: DeviceSetup): Promise<void> {
+    const ed = this.editing;
+    if (!ed) return;
+    const value = ed.value.trim();
+    const action = d.remote_entity && !value.startsWith("media_player.")
+      ? { kind: "remote", command: value }
+      : { kind: "service", service: value };
+    await this.api.setNetworkCommand(d.id, ed.command, action);
+    this.editing = null;
+    fire(this, "ua-changed");
+  }
+
+  private renderNetwork(d: DeviceSetup, commands: string[]): TemplateResult {
+    const perms = this.room.permissions;
+    const target = d.remote_entity ?? d.media_entity ?? d.entity_id ?? "";
+    const apps = new Set(d.apps ?? []);
+    return html`
+      ${perms.edit
+        ? html`<div class="actions-row">
+            <button class="action" @click=${() => this.updateDevice(d, { refresh: true })}>${icon("mdi:refresh")} ${t("net.refresh")}</button>
+          </div>
+          ${d.app_sources?.length
+            ? html`<div class="note">${t("net.apps")}</div>
+              <div class="actions-row" data-apps>
+                ${d.app_sources.map((a) => html`<button class="chip ${apps.has(a) ? "on" : ""}" @click=${() => {
+                  const next = d.app_sources!.filter((x) => (x === a ? !apps.has(a) : apps.has(x)));
+                  void this.updateDevice(d, { apps: next });
+                }}>${a}</button>`)}
+              </div>`
+            : nothing}`
+        : nothing}
+      <div>
+        ${commands.map((c) => {
+          const e = d.commands[c];
+          const editing = this.editing?.device === d.id && this.editing.command === c;
+          return html`<div class="row" data-command=${c}>
+            <div class="grow">${e?.label ?? commandLabel(c)}<div class="sub">${e ? `${this.sourceLabel(e.source)}${e.custom ? " (set by hand)" : ""} · ${this.entryDetail(e)}` : t("net.not_mapped")}</div></div>
+            ${perms.learn && !editing
+              ? html`<button class="action" @click=${() => (this.editing = { device: d.id, command: c, value: e?.action?.command ?? e?.action?.service ?? "" })}>${t("net.set")}</button>
+                ${e ? html`<button class="action danger" @click=${() => this.clear(d, c)}>${t("codes.clear")}</button>` : nothing}`
+              : nothing}
+          </div>
+          ${editing
+            ? html`<div class="row">
+                <label class="field grow" style="margin:0">${t("net.command", { entity: target })}
+                  <input .value=${this.editing!.value} placeholder=${d.remote_entity ? "input keyevent 3" : "media_player.toggle"}
+                    @input=${(ev: InputEvent) => (this.editing = { ...this.editing!, value: (ev.target as HTMLInputElement).value })} /></label>
+                <button class="action" @click=${() => (this.editing = null)}>${t("cancel")}</button>
+                <button class="action primary" ?disabled=${!this.editing!.value.trim()} @click=${() => this.saveNetwork(d)}>${t("save")}</button>
+              </div>`
+            : nothing}`;
+        })}
+      </div>
+      ${perms.edit ? html`<div class="actions-row"><button class="action danger" @click=${() => this.removeDevice(d)}>${t("device.delete")}</button></div>` : nothing}`;
+  }
+
+  private renderDevice(d: DeviceSetup): TemplateResult {
+    const perms = this.room.permissions;
+    const commands = this.allCommands(d);
+    const learned = commands.filter((c) => d.commands[c]).length;
+    const missing = commands.filter((c) => !d.commands[c]);
+    const isOpen = this.open === d.id;
+    return html`<div class="list">
+      <div class="row" @click=${() => (this.open = isOpen ? null : d.id)} style="cursor:pointer">
+        <ha-icon .icon=${"mdi:" + ({ tv: "television", soundbar: "soundbar", av_receiver: "audio-video", streamer: "cast", projector: "projector", fan: "fan" } as Record<string, string>)[d.type] || "mdi:remote"}></ha-icon>
+        <div class="grow">${d.name}<div class="sub">${typeLabel(d.type)} · ${d.backend === "network" ? t("net.from", { entity: d.remote_entity ?? d.entity_id ?? "" }) : d.transmitter ?? t("device.none")}</div></div>
+        <span class="pill ${missing.length ? "warn" : "ok"}">${learned}/${commands.length}</span>
+      </div>
+      ${isOpen && d.backend === "network" ? this.renderNetwork(d, commands) : nothing}
+      ${isOpen && d.backend !== "network"
+        ? html`
+          ${perms.edit
+            ? html`<label class="field">${t("device.transmitter")}
+                <select @change=${(e: Event) => this.updateDevice(d, { transmitter: (e.target as HTMLSelectElement).value })}>
+                  ${this.transmitters.filter((x) => x.role === "emitter").map((x) => html`<option value=${x.entity_id} ?selected=${x.entity_id === d.transmitter}>${x.name}</option>`)}
+                </select></label>
+              <label class="field">${t("device.fallback")}
+                <select @change=${(e: Event) => this.updateDevice(d, { fallback_transmitter: (e.target as HTMLSelectElement).value || null })}>
+                  <option value="">${t("device.none")}</option>
+                  ${this.transmitters.filter((x) => x.role === "emitter").map((x) => html`<option value=${x.entity_id} ?selected=${x.entity_id === d.fallback_transmitter}>${x.name}</option>`)}
+                </select></label>`
+            : nothing}
+          ${d.code_set ? html`<div class="note">${t("device.bound_to")}: ${d.code_set.name} (${d.code_set.licence})</div>` : nothing}
+          ${perms.learn
+            ? html`<div class="actions-row">
+                <button class="action primary" ?disabled=${!missing.length} @click=${() => fire(this, "ua-open-learn", { deviceId: d.id, commands: missing })}>${t("codes.guided")} (${missing.length})</button>
+                <button class="action" @click=${() => fire(this, "ua-open-library", { deviceId: d.id })}>${t("codes.library")}</button>
+                <button class="action" @click=${() => fire(this, "ua-open-train", { deviceId: d.id })}>${t("codes.train")}</button>
+                <button class="action" @click=${() => fire(this, "ua-open-paste", { deviceId: d.id, command: "" })}>+ ${t("codes.paste")}</button>
+              </div>`
+            : nothing}
+          <div>
+            ${commands.map((c) => {
+              const e = d.commands[c];
+              return html`<div class="row">
+                <div class="grow">${commandLabel(c)}<div class="sub">${e ? `${this.sourceLabel(e.source)}${e.label ? ` · ${e.label}` : ""}` : t("device.missing")}</div></div>
+                ${perms.learn
+                  ? html`${d.transmitter?.startsWith("remote.") ? html`<button class="action" @click=${() => fire(this, "ua-open-learn", { deviceId: d.id, commands: [c] })}>${t("codes.learn")}</button>` : nothing}
+                    <button class="action" @click=${() => fire(this, "ua-open-paste", { deviceId: d.id, command: c })}>${t("codes.paste")}</button>
+                    ${e ? html`<button class="action danger" @click=${() => this.clear(d, c)}>${t("codes.clear")}</button>` : nothing}`
+                  : nothing}
+              </div>`;
+            })}
+          </div>
+          ${perms.edit ? html`<div class="actions-row"><button class="action danger" @click=${() => this.removeDevice(d)}>${t("device.delete")}</button></div>` : nothing}`
+        : nothing}
+    </div>`;
+  }
+
+  private async updateDevice(d: DeviceSetup, data: Record<string, unknown>): Promise<void> {
+    await this.api.updateDevice(d.id, data);
+    fire(this, "ua-changed");
+  }
+
+  private async clear(d: DeviceSetup, command: string): Promise<void> {
+    await this.api.clearCode(d.id, command);
+    fire(this, "ua-changed");
+  }
+
+  private async removeDevice(d: DeviceSetup): Promise<void> {
+    await this.api.deleteDevice(d.id);
+    this.open = null;
+    fire(this, "ua-changed");
+  }
+
+  render(): TemplateResult {
+    const devices = this.room.setup?.devices ?? [];
+    return html`
+      ${devices.map((d) => this.renderDevice(d))}
+      ${this.room.permissions.edit
+        ? html`<div class="actions-row"><button class="action primary" @click=${() => fire(this, "ua-open-add")}>+ ${t("device.add")}</button></div>`
+        : nothing}`;
+  }
+}
+
+@customElement("ua-room-panel")
+export class UaRoomPanel extends LitElement {
+  static styles = cardStyles;
+  @property({ attribute: false }) api!: RemoteApi;
+  @property({ attribute: false }) room!: RoomView;
+  @property({ attribute: false }) transmitters: Transmitter[] = [];
+  @property({ attribute: false }) templates: TemplateInfo[] = [];
+  @state() private actions: RoomAction[] = [];
+  @state() private dirtyActions = false;
+
+  willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has("room") && !this.dirtyActions) this.actions = structuredClone(this.room.actions ?? []);
+  }
+
+  private async save(data: Record<string, unknown>): Promise<void> {
+    await this.api.updateRoom(this.room.area_id, data);
+    fire(this, "ua-changed");
+  }
+
+  private renderRoles(): TemplateResult {
+    const setup = this.room.setup!;
+    const devices = setup.devices;
+    return html`<h3>${t("roles.title")}</h3>
+      <div class="list">
+        ${ROLES.map((role) => html`<div class="row">
+          <div class="grow">${roleLabel(role)}</div>
+          <select style="max-width:55%" @change=${(e: Event) => this.save({ roles: { ...setup.role_overrides, [role]: (e.target as HTMLSelectElement).value || null } })}>
+            <option value="" ?selected=${!setup.role_overrides[role]}>${t("roles.auto")}${this.room.roles[role] ? ` (${devices.find((d) => d.id === this.room.roles[role])?.name ?? "action"})` : ""}</option>
+            ${devices.map((d) => html`<option value=${d.id} ?selected=${setup.role_overrides[role] === d.id}>${d.name}</option>`)}
+            ${role === "power" ? this.room.actions.map((a) => html`<option value=${"action:" + a.id} ?selected=${setup.role_overrides[role] === "action:" + a.id}>${a.name}</option>`) : nothing}
+          </select>
+        </div>`)}
+      </div>`;
+  }
+
+  private renderActions(): TemplateResult {
+    const devices = this.room.setup!.devices;
+    const set = (a: RoomAction[]) => { this.actions = a; this.dirtyActions = true; };
+    return html`<h3>${t("actions.title")}</h3>
+      ${this.actions.map((a, ai) => html`<div class="list" style="padding:8px 10px">
+        <label class="field">${t("actions.name")}<input .value=${a.name} @input=${(e: InputEvent) => { a.name = (e.target as HTMLInputElement).value; set([...this.actions]); }} /></label>
+        ${a.steps.map((s, si) => html`<div class="row">
+          ${s.type === "command"
+            ? html`<select @change=${(e: Event) => { s.device_id = (e.target as HTMLSelectElement).value; set([...this.actions]); }}>
+                  ${devices.map((d) => html`<option value=${d.id} ?selected=${d.id === s.device_id}>${d.name}</option>`)}</select>
+                <input .value=${s.command ?? ""} placeholder="power" @input=${(e: InputEvent) => { s.command = (e.target as HTMLInputElement).value; set([...this.actions]); }} />`
+            : s.type === "service"
+              ? html`<input .value=${s.service ?? ""} placeholder="scene.turn_on" @input=${(e: InputEvent) => { s.service = (e.target as HTMLInputElement).value; set([...this.actions]); }} />
+                  <input .value=${s.data ? JSON.stringify(s.data) : ""} placeholder='{"entity_id": "scene.movie"}' @change=${(e: Event) => { try { s.data = JSON.parse((e.target as HTMLInputElement).value || "{}"); set([...this.actions]); } catch { /* keep */ } }} />`
+              : html`<input type="number" .value=${String(s.ms ?? 500)} @input=${(e: InputEvent) => { s.ms = Number((e.target as HTMLInputElement).value); set([...this.actions]); }} /><span class="sub">ms</span>`}
+          <button class="icon-btn" title=${t("delete")} @click=${() => { a.steps.splice(si, 1); set([...this.actions]); }}><ha-icon .icon=${"mdi:close"}></ha-icon></button>
+        </div>`)}
+        <div class="actions-row">
+          <button class="action" @click=${() => { a.steps.push({ type: "command", device_id: devices[0]?.id, command: "power" }); set([...this.actions]); }}>${t("actions.add_command")}</button>
+          <button class="action" @click=${() => { a.steps.push({ type: "service", service: "", data: {} }); set([...this.actions]); }}>${t("actions.add_service")}</button>
+          <button class="action" @click=${() => { a.steps.push({ type: "delay", ms: 500 }); set([...this.actions]); }}>${t("actions.add_delay")}</button>
+          <button class="action danger" @click=${() => { this.actions.splice(ai, 1); set([...this.actions]); }}>${t("delete")}</button>
+        </div>
+      </div>`)}
+      <div class="actions-row">
+        <button class="action" @click=${() => set([...this.actions, { id: "", name: "All on", icon: "mdi:power", steps: [] }])}>+ ${t("actions.add")}</button>
+        <button class="action primary" ?disabled=${!this.dirtyActions} @click=${async () => {
+          await this.save({ actions: this.actions.map((a) => ({ ...a, id: a.id || undefined })) });
+          this.dirtyActions = false;
+        }}>${t("save")}</button>
+      </div>`;
+  }
+
+  private renderReceivers(): TemplateResult {
+    const current = new Set(this.room.setup!.receivers);
+    return html`<h3>${t("receivers.title")}</h3>
+      <div class="list">
+        ${this.transmitters.filter((x) => x.role === "receiver").map((x) => html`<div class="row">
+          <div class="grow">${x.name}<div class="sub">${x.area_name ?? ""}</div></div>
+          <input type="checkbox" style="width:auto" .checked=${current.has(x.entity_id)} @change=${(e: Event) => {
+            const on = (e.target as HTMLInputElement).checked;
+            const next = [...current].filter((r) => r !== x.entity_id);
+            if (on) next.push(x.entity_id);
+            void this.save({ receivers: next });
+          }} />
+        </div>`)}
+      </div>`;
+  }
+
+  private renderPermissions(): TemplateResult {
+    const rp = this.room.setup!.room_permissions;
+    const row = (perm: "learn" | "edit") => html`<div class="row">
+      <div class="grow">${t(`perms.${perm}`)}</div>
+      <select style="max-width:55%" @change=${(e: Event) => this.save({ permissions: { ...rp, [perm]: { mode: (e.target as HTMLSelectElement).value, users: rp[perm]?.users ?? [] } } })}>
+        ${["inherit", "admins", "everyone", "selected"].map((m) => html`<option value=${m} ?selected=${(rp[perm]?.mode ?? "inherit") === m}>${t(`perms.${m}`)}</option>`)}
+      </select></div>`;
+    return html`<h3>${t("perms.title")}</h3><div class="list">${row("learn")}${row("edit")}</div>`;
+  }
+
+  render(): TemplateResult {
+    if (!this.room.setup || !this.room.permissions.edit) return html``;
+    return html`${this.renderRoles()}${this.renderActions()}${this.renderReceivers()}
+      <h3>${t("layout.template")}</h3>
+      <div class="list"><div class="row"><div class="grow">Room default</div>
+        <select style="max-width:55%" @change=${(e: Event) => this.save({ default_template: (e.target as HTMLSelectElement).value || null })}>
+          ${this.templates.filter((x) => x.owner === null).map((x) => html`<option value=${x.id} ?selected=${x.id === (this.room.setup!.default_template ?? "builtin:full")}>${x.name}</option>`)}
+        </select></div></div>
+      ${this.room.permissions.admin ? this.renderPermissions() : nothing}`;
+  }
+}
+
+@customElement("ua-import-panel")
+export class UaImportPanel extends LitElement {
+  static styles = cardStyles;
+  @property({ attribute: false }) api!: RemoteApi;
+  @property({ attribute: false }) room!: RoomView;
+  @state() private path = "www/tv_soundbar_remote_dashboard.yaml";
+  @state() private stateEntity = "input_text.ir_remote_state";
+  @state() private yaml = "";
+  @state() private preview: MigrationPreview | null = null;
+  @state() private message = "";
+
+  private data(): Record<string, unknown> {
+    return this.yaml ? { dashboard_yaml: this.yaml, state_entity: this.stateEntity } : { dashboard_path: this.path, state_entity: this.stateEntity };
+  }
+
+  render(): TemplateResult {
+    return html`<h3>${t("migrate.title")}</h3>
+      <div class="note">Reads the old button-card dashboard and its learned-state helper. Nothing old is changed; codes stay in the Broadlink and are sent by name.</div>
+      <label class="field">${t("migrate.path")}<input .value=${this.path} @input=${(e: InputEvent) => (this.path = (e.target as HTMLInputElement).value)} /></label>
+      <details><summary class="note">…or paste the dashboard YAML</summary>
+        <textarea .value=${this.yaml} @input=${(e: InputEvent) => (this.yaml = (e.target as HTMLTextAreaElement).value)}></textarea>
+      </details>
+      <label class="field">${t("migrate.state")}<input .value=${this.stateEntity} @input=${(e: InputEvent) => (this.stateEntity = (e.target as HTMLInputElement).value)} /></label>
+      <div class="actions-row">
+        <button class="action" @click=${async () => {
+          this.message = "";
+          try { this.preview = await this.api.migratePreview(this.data()); } catch (err) { this.message = (err as Error).message; }
+        }}>${t("migrate.preview")}</button>
+        <button class="action primary" ?disabled=${!this.preview} @click=${async () => {
+          try { await this.api.migrateRun({ ...this.data(), area_id: this.room.area_id }); this.message = t("migrate.done"); fire(this, "ua-changed"); } catch (err) { this.message = (err as Error).message; }
+        }}>${t("migrate.run")}</button>
+      </div>
+      ${this.message ? html`<div class="note">${this.message}</div>` : nothing}
+      ${this.preview?.devices.map((d) => html`<div class="list">
+        <div class="row"><div class="grow"><b>${d.device}</b> · ${typeLabel(d.type)}<div class="sub">${d.remote_entity} · ${t("migrate.learned", { learned: d.commands.filter((c) => c.learned).length, total: d.commands.length })}</div></div></div>
+        <div class="row" style="flex-wrap:wrap;gap:4px">${d.commands.map((c) => html`<span class="pill ${c.learned ? "ok" : "warn"}">${commandLabel(c.command)}</span>`)}</div>
+      </div>`)}`;
+  }
+}

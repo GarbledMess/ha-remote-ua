@@ -1,0 +1,1087 @@
+"""Runtime state and operations of the integration."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Callable
+from dataclasses import dataclass, field
+import logging
+import time
+from typing import Any
+
+from homeassistant.auth.models import User
+from homeassistant.core import CALLBACK_TYPE, Context, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.util import dt as dt_util
+
+from . import permissions as perms
+from .backends import (
+    SendError,
+    async_learn_broadlink,
+    async_run_steps,
+    async_send_code_via,
+    async_send_device_command,
+    async_send_named,
+    broadlink_device_name,
+    list_transmitters,
+)
+from .capture import CaptureHub
+from .const import (
+    BACKEND_BROADLINK,
+    BACKEND_INFRARED,
+    BACKEND_NETWORK,
+    CONF_FLIPPER,
+    CONF_HAIR,
+    CONF_PERMISSIONS,
+    EVENT_REMOTE_HEARD,
+    FULL_TEMPLATE_ID,
+    PERM_EDIT,
+    PERM_LEARN,
+    SOURCE_BROADLINK_NAMED,
+    SOURCE_CAPTURED,
+    SOURCE_LIBRARY,
+    SOURCE_MIGRATED,
+    SOURCE_NETWORK,
+    SOURCE_PASTED,
+    SOURCE_TRAINED,
+    TEMPLATE_ROLE,
+    TEMPLATE_ROOM,
+)
+from .device_types import APP_PREFIX, DEVICE_TYPES, guess_type, slug_command
+from .ircodec import IRCode, identity_label, similar
+from .layout import (
+    choose_template,
+    device_commands,
+    device_remote,
+    full_template,
+    resolve_layout,
+    role_assignments,
+)
+from .library import CodeSet, LibraryChain, LibrarySource
+from .library.flipper import FlipperSource
+from .library.ha_core import HACoreSource
+from .library.hair import HairSource
+from .library.imported import ImportedSource, detect_format, parse_import
+from .migration import parse_dashboard, plan
+from .network import KEYMAP_PLATFORMS, app_sources, network_entries
+from .presence import combine, decide, gather
+from .store import RemoteStorage, new_id
+
+_LOGGER = logging.getLogger(__name__)
+
+HEARD_WINDOW = 600
+HEARD_THRESHOLD = 3
+HEARD_COOLDOWN = 3600
+CONFIRM_WAIT = 1.5
+TRAIN_LISTEN = 4.0
+
+EventCallback = Callable[[dict[str, Any]], None]
+
+
+class NotFound(HomeAssistantError):
+    """A referenced object does not exist."""
+
+
+@dataclass(slots=True)
+class _HeardState:
+    times: list[float] = field(default_factory=list)
+    last_offer: float | None = None
+
+
+class RemoteManager:
+    """Everything the websocket API and services operate on."""
+
+    def __init__(self, hass: HomeAssistant, options: dict[str, Any]) -> None:
+        """Initialise."""
+        self.hass = hass
+        self.options = options
+        self.storage = RemoteStorage(hass)
+        self.hub = CaptureHub(hass)
+        sources: list[LibrarySource] = [HACoreSource(hass)]
+        if options.get(CONF_HAIR, True):
+            sources.append(HairSource(hass))
+        if options.get(CONF_FLIPPER, True):
+            sources += [
+                FlipperSource(hass, "flipper_irdb"),
+                FlipperSource(hass, "flipper_official"),
+            ]
+        sources.append(ImportedSource(self.storage))
+        self.library = LibraryChain(sources)
+        self._subscribers: set[EventCallback] = set()
+        self._heard: dict[tuple[str, tuple[Any, ...]], _HeardState] = {}
+        self._heard_unsub: CALLBACK_TYPE | None = None
+
+    # ------------------------------------------------------------ lifecycle
+
+    async def async_setup(self) -> None:
+        """Load storage and start watchers."""
+        await self.storage.async_load()
+        self.async_refresh_watchers()
+
+    async def async_unload(self) -> None:
+        """Stop everything and flush storage."""
+        if self._heard_unsub:
+            self._heard_unsub()
+        self.hub.async_shutdown()
+        await self.storage.async_save_now()
+
+    @property
+    def global_permissions(self) -> dict[str, Any]:
+        """The global permission rules."""
+        return self.options.get(CONF_PERMISSIONS) or perms.default_global_permissions()
+
+    # --------------------------------------------------------------- helpers
+
+    def area_name(self, area_id: str) -> str | None:
+        """Return an area's name."""
+        area = ar.async_get(self.hass).async_get_area(area_id)
+        return area.name if area else None
+
+    def room_or_raise(self, area_id: str, create: bool = False) -> dict[str, Any]:
+        """Return a room, creating it for a known area when asked."""
+        if ar.async_get(self.hass).async_get_area(area_id) is None:
+            raise NotFound(f"unknown area {area_id}")
+        room = self.storage.room(area_id, create=create)
+        if room is None:
+            room = self.storage.room(area_id, create=True)
+        assert room is not None
+        return room
+
+    def device_or_raise(self, device_id: str) -> dict[str, Any]:
+        """Return a device."""
+        device = self.storage.devices.get(device_id)
+        if device is None:
+            raise NotFound(f"unknown device {device_id}")
+        return device
+
+    def check(self, user: User | None, area_id: str | None, perm: str) -> None:
+        """Enforce a permission for a room."""
+        room = self.storage.rooms.get(area_id) if area_id else None
+        perms.require(user, self.global_permissions, room, perm)
+
+    def room_receivers(self, area_id: str) -> list[str]:
+        """Receivers configured for a room, or found in its area."""
+        room = self.storage.rooms.get(area_id) or {}
+        if room.get("receivers"):
+            return list(room["receivers"])
+        return [
+            t["entity_id"]
+            for t in list_transmitters(self.hass)
+            if t["role"] == "receiver" and t["area_id"] == area_id
+        ]
+
+    @callback
+    def _changed(self, what: str, area_id: str | None = None) -> None:
+        self.storage.async_schedule_save()
+        self.async_notify({"type": "changed", "what": what, "area_id": area_id})
+
+    # -------------------------------------------------------------- events
+
+    @callback
+    def async_subscribe(self, cb: EventCallback) -> CALLBACK_TYPE:
+        """Subscribe to change and 'new remote heard' events."""
+        self._subscribers.add(cb)
+
+        @callback
+        def remove() -> None:
+            self._subscribers.discard(cb)
+
+        return remove
+
+    @callback
+    def async_notify(self, event: dict[str, Any]) -> None:
+        """Send an event to subscribers."""
+        for cb in tuple(self._subscribers):
+            cb(event)
+
+    # ---------------------------------------------------------- overview
+
+    def overview(self, user: User) -> dict[str, Any]:
+        """Everything the card needs for one user."""
+        area_reg = ar.async_get(self.hass)
+        rooms = []
+        for area in sorted(area_reg.async_list_areas(), key=lambda a: a.name.lower()):
+            room = self.storage.rooms.get(area.id)
+            rooms.append(
+                {
+                    "area_id": area.id,
+                    "name": area.name,
+                    "icon": area.icon,
+                    "configured": bool(room and room.get("device_ids")),
+                    "permissions": perms.summary(user, self.global_permissions, room),
+                }
+            )
+        settings = self.storage.user(user.id)
+        templates = [
+            t for t in self.storage.templates.values() if t.get("owner") in (None, user.id)
+        ]
+        return {
+            "rooms": rooms,
+            "user": {
+                "id": user.id,
+                "last_room": settings.get("last_room"),
+                "hold": settings.get("hold"),
+                "hold_minutes": settings.get("hold_minutes"),
+                "default_template": settings.get("default_template"),
+                "area_entity": settings.get("area_entity"),
+            },
+            "templates": [full_template(), *templates],
+            "global_permissions": perms.summary(user, self.global_permissions, None),
+            "device_types": {
+                key: {"icon": t.icon, "commands": t.command_names(), "roles": list(t.roles)}
+                for key, t in DEVICE_TYPES.items()
+            },
+        }
+
+    def room_view(self, user: User, area_id: str) -> dict[str, Any]:
+        """Return a room's remote for one user."""
+        room = self.storage.rooms.get(area_id) or {
+            "area_id": area_id,
+            "device_ids": [],
+            "actions": [],
+            "roles": {},
+            "transmitters": [],
+            "receivers": [],
+            "default_template": None,
+            "permissions": {},
+        }
+        settings = self.storage.user(user.id)
+        devices = self.storage.devices
+        template = choose_template(self.storage.templates, settings, user.id, room, area_id)
+        room_devices = [devices[d] for d in room.get("device_ids", []) if d in devices]
+        permissions = perms.summary(user, self.global_permissions, room)
+        view: dict[str, Any] = {
+            "area_id": area_id,
+            "name": self.area_name(area_id),
+            "template": {
+                "id": template["id"],
+                "name": template["name"],
+                "kind": template["kind"],
+                "owner": template.get("owner"),
+                "shared": template.get("owner") is None,
+            },
+            "layout": template.get("layout"),
+            "sections": resolve_layout(template, room, devices),
+            "devices": [
+                {
+                    "id": d["id"],
+                    "name": d["name"],
+                    "type": d["type"],
+                    "backend": d["backend"],
+                    "icon": DEVICE_TYPES.get(d["type"], DEVICE_TYPES["generic"]).icon,
+                    "remote": device_remote(d),
+                    "missing": [c for c in device_commands(d) if c not in d.get("commands", {})],
+                }
+                for d in room_devices
+            ],
+            "actions": room.get("actions", []),
+            "roles": role_assignments(room, devices),
+            "permissions": permissions,
+        }
+        if permissions[PERM_EDIT] or permissions[PERM_LEARN]:
+            view["setup"] = {
+                "role_overrides": room.get("roles", {}),
+                "transmitters": room.get("transmitters", []),
+                "receivers": self.room_receivers(area_id),
+                "default_template": room.get("default_template"),
+                "room_permissions": room.get("permissions", {}),
+                "devices": [self._setup_device(d) for d in room_devices],
+            }
+        return view
+
+    def suggestions(self, area_id: str) -> list[dict[str, Any]]:
+        """Auto-detected media_player/remote entities in an area."""
+        ent_reg = er.async_get(self.hass)
+        dev_reg = dr.async_get(self.hass)
+        used: set[str | None] = set()
+        for d in self.storage.devices.values():
+            used.update((d.get("entity_id"), d.get("remote_entity"), d.get("media_entity")))
+        out: list[dict[str, Any]] = []
+        seen: dict[str, int] = {}
+        for entry in ent_reg.entities.values():
+            if entry.domain not in ("media_player", "remote") or entry.disabled:
+                continue
+            if entry.platform in ("broadlink", "remote_ua") or entry.entity_id in used:
+                continue
+            entry_area = entry.area_id
+            if (
+                entry_area is None
+                and entry.device_id
+                and (dev := dev_reg.async_get(entry.device_id))
+            ):
+                entry_area = dev.area_id
+            if entry_area != area_id:
+                continue
+            state = self.hass.states.get(entry.entity_id)
+            device_class = (
+                (state.attributes.get("device_class") if state else None)
+                or entry.device_class
+                or entry.original_device_class
+            )
+            item = {
+                "entity_id": entry.entity_id,
+                "name": (state.attributes.get("friendly_name") if state else None)
+                or entry.name
+                or entry.original_name
+                or entry.entity_id,
+                "type": guess_type(entry.domain, device_class, entry.platform),
+                "platform": entry.platform,
+                "keymap": entry.platform in KEYMAP_PLATFORMS,
+            }
+            # One suggestion per HA device; prefer its media_player (it has
+            # apps and state), the remote is found again when it is added.
+            key = entry.device_id or entry.entity_id
+            if key in seen:
+                if entry.domain == "media_player":
+                    out[seen[key]] = item
+                continue
+            seen[key] = len(out)
+            out.append(item)
+        return out
+
+    # ------------------------------------------------------------ user state
+
+    @callback
+    def set_user(self, user: User, changes: dict[str, Any]) -> None:
+        """Update a user's own settings."""
+        settings = self.storage.user(user.id)
+        for key in ("last_room", "hold", "hold_minutes", "default_template", "area_entity"):
+            if key in changes:
+                settings[key] = changes[key]
+        if changes.get("manual") and "last_room" in changes:
+            settings["picked_at"] = time.time()
+        self.storage.async_schedule_save()
+
+    def guess_room(self, user: User) -> dict[str, Any]:
+        """Guess the user's room and apply their hold setting."""
+        settings = self.storage.user(user.id)
+        signals = gather(self.hass, user.id, settings)
+        rooms = {a for a, r in self.storage.rooms.items() if r.get("device_ids")}
+        guess = combine(signals, rooms)
+        result = decide(settings, guess, time.time())
+        if result["applied"] and result["area_id"] != settings.get("last_room"):
+            settings["last_room"] = result["area_id"]
+            self.storage.async_schedule_save()
+        area_sensors = [
+            s.entity_id
+            for s in self.hass.states.async_all("sensor")
+            if "area_id" in s.attributes and "current_mac" in s.attributes
+        ]
+        return result | {
+            "guess": guess,
+            "room": self.area_name(guess["area_id"]) if guess["area_id"] else None,
+            "signals": {
+                "bermuda_entity": signals.bermuda_entity,
+                "bermuda": signals.bermuda,
+                "unifi": signals.unifi,
+                "occupied": sorted(signals.occupied),
+                "trackers": signals.trackers,
+            },
+            "area_sensors": area_sensors,
+        }
+
+    @callback
+    def choose_room_template(self, user: User, area_id: str, template_id: str | None) -> None:
+        """Pick (and follow) a template for one room, for this user only."""
+        if template_id and template_id != FULL_TEMPLATE_ID:
+            template = self.storage.templates.get(template_id)
+            if template is None or template.get("owner") not in (None, user.id):
+                raise NotFound(f"unknown template {template_id}")
+        settings = self.storage.user(user.id)
+        settings["rooms"].setdefault(area_id, {})["template"] = template_id
+        self.storage.async_schedule_save()
+
+    @callback
+    def save_layout(self, user: User, area_id: str, layout: dict[str, Any]) -> dict[str, Any]:
+        """Save a user's edited layout for a room.
+
+        Editing a shared (followed) template forks a personal copy of the
+        same kind; the user stops following.
+        """
+        settings = self.storage.user(user.id)
+        room_settings = settings["rooms"].setdefault(area_id, {})
+        room = self.storage.rooms.get(area_id) or {}
+        current = choose_template(self.storage.templates, settings, user.id, room, area_id)
+        if current.get("owner") == user.id and not current.get("builtin"):
+            current["layout"] = layout
+            template = current
+        else:
+            template = {
+                "id": new_id(),
+                "name": f"{current['name']} (mine)",
+                "kind": current.get("kind", TEMPLATE_ROLE),
+                "owner": user.id,
+                "area_id": area_id if current.get("kind") == TEMPLATE_ROOM else None,
+                "forked_from": current["id"],
+                "layout": layout,
+            }
+            self.storage.templates[template["id"]] = template
+        room_settings["template"] = template["id"]
+        self.storage.async_schedule_save()
+        return template
+
+    def save_template(
+        self,
+        user: User,
+        *,
+        name: str,
+        kind: str,
+        shared: bool,
+        area_id: str | None,
+        layout: dict[str, Any],
+        template_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Create or update a named template."""
+        if shared:
+            self.check(user, area_id if kind == TEMPLATE_ROOM else None, PERM_EDIT)
+        if kind == TEMPLATE_ROOM and not area_id:
+            raise HomeAssistantError("room templates need a room")
+        if template_id:
+            template = self.storage.templates.get(template_id)
+            if template is None:
+                raise NotFound(template_id)
+            owner = template.get("owner")
+            if owner is None:
+                self.check(user, template.get("area_id"), PERM_EDIT)
+            elif owner != user.id:
+                raise NotFound(template_id)
+        else:
+            template = {"id": new_id()}
+            self.storage.templates[template["id"]] = template
+        template.update(
+            {
+                "name": name,
+                "kind": kind,
+                "owner": None if shared else user.id,
+                "area_id": area_id if kind == TEMPLATE_ROOM else None,
+                "layout": layout,
+            }
+        )
+        self._changed("templates", area_id)
+        return template
+
+    def delete_template(self, user: User, template_id: str) -> None:
+        """Delete a template the user owns, or a shared one with edit rights."""
+        template = self.storage.templates.get(template_id)
+        if template is None:
+            raise NotFound(template_id)
+        if template.get("owner") is None:
+            self.check(user, template.get("area_id"), PERM_EDIT)
+        elif template["owner"] != user.id:
+            raise NotFound(template_id)
+        del self.storage.templates[template_id]
+        self._changed("templates")
+
+    # ------------------------------------------------------------- setup
+
+    def update_room(self, user: User, area_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """Change a room's setup (edit permission; overrides need admin)."""
+        self.check(user, area_id, PERM_EDIT)
+        room = self.room_or_raise(area_id, create=True)
+        if "permissions" in changes:
+            perms.require_admin(user)
+            room["permissions"] = changes["permissions"]
+        for key in ("roles", "transmitters", "receivers", "default_template", "actions"):
+            if key in changes:
+                value = changes[key]
+                if key == "actions":
+                    value = [a | {"id": a.get("id") or new_id()} for a in value]
+                room[key] = value
+        self._changed("room", area_id)
+        self.async_refresh_watchers()
+        return room
+
+    def create_device(self, user: User, area_id: str, data: dict[str, Any]) -> dict[str, Any]:
+        """Add a device to a room."""
+        self.check(user, area_id, PERM_EDIT)
+        room = self.room_or_raise(area_id, create=True)
+        device_id = new_id()
+        device = {
+            "id": device_id,
+            "name": data["name"],
+            "area_id": area_id,
+            "type": data.get("type", "generic"),
+            "backend": data.get("backend", BACKEND_BROADLINK),
+            "transmitter": data.get("transmitter"),
+            "fallback_transmitter": data.get("fallback_transmitter"),
+            "broadlink_device": data.get("broadlink_device") or slug_command(data["name"]),
+            "entity_id": data.get("entity_id"),
+            "extra_commands": [],
+            "commands": {},
+            "code_set": None,
+            "created": dt_util.utcnow().isoformat(),
+        }
+        if device["backend"] == BACKEND_NETWORK:
+            if not device["entity_id"]:
+                raise HomeAssistantError("network devices need an entity")
+            self._refresh_network(device, data.get("apps"))
+        self.storage.devices[device_id] = device
+        room["device_ids"].append(device_id)
+        if device["transmitter"] and device["transmitter"] not in room["transmitters"]:
+            room["transmitters"].append(device["transmitter"])
+        self._changed("device", area_id)
+        self.async_refresh_watchers()
+        return device
+
+    def update_device(self, user: User, device_id: str, changes: dict[str, Any]) -> dict[str, Any]:
+        """Change a device's setup."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_EDIT)
+        for key in (
+            "name",
+            "type",
+            "backend",
+            "transmitter",
+            "fallback_transmitter",
+            "broadlink_device",
+            "extra_commands",
+            "entity_id",
+        ):
+            if key in changes:
+                device[key] = changes[key]
+        if device.get("backend") == BACKEND_NETWORK and (
+            {"entity_id", "backend", "apps"} & changes.keys() or changes.get("refresh")
+        ):
+            if not device.get("entity_id"):
+                raise HomeAssistantError("network devices need an entity")
+            self._refresh_network(device, changes.get("apps", device.get("apps")))
+        if "area_id" in changes and changes["area_id"] != device["area_id"]:
+            new_room = self.room_or_raise(changes["area_id"], create=True)
+            old_room = self.storage.rooms.get(device["area_id"])
+            if old_room and device_id in old_room["device_ids"]:
+                old_room["device_ids"].remove(device_id)
+            self.check(user, changes["area_id"], PERM_EDIT)
+            new_room["device_ids"].append(device_id)
+            device["area_id"] = changes["area_id"]
+        self._changed("device", device["area_id"])
+        return device
+
+    def delete_device(self, user: User, device_id: str) -> None:
+        """Remove a device."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_EDIT)
+        room = self.storage.rooms.get(device["area_id"])
+        if room and device_id in room["device_ids"]:
+            room["device_ids"].remove(device_id)
+            room["roles"] = {r: d for r, d in room.get("roles", {}).items() if d != device_id}
+        del self.storage.devices[device_id]
+        self._changed("device", device["area_id"])
+
+    def _refresh_network(self, device: dict[str, Any], apps: list[str] | None) -> None:
+        """(Re)build a network device's commands from its entities.
+
+        Commands the user set by hand, and codes from any other source, stay.
+        """
+        commands, related = network_entries(self.hass, device["entity_id"], apps)
+        device["remote_entity"] = related["remote"]
+        device["media_entity"] = related["media_player"]
+        device["platform"] = related["platform"]
+        device["apps"] = (
+            apps
+            if apps is not None
+            else [
+                c["label"]
+                for n, c in commands.items()
+                if n.startswith(APP_PREFIX) and c.get("label")
+            ]
+        )
+        kept = {
+            name: entry
+            for name, entry in device.get("commands", {}).items()
+            if entry.get("source") != SOURCE_NETWORK or entry.get("custom")
+        }
+        device["commands"] = {**commands, **kept}
+        device["extra_commands"] = [
+            c
+            for c in device.get("extra_commands", [])
+            if c in device["commands"] or not c.startswith(APP_PREFIX)
+        ]
+
+    def _setup_device(self, device: dict[str, Any]) -> dict[str, Any]:
+        out = _setup_device(device)
+        if device.get("backend") == BACKEND_NETWORK:
+            out["app_sources"] = app_sources(self.hass, device.get("media_entity"))
+        return out
+
+    def set_network_command(
+        self, user: User, device_id: str, command: str, action: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Set what one button of a network device sends, by hand."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        if device.get("backend") != BACKEND_NETWORK:
+            raise HomeAssistantError("only network devices take network commands")
+        entry = self._set_entry(device, command, SOURCE_NETWORK, action=action, custom=True)
+        self._changed("codes", device["area_id"])
+        return entry
+
+    # ------------------------------------------------------------- codes
+
+    def _set_entry(
+        self,
+        device: dict[str, Any],
+        command: str,
+        source: str,
+        code: IRCode | None = None,
+        **extra: Any,
+    ) -> dict[str, Any]:
+        entry: dict[str, Any] = {"source": source, "updated": dt_util.utcnow().isoformat()}
+        old = device["commands"].get(command, {})
+        if code is not None:
+            entry["code"] = code.as_dict()
+        elif old.get("code") and source == SOURCE_BROADLINK_NAMED:
+            entry["code"] = old["code"]
+        if source != SOURCE_BROADLINK_NAMED and old.get("named_on"):
+            entry["named_on"] = old["named_on"]
+        entry.update(extra)
+        device["commands"][command] = entry
+        known = set(device_commands(device))
+        if command not in known:
+            device["extra_commands"].append(command)
+        return entry
+
+    def set_code(
+        self, user: User, device_id: str, command: str, code: IRCode, source: str = SOURCE_PASTED
+    ) -> dict[str, Any]:
+        """Store a pasted or captured code for a command."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        if source not in (SOURCE_PASTED, SOURCE_CAPTURED):
+            source = SOURCE_PASTED
+        entry = self._set_entry(device, command, source, code)
+        self._changed("codes", device["area_id"])
+        self.async_refresh_watchers()
+        return entry
+
+    def clear_code(self, user: User, device_id: str, command: str) -> None:
+        """Forget a command's code."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        device["commands"].pop(command, None)
+        self._changed("codes", device["area_id"])
+
+    async def async_learn_broadlink(
+        self, user: User, device_id: str, command: str, context: Context
+    ) -> dict[str, Any]:
+        """Learn one command into the device's Broadlink (as today)."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        tx = device.get("transmitter")
+        if not tx or not tx.startswith("remote."):
+            raise SendError("not_broadlink", entity_id=str(tx))
+        await async_learn_broadlink(self.hass, tx, broadlink_device_name(device), command, context)
+        entry = self._set_entry(device, command, SOURCE_BROADLINK_NAMED, named_on=tx)
+        self._changed("codes", device["area_id"])
+        return entry
+
+    async def async_bind_set(
+        self, user: User, device_id: str, set_id: str, overwrite: bool = False
+    ) -> dict[str, Any]:
+        """Bind a library code set to a device."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        code_set = await self.library.async_get(set_id)
+        if code_set is None:
+            raise NotFound(set_id)
+        bound, skipped = self._apply_set(device, code_set, overwrite)
+        device["code_set"] = {
+            "id": code_set.id,
+            "name": code_set.name,
+            "source": code_set.source,
+            "licence": code_set.licence,
+        }
+        self._changed("codes", device["area_id"])
+        self.async_refresh_watchers()
+        missing = [c for c in device_commands(device) if c not in device["commands"]]
+        return {"bound": bound, "kept": skipped, "missing": missing}
+
+    def _apply_set(
+        self, device: dict[str, Any], code_set: CodeSet, overwrite: bool
+    ) -> tuple[list[str], list[str]]:
+        bound: list[str] = []
+        skipped: list[str] = []
+        for button in code_set.buttons:
+            if button.command in device["commands"] and not overwrite:
+                skipped.append(button.command)
+                continue
+            self._set_entry(
+                device,
+                button.command,
+                SOURCE_LIBRARY,
+                button.code,
+                library={"set_id": code_set.id, "button": button.name, "licence": code_set.licence},
+            )
+            bound.append(button.command)
+        return bound, skipped
+
+    async def async_send_candidate(
+        self, user: User, device_id: str, set_id: str, command: str, context: Context
+    ) -> dict[str, Any]:
+        """Try-and-confirm: send one command from a candidate set."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        code_set = await self.library.async_get(set_id)
+        if code_set is None:
+            raise NotFound(set_id)
+        button = next((b for b in code_set.buttons if b.command == command), None)
+        if button is None:
+            raise NotFound(command)
+        tx = device.get("transmitter")
+        if not tx:
+            raise SendError("no_transmitter_can_send", command=command)
+        heard = await self._send_and_listen(
+            device["area_id"],
+            lambda: async_send_code_via(self.hass, tx, button.code, context),
+            button.code,
+        )
+        return {"sent": True, "heard": heard}
+
+    # -------------------------------------------------------------- send
+
+    async def async_send(
+        self,
+        user: User | None,
+        device_id: str,
+        command: str,
+        context: Context,
+        confirm: bool = False,
+    ) -> dict[str, Any]:
+        """Send a device command. Anyone who can open the remote may send."""
+        device = self.device_or_raise(device_id)
+        entry = device["commands"].get(command)
+        if not confirm or not entry or not entry.get("code"):
+            tx = await async_send_device_command(self.hass, device, command, context)
+            return {"transmitter": tx, "heard": None}
+        code = IRCode.from_dict(entry["code"])
+        used: list[str] = []
+
+        async def send() -> None:
+            used.append(await async_send_device_command(self.hass, device, command, context))
+
+        heard = await self._send_and_listen(device["area_id"], send, code)
+        return {"transmitter": used[0] if used else None, "heard": heard}
+
+    async def async_run_action(self, area_id: str, action_id: str, context: Context) -> None:
+        """Run a room action."""
+        room = self.storage.rooms.get(area_id)
+        action = next((a for a in (room or {}).get("actions", []) if a["id"] == action_id), None)
+        if action is None:
+            raise NotFound(action_id)
+        await async_run_steps(self.hass, action.get("steps", []), self.storage.devices, context)
+
+    async def _send_and_listen(
+        self, area_id: str, send: Callable[[], Any], expected: IRCode
+    ) -> bool | None:
+        """Send, and report whether a receiver in the room heard it."""
+        receivers = self.room_receivers(area_id)
+        if not receivers:
+            await send()
+            return None
+        heard = asyncio.Event()
+
+        @callback
+        def listener(_receiver: str, code: IRCode) -> None:
+            if _codes_match(code, expected):
+                heard.set()
+
+        remove = self.hub.async_listen_many(receivers, listener)
+        try:
+            await send()
+            try:
+                await asyncio.wait_for(heard.wait(), CONFIRM_WAIT)
+            except TimeoutError:
+                return False
+            return True
+        finally:
+            remove()
+
+    # ---------------------------------------------------------- auto-train
+
+    async def async_train(
+        self,
+        user: User,
+        *,
+        device_id: str,
+        commands: list[str],
+        source: str,
+        target: str,
+        context: Context,
+        progress: Callable[[dict[str, Any]], None],
+        cancelled: asyncio.Event,
+    ) -> dict[str, Any]:
+        """Use transmitter ``source`` to train learner ``target``.
+
+        Broadlink -> native receiver: replay named commands, capture them.
+        Native emitter (or another Broadlink) -> Broadlink: send our codes
+        while the Broadlink runs ``remote.learn_command``.
+        Unheard or failed steps are reported, never marked learned.
+        """
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        target_domain = target.split(".", 1)[0]
+        results: list[dict[str, Any]] = []
+        for index, command in enumerate(commands):
+            if cancelled.is_set():
+                break
+            progress({"type": "step", "index": index, "command": command, "status": "running"})
+            try:
+                if target_domain == "infrared":
+                    ok = await self._train_to_receiver(device, command, source, target, context)
+                elif target_domain == "remote":
+                    ok = await self._train_to_broadlink(device, command, source, target, context)
+                else:
+                    raise SendError("unsupported_transmitter", entity_id=target)
+                status = "learned" if ok else "not_heard"
+            except HomeAssistantError as err:
+                status = "failed"
+                progress(
+                    {
+                        "type": "step",
+                        "index": index,
+                        "command": command,
+                        "status": status,
+                        "error": str(err),
+                    }
+                )
+                results.append({"command": command, "status": status, "error": str(err)})
+                continue
+            progress({"type": "step", "index": index, "command": command, "status": status})
+            results.append({"command": command, "status": status})
+        self._changed("codes", device["area_id"])
+        return {"results": results}
+
+    async def _send_from(
+        self, device: dict[str, Any], command: str, source: str, context: Context
+    ) -> None:
+        entry = device["commands"].get(command) or {}
+        if source.startswith("remote.") and entry.get("named_on") == source:
+            await async_send_named(
+                self.hass, source, broadlink_device_name(device), command, context
+            )
+        elif entry.get("code"):
+            await async_send_code_via(self.hass, source, IRCode.from_dict(entry["code"]), context)
+        else:
+            raise SendError("command_not_set", command=command)
+
+    async def _train_to_receiver(
+        self, device: dict[str, Any], command: str, source: str, receiver: str, context: Context
+    ) -> bool:
+        captured: list[IRCode] = []
+        got = asyncio.Event()
+
+        @callback
+        def listener(_r: str, code: IRCode) -> None:
+            captured.append(code)
+            got.set()
+
+        remove = self.hub.async_listen(receiver, listener)
+        try:
+            await self._send_from(device, command, source, context)
+            try:
+                await asyncio.wait_for(got.wait(), TRAIN_LISTEN)
+            except TimeoutError:
+                return False
+            await asyncio.sleep(0.3)  # let repeat frames arrive; keep the first
+        finally:
+            remove()
+        self._set_entry(device, command, SOURCE_TRAINED, captured[0], trained_from=source)
+        return True
+
+    async def _train_to_broadlink(
+        self, device: dict[str, Any], command: str, source: str, broadlink: str, context: Context
+    ) -> bool:
+        learn = asyncio.create_task(
+            async_learn_broadlink(
+                self.hass,
+                broadlink,
+                broadlink_device_name(device),
+                command,
+                context,
+                learn_timeout=10,
+            )
+        )
+        try:
+            await asyncio.sleep(1.5)
+            for _ in range(3):
+                if learn.done():
+                    break
+                await self._send_from(device, command, source, context)
+                await asyncio.sleep(1.0)
+            await learn
+        except HomeAssistantError:
+            if not learn.done():
+                learn.cancel()
+            return False
+        entry = device["commands"].get(command, {})
+        entry["named_on"] = broadlink
+        entry.setdefault("source", SOURCE_TRAINED)
+        device["commands"][command] = entry
+        return True
+
+    # --------------------------------------------------------- identify
+
+    async def async_identify(
+        self, user: User, area_id: str, codes: list[IRCode], brand: str | None, category: str | None
+    ) -> list[dict[str, Any]]:
+        """Rank library sets matching captured presses."""
+        self.check(user, area_id, PERM_LEARN)
+        return await self.library.async_identify(codes, brand, category)
+
+    def import_library(self, user: User, text: str, meta: dict[str, Any]) -> dict[str, Any]:
+        """Store a user-supplied Flipper .ir or wig file as a library set."""
+        perms.require(user, self.global_permissions, None, PERM_LEARN)
+        key = new_id()
+        record = {
+            "text": text,
+            "format": detect_format(text),
+            "name": meta.get("name") or "Imported remote",
+            "brand": meta.get("brand", ""),
+            "model": meta.get("model", ""),
+            "category": meta.get("category") or "generic",
+            "by": user.id,
+        }
+        code_set = parse_import(record, f"imported:{key}")
+        if not code_set.buttons:
+            raise HomeAssistantError("no usable codes in that file")
+        self.storage.imports[key] = record
+        self._changed("library")
+        return code_set.summary()
+
+    # ------------------------------------------------------------ heard
+
+    @callback
+    def async_refresh_watchers(self) -> None:
+        """(Re)subscribe the 'new remote heard' watcher to room receivers."""
+        if self._heard_unsub:
+            self._heard_unsub()
+            self._heard_unsub = None
+        receivers: dict[str, str] = {}
+        for area_id, room in self.storage.rooms.items():
+            if not room.get("device_ids"):
+                continue
+            for receiver in self.room_receivers(area_id):
+                receivers.setdefault(receiver, area_id)
+        if not receivers:
+            return
+
+        @callback
+        def listener(receiver: str, code: IRCode) -> None:
+            self._on_heard(receivers.get(receiver), code)
+
+        self._heard_unsub = self.hub.async_listen_many(list(receivers), listener)
+
+    @callback
+    def _on_heard(self, area_id: str | None, code: IRCode) -> None:
+        if area_id is None or code.identity is None:
+            return
+        room = self.storage.rooms.get(area_id) or {}
+        key = code.identity.device_key()
+        for device_id in room.get("device_ids", []):
+            device = self.storage.devices.get(device_id) or {}
+            for entry in device.get("commands", {}).values():
+                ident = (entry.get("code") or {}).get("identity")
+                if ident and IRCode.from_dict(entry["code"]).identity.device_key() == key:  # type: ignore[union-attr]
+                    return
+        now = time.monotonic()
+        state = self._heard.setdefault((area_id, key), _HeardState())
+        state.times = [t for t in state.times if now - t < HEARD_WINDOW] + [now]
+        if len(state.times) >= HEARD_THRESHOLD and (
+            state.last_offer is None or now - state.last_offer > HEARD_COOLDOWN
+        ):
+            state.last_offer = now
+            event = {
+                "type": "remote_heard",
+                "area_id": area_id,
+                "room": self.area_name(area_id),
+                "protocol": identity_label(code.identity),
+            }
+            self.hass.bus.async_fire(
+                EVENT_REMOTE_HEARD, {k: v for k, v in event.items() if k != "type"}
+            )
+            self.async_notify(event)
+
+    # --------------------------------------------------------- migration
+
+    def migration_preview(self, dashboard_yaml: str, state_entity: str) -> dict[str, Any]:
+        """Show what importing the old remote would do."""
+        devices = parse_dashboard(dashboard_yaml)
+        state = self.hass.states.get(state_entity)
+        return {
+            "devices": plan(devices, state.state if state else None),
+            "state_found": state is not None,
+        }
+
+    def migration_run(
+        self, user: User, dashboard_yaml: str, state_entity: str, area_id: str
+    ) -> dict[str, Any]:
+        """Import the old remote into a Broadlink-backed room (admin only).
+
+        The old dashboard and helpers are left untouched.
+        """
+        perms.require_admin(user)
+        room = self.room_or_raise(area_id, create=True)
+        preview = self.migration_preview(dashboard_yaml, state_entity)
+        created: list[str] = []
+        for legacy in preview["devices"]:
+            device = next(
+                (
+                    self.storage.devices[d]
+                    for d in room["device_ids"]
+                    if d in self.storage.devices
+                    and self.storage.devices[d].get("transmitter") == legacy["remote_entity"]
+                    and self.storage.devices[d].get("broadlink_device") == legacy["device"]
+                ),
+                None,
+            )
+            if device is None:
+                device = self.create_device(
+                    user,
+                    area_id,
+                    {
+                        "name": legacy["device"].replace("_", " ").title()
+                        if legacy["device"] != "tv"
+                        else "TV",
+                        "type": legacy["type"],
+                        "backend": BACKEND_BROADLINK,
+                        "transmitter": legacy["remote_entity"],
+                        "broadlink_device": legacy["device"],
+                    },
+                )
+            for cmd in legacy["commands"]:
+                if not cmd["learned"]:
+                    continue
+                if cmd["command"] in device["commands"]:
+                    continue
+                self._set_entry(
+                    device, cmd["command"], SOURCE_MIGRATED, named_on=legacy["remote_entity"]
+                )
+            created.append(device["id"])
+        self._changed("device", area_id)
+        return {"devices": created, "preview": preview}
+
+
+def _setup_device(device: dict[str, Any]) -> dict[str, Any]:
+    """Return a device for the setup view, with code labels instead of timings."""
+    commands: dict[str, Any] = {}
+    for name, entry in device.get("commands", {}).items():
+        out = {k: v for k, v in entry.items() if k != "code"}
+        if entry.get("code"):
+            identity = IRCode.from_dict(entry["code"]).identity
+            if identity is not None:
+                out["label"] = identity_label(identity)
+        commands[name] = out
+    return {k: v for k, v in device.items() if k != "commands"} | {"commands": commands}
+
+
+def _codes_match(a: IRCode, b: IRCode) -> bool:
+    if a.identity and b.identity:
+        return a.identity.key() == b.identity.key()
+    return similar(a.timings, b.timings)
+
+
+__all__ = ["BACKEND_INFRARED", "NotFound", "RemoteManager"]
