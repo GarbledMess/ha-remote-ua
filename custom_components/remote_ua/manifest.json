@@ -4,12 +4,12 @@
   "after_dependencies": ["broadlink"],
   "codeowners": ["@GarbledMess"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "infrared", "websocket_api"],
+  "dependencies": ["frontend", "http", "infrared", "panel_custom", "websocket_api"],
   "documentation": "https://github.com/GarbledMess/ha-remote-ua",
   "integration_type": "service",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/GarbledMess/ha-remote-ua/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Universal Remote",
-        "description": "Adds a remote card for every room. Devices, codes and layouts are set up from the card itself."
+        "description": "Adds a Remote entry to the sidebar and a Universal Remote card for dashboards. Devices, codes and layouts are set up from the remote itself."
       }
     },
     "abort": {
@@ -14,15 +14,37 @@
   "options": {
     "step": {
       "init": {
-        "title": "Permissions",
-        "description": "Admins can always learn codes and edit setup. Rooms can override these from the card.",
-        "data": {
-          "learn_mode": "Who can learn, paste and bind codes",
-          "learn_users": "Selected users who can learn",
-          "edit_mode": "Who can edit room setup and shared templates",
-          "edit_users": "Selected users who can edit setup",
-          "flipper_enabled": "Search the Flipper IR databases (downloaded on demand)",
-          "hair_enabled": "Use HAIR wig files when HAIR is installed"
+        "title": "Universal Remote options",
+        "description": "Admins can always use the remote, learn codes and edit setup.",
+        "sections": {
+          "access": {
+            "name": "Who can use the remote",
+            "description": "Covers the sidebar entry, dashboard cards and the send_command and run_action actions, and is enforced by the integration. Home Assistant can only hide a sidebar entry from non-admins, so with Selected users other people still see the entry, but it opens to a no-access message.",
+            "data": {
+              "access_mode": "Access",
+              "access_users": "Selected users who can use it",
+              "panel_enabled": "Show the remote in the sidebar",
+              "panel_title": "Sidebar name",
+              "panel_icon": "Sidebar icon"
+            }
+          },
+          "permissions": {
+            "name": "Learning and setup",
+            "description": "Rooms can override these from the remote.",
+            "data": {
+              "learn_mode": "Who can learn, paste and bind codes",
+              "learn_users": "Selected users who can learn",
+              "edit_mode": "Who can edit room setup and shared templates",
+              "edit_users": "Selected users who can edit setup"
+            }
+          },
+          "library": {
+            "name": "Code library",
+            "data": {
+              "flipper_enabled": "Search the Flipper IR databases (downloaded on demand)",
+              "hair_enabled": "Use HAIR wig files when HAIR is installed"
+            }
+          }
         }
       }
     }

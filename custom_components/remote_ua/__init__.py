@@ -11,9 +11,11 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
 
+from . import permissions as perms
 from .card import async_register_card, unregister_card
 from .const import DOMAIN
 from .manager import RemoteManager
+from .panel import async_register_panel, panel_enabled, remove_panel
 from .websocket_api import async_register
 
 _LOGGER = logging.getLogger(__name__)
@@ -39,10 +41,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register websocket commands and services."""
     async_register(hass)
 
+    async def _check_caller(manager: RemoteManager, call: ServiceCall) -> None:
+        """Refuse service calls from users who may not use the remote.
+
+        Calls with no user (automations, scripts) are allowed, as are admins.
+        """
+        if call.context.user_id is None:
+            return
+        user = await hass.auth.async_get_user(call.context.user_id)
+        if user is not None and not user.system_generated:
+            perms.require_use(user, manager.access)
+
     async def send(call: ServiceCall) -> None:
         manager: RemoteManager | None = hass.data.get(DOMAIN)
         if manager is None:
             return
+        await _check_caller(manager, call)
         for _ in range(call.data["repeat"]):
             await manager.async_send(
                 None, call.data["device_id"], call.data["command"], call.context
@@ -52,6 +66,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         manager: RemoteManager | None = hass.data.get(DOMAIN)
         if manager is None:
             return
+        await _check_caller(manager, call)
         await manager.async_run_action(call.data["area_id"], call.data["action_id"], call.context)
 
     hass.services.async_register(
@@ -85,6 +100,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RemoteConfigEntry) -> bo
     hass.data[DOMAIN] = manager
     url = await async_register_card(hass)
     entry.runtime_data = RuntimeData(manager=manager, card_url=url)
+    if panel_enabled(manager.options):
+        await async_register_panel(hass, manager.options, url)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
@@ -96,6 +113,7 @@ async def _async_options_updated(hass: HomeAssistant, entry: RemoteConfigEntry) 
 async def async_unload_entry(hass: HomeAssistant, entry: RemoteConfigEntry) -> bool:
     """Unload."""
     await entry.runtime_data.manager.async_unload()
+    remove_panel(hass)
     unregister_card(hass, entry.runtime_data.card_url)
     hass.data.pop(DOMAIN, None)
     return True

@@ -17,6 +17,15 @@ CACHE_DIR: Final = f"{DOMAIN}_cache"
 CARD_FILENAME: Final = "remote-ua-card.js"
 CARD_URL_BASE: Final = f"/{DOMAIN}"
 
+# Sidebar panel
+PANEL_URL_PATH: Final = "remote-ua"
+PANEL_ELEMENT: Final = "remote-ua-panel"
+CONF_PANEL: Final = "panel_enabled"
+CONF_PANEL_TITLE: Final = "panel_title"
+CONF_PANEL_ICON: Final = "panel_icon"
+DEFAULT_PANEL_TITLE: Final = "Remote"
+DEFAULT_PANEL_ICON: Final = "mdi:remote"
+
 # Permissions
 PERM_LEARN: Final = "learn"
 PERM_EDIT: Final = "edit"
@@ -29,6 +38,7 @@ MODE_INHERIT: Final = "inherit"
 PERMISSION_MODES: Final = (MODE_ADMINS, MODE_EVERYONE, MODE_SELECTED)
 
 CONF_PERMISSIONS: Final = "permissions"
+CONF_ACCESS: Final = "access"
 CONF_FLIPPER: Final = "flipper_enabled"
 CONF_HAIR: Final = "hair_enabled"
 

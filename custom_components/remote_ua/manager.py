@@ -35,6 +35,7 @@ from .const import (
     BACKEND_BROADLINK,
     BACKEND_INFRARED,
     BACKEND_NETWORK,
+    CONF_ACCESS,
     CONF_FLIPPER,
     CONF_HAIR,
     CONF_PERMISSIONS,
@@ -134,6 +135,11 @@ class RemoteManager:
     def global_permissions(self) -> dict[str, Any]:
         """The global permission rules."""
         return self.options.get(CONF_PERMISSIONS) or perms.default_global_permissions()
+
+    @property
+    def access(self) -> dict[str, Any]:
+        """Who may use the remote at all (panel, card and services)."""
+        return self.options.get(CONF_ACCESS) or perms.default_access()
 
     # --------------------------------------------------------------- helpers
 

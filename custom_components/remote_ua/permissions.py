@@ -72,6 +72,36 @@ def require(
         raise Unauthorized(perm_category=perm)
 
 
+def default_access() -> dict[str, Any]:
+    """Who can use the remote by default: everyone (as before access existed)."""
+    return {"mode": MODE_EVERYONE, "users": []}
+
+
+def can_use(user: User | None, access: dict[str, Any] | None) -> bool:
+    """Return True if the user may open and press the remote at all.
+
+    This gates every websocket call and service call made by a user, the
+    sidebar panel and the dashboard card alike. Admins always may.
+    """
+    if user is None:
+        return False
+    if user.is_admin:
+        return True
+    rule = access or default_access()
+    mode = rule.get("mode")
+    if mode == MODE_EVERYONE:
+        return True
+    if mode == MODE_SELECTED:
+        return user.id in rule.get("users", [])
+    return False
+
+
+def require_use(user: User | None, access: dict[str, Any] | None) -> None:
+    """Raise Unauthorized unless the user may use the remote."""
+    if not can_use(user, access):
+        raise Unauthorized(perm_category="use")
+
+
 def require_admin(user: User | None) -> None:
     """Raise Unauthorized unless the user is an admin."""
     if user is None or not user.is_admin:
