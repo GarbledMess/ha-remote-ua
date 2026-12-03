@@ -73,8 +73,11 @@ else's remote.
 
 ## Install
 
-1. HACS → Integrations → ⋮ → Custom repositories → add this repository as an
-   Integration, then install **Universal Remote**.
+1. In HACS (built into Home Assistant 2026.11 and later as Settings →
+   Marketplace), add this repository as a custom repository of type
+   Integration, then install **Universal Remote**. It installs the
+   `remote_ua.zip` attached to the latest
+   [release](https://github.com/GarbledMess/ha-remote-ua/releases).
 2. Restart Home Assistant, then Settings → Devices & services → Add
    integration → **Universal Remote**.
 3. Add the card to a dashboard:
@@ -98,6 +101,15 @@ Requires Home Assistant 2026.6 or later.
 - Event `remote_ua_new_remote_heard` when an unknown remote is heard in a room.
 
 ## Development
+
+### Releases
+
+Merging to `main` publishes a release automatically when the `version` in
+`custom_components/remote_ua/manifest.json` has not been released yet. The tag
+is the version (for example `0.1.1`) and the release carries `remote_ua.zip`,
+built by `scripts/build_release.sh`. Pull requests that change the integration
+or card must bump that version, and CI says so if they don't. Each pull request
+also builds the zip and uploads it as a workflow artifact.
 
 ```bash
 scripts/check.sh /path/to/python   # ruff, mypy, pytest, card build + browser tests

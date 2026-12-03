@@ -1,0 +1,90 @@
+name: Release
+
+# Every push to main whose manifest version has no release yet publishes one:
+# tag = manifest version, asset = remote_ua.zip (what HACS installs, see
+# hacs.json). Pull requests run the same build as a dry run and upload the zip
+# as a workflow artifact instead of publishing.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Read version
+        id: version
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('custom_components/remote_ua/manifest.json'))['version'])")
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Version $v is already released."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Version must go up when the integration or card changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --quiet "$BASE" "$HEAD" -- custom_components frontend/src frontend/package.json frontend/package-lock.json hacs.json; then
+            echo "No shipped files changed; no version bump needed."
+            exit 0
+          fi
+          old=$(git show "$BASE:custom_components/remote_ua/manifest.json" | python3 -c "import json,sys; print(json.load(sys.stdin)['version'])")
+          new=${{ steps.version.outputs.version }}
+          released=${{ steps.version.outputs.exists }}
+          python3 - "$old" "$new" "$released" <<'PY'
+          import sys
+          old, new, released = sys.argv[1], sys.argv[2], sys.argv[3] == "true"
+          key = lambda v: tuple(int(p) for p in v.split("."))
+          if released or key(new) < key(old):
+              sys.exit(f"::error file=custom_components/remote_ua/manifest.json::Version {new} is already released "
+                       f"(main has {old}). Bump \"version\" in manifest.json so merging publishes a new release.")
+          print(f"Version {old} -> {new}, not yet released: OK")
+          PY
+
+      - name: Build remote_ua.zip
+        run: scripts/build_release.sh dist
+
+      - name: Check the zip installs the same files as the repository
+        run: |
+          # Do what HACS does (extract into custom_components/remote_ua/) over a
+          # clean copy and make sure nothing differs from what is committed.
+          rm -rf custom_components/remote_ua
+          mkdir custom_components/remote_ua
+          unzip -q dist/remote_ua.zip -d custom_components/remote_ua
+          git status --porcelain -- custom_components
+          test -z "$(git status --porcelain -- custom_components)"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: remote_ua-${{ steps.version.outputs.version }}
+          path: dist/remote_ua.zip
+
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.version.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" dist/remote_ua.zip \
+            --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
