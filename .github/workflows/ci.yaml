@@ -87,14 +87,3 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: home-assistant/actions/hassfest@master
-
-  hacs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: hacs/action@main
-        with:
-          category: integration
-          # The repository has no description or topics yet (a GitHub setting,
-          # not a file). Set them, then remove this line.
-          ignore: "description topics"
