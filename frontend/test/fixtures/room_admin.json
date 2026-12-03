@@ -1,0 +1,1693 @@
+{
+ "actions": [
+  {
+   "icon": "mdi:movie-open",
+   "id": "movie",
+   "name": "Movie night",
+   "steps": [
+    {
+     "command": "power",
+     "device_id": "8dd1aa5cdbe9",
+     "type": "command"
+    },
+    {
+     "command": "power",
+     "device_id": "68c1f3dbc418",
+     "type": "command"
+    }
+   ]
+  }
+ ],
+ "area_id": "living_room",
+ "devices": [
+  {
+   "backend": "broadlink",
+   "icon": "mdi:television",
+   "id": "8dd1aa5cdbe9",
+   "missing": [
+    "menu",
+    "guide",
+    "record"
+   ],
+   "name": "TV",
+   "remote": [
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "power",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:power",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:power",
+     "kind": "device",
+     "role": "power"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "input",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:import",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:input",
+     "kind": "device",
+     "role": "input"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "up",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-up",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "down",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-down",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "left",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-left",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "right",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-right",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "ok",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:circle-medium",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "back",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:arrow-left",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "home",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:home",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:navigation",
+     "kind": "device",
+     "role": "navigation"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "volume_up",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:volume-plus",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "volume_down",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:volume-minus",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "mute",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:volume-mute",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:volume",
+     "kind": "device",
+     "role": "volume"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "channel_up",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-double-up",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "channel_down",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:chevron-double-down",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:channels",
+     "kind": "device",
+     "role": "channels"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "play_pause",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:play-pause",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "stop",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:stop",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "rewind",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:rewind",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "fast_forward",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:fast-forward",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": false,
+       "command": "record",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:record",
+       "label": null,
+       "source": null,
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:playback",
+     "kind": "device",
+     "role": "playback"
+    },
+    {
+     "buttons": [
+      {
+       "available": false,
+       "command": "menu",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:menu",
+       "label": null,
+       "source": null,
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "exit",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:exit-to-app",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "info",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:information-outline",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": false,
+       "command": "guide",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:television-guide",
+       "label": null,
+       "source": null,
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "settings",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:cog",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:menu",
+     "kind": "device",
+     "role": "menu"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "num_0",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-0",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_1",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-1",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_2",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-2",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_3",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-3",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_4",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-4",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_5",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-5",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_6",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-6",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_7",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-7",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_8",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-8",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "num_9",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:numeric-9",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:numbers",
+     "kind": "device",
+     "role": "numbers"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "power_off",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "power_on",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "red",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "green",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "yellow",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "blue",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "previous_channel",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "hdmi_1",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "hdmi_2",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "hdmi_3",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "hdmi_4",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "browser",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "tv",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "ad_subtitle",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "e_manual",
+       "device_id": "8dd1aa5cdbe9",
+       "icon": "mdi:remote",
+       "label": null,
+       "source": "library",
+       "wide": false
+      }
+     ],
+     "device_id": "8dd1aa5cdbe9",
+     "id": "8dd1aa5cdbe9:more",
+     "kind": "device",
+     "role": "more"
+    }
+   ],
+   "type": "tv"
+  },
+  {
+   "backend": "broadlink",
+   "icon": "mdi:soundbar",
+   "id": "68c1f3dbc418",
+   "missing": [
+    "sound_mode",
+    "bass_up",
+    "bass_down"
+   ],
+   "name": "Soundbar",
+   "remote": [
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "power",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:power",
+       "label": null,
+       "source": "pasted",
+       "wide": false
+      }
+     ],
+     "device_id": "68c1f3dbc418",
+     "id": "68c1f3dbc418:power",
+     "kind": "device",
+     "role": "power"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "input",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:import",
+       "label": null,
+       "source": "pasted",
+       "wide": false
+      }
+     ],
+     "device_id": "68c1f3dbc418",
+     "id": "68c1f3dbc418:input",
+     "kind": "device",
+     "role": "input"
+    },
+    {
+     "buttons": [
+      {
+       "available": true,
+       "command": "volume_up",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:volume-plus",
+       "label": null,
+       "source": "pasted",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "volume_down",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:volume-minus",
+       "label": null,
+       "source": "pasted",
+       "wide": false
+      },
+      {
+       "available": true,
+       "command": "mute",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:volume-mute",
+       "label": null,
+       "source": "pasted",
+       "wide": false
+      },
+      {
+       "available": false,
+       "command": "sound_mode",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:surround-sound",
+       "label": null,
+       "source": null,
+       "wide": false
+      },
+      {
+       "available": false,
+       "command": "bass_up",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:plus-circle-outline",
+       "label": null,
+       "source": null,
+       "wide": false
+      },
+      {
+       "available": false,
+       "command": "bass_down",
+       "device_id": "68c1f3dbc418",
+       "icon": "mdi:minus-circle-outline",
+       "label": null,
+       "source": null,
+       "wide": false
+      }
+     ],
+     "device_id": "68c1f3dbc418",
+     "id": "68c1f3dbc418:volume",
+     "kind": "device",
+     "role": "volume"
+    }
+   ],
+   "type": "soundbar"
+  }
+ ],
+ "layout": {
+  "sections": [
+   {
+    "actions": true,
+    "id": "actions"
+   },
+   {
+    "id": "power",
+    "role": "power"
+   },
+   {
+    "id": "input",
+    "role": "input"
+   },
+   {
+    "id": "navigation",
+    "role": "navigation"
+   },
+   {
+    "id": "volume",
+    "role": "volume"
+   },
+   {
+    "id": "channels",
+    "role": "channels"
+   },
+   {
+    "id": "playback",
+    "role": "playback"
+   },
+   {
+    "id": "menu",
+    "role": "menu"
+   },
+   {
+    "id": "numbers",
+    "role": "numbers"
+   },
+   {
+    "id": "apps",
+    "role": "apps"
+   }
+  ]
+ },
+ "name": "Living Room",
+ "permissions": {
+  "admin": true,
+  "edit": true,
+  "learn": true
+ },
+ "roles": {
+  "apps": null,
+  "channels": "8dd1aa5cdbe9",
+  "input": "8dd1aa5cdbe9",
+  "menu": "8dd1aa5cdbe9",
+  "navigation": "8dd1aa5cdbe9",
+  "numbers": "8dd1aa5cdbe9",
+  "playback": "8dd1aa5cdbe9",
+  "power": "8dd1aa5cdbe9",
+  "volume": "68c1f3dbc418"
+ },
+ "sections": [
+  {
+   "buttons": [
+    {
+     "action_id": "movie",
+     "icon": "mdi:movie-open",
+     "label": "Movie night"
+    }
+   ],
+   "id": "actions",
+   "kind": "actions",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "power",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:power",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "power",
+   "kind": "role",
+   "role": "power",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "input",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:import",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "input",
+   "kind": "role",
+   "role": "input",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "up",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-up",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "down",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-down",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "left",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-left",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "right",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-right",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "ok",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:circle-medium",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "back",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:arrow-left",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "home",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:home",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "navigation",
+   "kind": "role",
+   "role": "navigation",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "volume_up",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:volume-plus",
+     "label": null,
+     "source": "pasted",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "volume_down",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:volume-minus",
+     "label": null,
+     "source": "pasted",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "mute",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:volume-mute",
+     "label": null,
+     "source": "pasted",
+     "wide": false
+    },
+    {
+     "available": false,
+     "command": "sound_mode",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:surround-sound",
+     "label": null,
+     "source": null,
+     "wide": false
+    },
+    {
+     "available": false,
+     "command": "bass_up",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:plus-circle-outline",
+     "label": null,
+     "source": null,
+     "wide": false
+    },
+    {
+     "available": false,
+     "command": "bass_down",
+     "device_id": "68c1f3dbc418",
+     "icon": "mdi:minus-circle-outline",
+     "label": null,
+     "source": null,
+     "wide": false
+    }
+   ],
+   "device_id": "68c1f3dbc418",
+   "id": "volume",
+   "kind": "role",
+   "role": "volume",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "channel_up",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-double-up",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "channel_down",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:chevron-double-down",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "channels",
+   "kind": "role",
+   "role": "channels",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "play_pause",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:play-pause",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "stop",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:stop",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "rewind",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:rewind",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "fast_forward",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:fast-forward",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": false,
+     "command": "record",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:record",
+     "label": null,
+     "source": null,
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "playback",
+   "kind": "role",
+   "role": "playback",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": false,
+     "command": "menu",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:menu",
+     "label": null,
+     "source": null,
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "exit",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:exit-to-app",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "info",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:information-outline",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": false,
+     "command": "guide",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:television-guide",
+     "label": null,
+     "source": null,
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "settings",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:cog",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "menu",
+   "kind": "role",
+   "role": "menu",
+   "title": null
+  },
+  {
+   "buttons": [
+    {
+     "available": true,
+     "command": "num_0",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-0",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_1",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-1",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_2",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-2",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_3",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-3",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_4",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-4",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_5",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-5",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_6",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-6",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_7",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-7",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_8",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-8",
+     "label": null,
+     "source": "library",
+     "wide": false
+    },
+    {
+     "available": true,
+     "command": "num_9",
+     "device_id": "8dd1aa5cdbe9",
+     "icon": "mdi:numeric-9",
+     "label": null,
+     "source": "library",
+     "wide": false
+    }
+   ],
+   "device_id": "8dd1aa5cdbe9",
+   "id": "numbers",
+   "kind": "role",
+   "role": "numbers",
+   "title": null
+  }
+ ],
+ "setup": {
+  "default_template": null,
+  "devices": [
+   {
+    "area_id": "living_room",
+    "backend": "broadlink",
+    "broadlink_device": "tv",
+    "code_set": {
+     "id": "ha_core:samsung.tv.SamsungTVCode",
+     "licence": "MIT (home-assistant-libs/infrared-protocols)",
+     "name": "Samsung TV",
+     "source": "ha_core"
+    },
+    "commands": {
+     "ad_subtitle": {
+      "label": "Samsung32 0x07 / 0x25",
+      "library": {
+       "button": "AD_SUBTITLE",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867437+00:00"
+     },
+     "back": {
+      "label": "Samsung32 0x07 / 0x58",
+      "library": {
+       "button": "RETURN",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867158+00:00"
+     },
+     "blue": {
+      "label": "Samsung32 0x07 / 0x16",
+      "library": {
+       "button": "BLUE",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867186+00:00"
+     },
+     "browser": {
+      "label": "Samsung32 0x07 / 0x37",
+      "library": {
+       "button": "BROWSER",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867417+00:00"
+     },
+     "channel_down": {
+      "label": "Samsung32 0x07 / 0x10",
+      "library": {
+       "button": "CHANNEL_DOWN",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867240+00:00"
+     },
+     "channel_up": {
+      "label": "Samsung32 0x07 / 0x12",
+      "library": {
+       "button": "CHANNEL_UP",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867235+00:00"
+     },
+     "down": {
+      "label": "Samsung32 0x07 / 0x61",
+      "library": {
+       "button": "NAV_DOWN",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867196+00:00"
+     },
+     "e_manual": {
+      "label": "Samsung32 0x07 / 0x3F",
+      "library": {
+       "button": "E_MANUAL",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867447+00:00"
+     },
+     "exit": {
+      "label": "Samsung32 0x07 / 0x2D",
+      "library": {
+       "button": "EXIT",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867154+00:00"
+     },
+     "fast_forward": {
+      "label": "Samsung32 0x07 / 0x48",
+      "library": {
+       "button": "FAST_FORWARD",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867386+00:00"
+     },
+     "green": {
+      "label": "Samsung32 0x07 / 0x14",
+      "library": {
+       "button": "GREEN",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867175+00:00"
+     },
+     "hdmi_1": {
+      "label": "Samsung32 0x07 / 0xE9",
+      "library": {
+       "button": "HDMI_1",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867253+00:00"
+     },
+     "hdmi_2": {
+      "label": "Samsung32 0x07 / 0xBE",
+      "library": {
+       "button": "HDMI_2",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867261+00:00"
+     },
+     "hdmi_3": {
+      "label": "Samsung32 0x07 / 0xC2",
+      "library": {
+       "button": "HDMI_3",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867268+00:00"
+     },
+     "hdmi_4": {
+      "label": "Samsung32 0x07 / 0xC5",
+      "library": {
+       "button": "HDMI_4",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867275+00:00"
+     },
+     "home": {
+      "label": "Samsung32 0x07 / 0x79",
+      "library": {
+       "button": "HOME",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867162+00:00"
+     },
+     "info": {
+      "label": "Samsung32 0x07 / 0x1F",
+      "library": {
+       "button": "INFO",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867149+00:00"
+     },
+     "input": {
+      "label": "Samsung32 0x07 / 0x01",
+      "library": {
+       "button": "SOURCE",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867140+00:00"
+     },
+     "left": {
+      "label": "Samsung32 0x07 / 0x65",
+      "library": {
+       "button": "NAV_LEFT",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867201+00:00"
+     },
+     "mute": {
+      "label": "Samsung32 0x07 / 0x0F",
+      "library": {
+       "button": "MUTE",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867219+00:00"
+     },
+     "num_0": {
+      "label": "Samsung32 0x07 / 0x11",
+      "library": {
+       "button": "NUM_0",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867283+00:00"
+     },
+     "num_1": {
+      "label": "Samsung32 0x07 / 0x04",
+      "library": {
+       "button": "NUM_1",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867291+00:00"
+     },
+     "num_2": {
+      "label": "Samsung32 0x07 / 0x05",
+      "library": {
+       "button": "NUM_2",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867298+00:00"
+     },
+     "num_3": {
+      "label": "Samsung32 0x07 / 0x06",
+      "library": {
+       "button": "NUM_3",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867305+00:00"
+     },
+     "num_4": {
+      "label": "Samsung32 0x07 / 0x08",
+      "library": {
+       "button": "NUM_4",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867313+00:00"
+     },
+     "num_5": {
+      "label": "Samsung32 0x07 / 0x09",
+      "library": {
+       "button": "NUM_5",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867323+00:00"
+     },
+     "num_6": {
+      "label": "Samsung32 0x07 / 0x0A",
+      "library": {
+       "button": "NUM_6",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867331+00:00"
+     },
+     "num_7": {
+      "label": "Samsung32 0x07 / 0x0C",
+      "library": {
+       "button": "NUM_7",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867339+00:00"
+     },
+     "num_8": {
+      "label": "Samsung32 0x07 / 0x0D",
+      "library": {
+       "button": "NUM_8",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867348+00:00"
+     },
+     "num_9": {
+      "label": "Samsung32 0x07 / 0x0E",
+      "library": {
+       "button": "NUM_9",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867357+00:00"
+     },
+     "ok": {
+      "label": "Samsung32 0x07 / 0x68",
+      "library": {
+       "button": "OK",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867214+00:00"
+     },
+     "play_pause": {
+      "label": "Samsung32 0x07 / 0x47",
+      "library": {
+       "button": "PLAY",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867366+00:00"
+     },
+     "power": {
+      "label": "Samsung32 0x07 / 0x02",
+      "library": {
+       "button": "POWER",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867091+00:00"
+     },
+     "power_off": {
+      "label": "Samsung32 0x07 / 0x98",
+      "library": {
+       "button": "POWER_OFF",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867123+00:00"
+     },
+     "power_on": {
+      "label": "Samsung32 0x07 / 0x99",
+      "library": {
+       "button": "POWER_ON",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867133+00:00"
+     },
+     "previous_channel": {
+      "label": "Samsung32 0x07 / 0x13",
+      "library": {
+       "button": "PREVIOUS_CHANNEL",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867246+00:00"
+     },
+     "red": {
+      "label": "Samsung32 0x07 / 0x6C",
+      "library": {
+       "button": "RED",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867171+00:00"
+     },
+     "rewind": {
+      "label": "Samsung32 0x07 / 0x45",
+      "library": {
+       "button": "REWIND",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867397+00:00"
+     },
+     "right": {
+      "label": "Samsung32 0x07 / 0x62",
+      "library": {
+       "button": "NAV_RIGHT",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867209+00:00"
+     },
+     "settings": {
+      "label": "Samsung32 0x07 / 0x1A",
+      "library": {
+       "button": "SETTINGS",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867145+00:00"
+     },
+     "stop": {
+      "label": "Samsung32 0x07 / 0x46",
+      "library": {
+       "button": "STOP",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867375+00:00"
+     },
+     "tv": {
+      "label": "Samsung32 0x07 / 0x1B",
+      "library": {
+       "button": "TV",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867426+00:00"
+     },
+     "up": {
+      "label": "Samsung32 0x07 / 0x60",
+      "library": {
+       "button": "NAV_UP",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867191+00:00"
+     },
+     "volume_down": {
+      "label": "Samsung32 0x07 / 0x0B",
+      "library": {
+       "button": "VOLUME_DOWN",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867229+00:00"
+     },
+     "volume_up": {
+      "label": "Samsung32 0x07 / 0x07",
+      "library": {
+       "button": "VOLUME_UP",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867224+00:00"
+     },
+     "yellow": {
+      "label": "Samsung32 0x07 / 0x15",
+      "library": {
+       "button": "YELLOW",
+       "licence": "MIT (home-assistant-libs/infrared-protocols)",
+       "set_id": "ha_core:samsung.tv.SamsungTVCode"
+      },
+      "source": "library",
+      "updated": "2026-12-03T17:41:24.867180+00:00"
+     }
+    },
+    "created": "2026-12-03T17:41:24.802483+00:00",
+    "entity_id": null,
+    "extra_commands": [],
+    "fallback_transmitter": null,
+    "id": "8dd1aa5cdbe9",
+    "name": "TV",
+    "transmitter": "remote.living_room",
+    "type": "tv"
+   },
+   {
+    "area_id": "living_room",
+    "backend": "broadlink",
+    "broadlink_device": "soundbar",
+    "code_set": null,
+    "commands": {
+     "input": {
+      "label": "NEC 0x87EE / 0x0014",
+      "source": "pasted",
+      "updated": "2026-12-03T17:41:24.867643+00:00"
+     },
+     "mute": {
+      "label": "NEC 0x87EE / 0x0013",
+      "source": "pasted",
+      "updated": "2026-12-03T17:41:24.867627+00:00"
+     },
+     "power": {
+      "label": "NEC 0x87EE / 0x0010",
+      "source": "pasted",
+      "updated": "2026-12-03T17:41:24.867551+00:00"
+     },
+     "volume_down": {
+      "label": "NEC 0x87EE / 0x0012",
+      "source": "pasted",
+      "updated": "2026-12-03T17:41:24.867609+00:00"
+     },
+     "volume_up": {
+      "label": "NEC 0x87EE / 0x0011",
+      "source": "pasted",
+      "updated": "2026-12-03T17:41:24.867584+00:00"
+     }
+    },
+    "created": "2026-12-03T17:41:24.802563+00:00",
+    "entity_id": null,
+    "extra_commands": [],
+    "fallback_transmitter": null,
+    "id": "68c1f3dbc418",
+    "name": "Soundbar",
+    "transmitter": "infrared.living_room_blaster",
+    "type": "soundbar"
+   }
+  ],
+  "receivers": [
+   "infrared.living_room_receiver"
+  ],
+  "role_overrides": {},
+  "room_permissions": {
+   "edit": {
+    "mode": "inherit",
+    "users": []
+   },
+   "learn": {
+    "mode": "inherit",
+    "users": []
+   }
+  },
+  "transmitters": [
+   "remote.living_room",
+   "infrared.living_room_blaster"
+  ]
+ },
+ "template": {
+  "id": "builtin:full",
+  "kind": "role",
+  "name": "Full",
+  "owner": null,
+  "shared": true
+ }
+}

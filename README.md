@@ -1,0 +1,86 @@
+# Universal Remote for Home Assistant
+
+A phone remote for **the room you are in**. Each room (a Home Assistant area)
+gets one combined remote built from its devices: the TV does navigation, the
+soundbar does volume, a room action does "everything on". Every device keeps
+its own full remote too.
+
+Setup happens in the card itself, in an edit mode shown only to people allowed
+to make changes. Nobody's learn mode, room choice or layout changes anyone
+else's remote.
+
+## What it does
+
+- **Rooms are areas.** Pick a room on the card; your pick is remembered for you.
+- **Device types** (TV, soundbar, AV receiver, streamer, projector, fan, other)
+  start as full remotes with sensible buttons and roles.
+- **Sends through** Broadlink `remote` entities (named commands, exactly as
+  before, or raw codes) and native Home Assistant `infrared` emitters (ESPHome
+  IR proxies, and Broadlinks on releases that give them one). Each device has a
+  transmitter and an optional fallback.
+- **Finding codes**, stopping at the first thing that works:
+  1. press a couple of buttons on the original remote near an `infrared`
+     receiver and it identifies the code set ("Looks like Samsung TV, matched
+     2 of 2"), then test Power and bind;
+  2. search the library by brand or model and try Power;
+  3. guided learning walks the missing buttons (Broadlink `learn_command`, or
+     capture on a native receiver), advancing by itself;
+  4. paste raw timings, Pronto hex or Broadlink base64;
+  5. import a Flipper `.ir` or HAIR wig file.
+- **Code library chain**: Home Assistant's own `infrared-protocols` code sets,
+  then HAIR wigs if HAIR is installed, then the Flipper IR databases
+  (downloaded on demand and cached, never bundled), then your own imports.
+  Every bound code records its source and licence.
+- **Auto-train**: use one transmitter to teach another learner, for example
+  replay Broadlink-learned buttons into an ESPHome receiver so the codes become
+  transmitter-neutral. Anything not heard is reported, never marked learned.
+- **New remote heard**: when a room's receiver keeps hearing a remote that
+  matches no device, people allowed to learn are offered to set it up.
+- **Layouts and templates**: hide and reorder sections for yourself; save
+  personal templates; people allowed to edit setup can share templates, which
+  others follow live until they change their copy.
+- **Permissions**: "learn" and "edit setup", each admins / everyone / selected
+  users, set globally in the integration options with per-room overrides.
+  Enforced by the integration on every call; the card only hides what you
+  can't use.
+- **Import the old dashboard**: reads a button-card remote's YAML
+  (`variables: remote_entity, device, command, char`) and its `input_text`
+  learned-state helper into a Broadlink-backed room. The old dashboard and
+  helpers are not changed.
+
+## Install
+
+1. HACS → Integrations → ⋮ → Custom repositories → add this repository as an
+   Integration, then install **Universal Remote**.
+2. Restart Home Assistant, then Settings → Devices & services → Add
+   integration → **Universal Remote**.
+3. Add the card to a dashboard:
+
+   ```yaml
+   type: custom:remote-ua-card
+   ```
+
+   To pin a card to one room (a wall tablet), add `room: <area_id>`.
+
+The card is served by the integration from a versioned URL, so phones pick up a
+new version after an update without clearing caches. There is no separate
+Lovelace resource to add.
+
+Requires Home Assistant 2026.6 or later.
+
+## Automations
+
+- `remote_ua.send_command`: `device_id`, `command`, optional `repeat`.
+- `remote_ua.run_action`: `area_id`, `action_id`.
+- Event `remote_ua_new_remote_heard` when an unknown remote is heard in a room.
+
+## Development
+
+```bash
+scripts/check.sh /path/to/python   # ruff, mypy, pytest, card build + browser tests
+cd frontend && npm run build       # rebuild the bundled card
+```
+
+The card's browser tests run against fixtures produced by the real backend
+(`UPDATE_CARD_FIXTURES=1 pytest tests/test_card_fixtures.py`) and save a
+screenshot of each state they check.

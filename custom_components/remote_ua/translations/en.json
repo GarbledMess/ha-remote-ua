@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Universal Remote",
+        "description": "Adds a remote card for every room. Devices, codes and layouts are set up from the card itself."
+      }
+    },
+    "abort": {
+      "already_configured": "Universal Remote is already set up.",
+      "single_instance_allowed": "Universal Remote is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Permissions",
+        "description": "Admins can always learn codes and edit setup. Rooms can override these from the card.",
+        "data": {
+          "learn_mode": "Who can learn, paste and bind codes",
+          "learn_users": "Selected users who can learn",
+          "edit_mode": "Who can edit room setup and shared templates",
+          "edit_users": "Selected users who can edit setup",
+          "flipper_enabled": "Search the Flipper IR databases (downloaded on demand)",
+          "hair_enabled": "Use HAIR wig files when HAIR is installed"
+        }
+      }
+    }
+  },
+  "selector": {
+    "permission_mode": {
+      "options": {
+        "admins": "Admins only",
+        "everyone": "Everyone",
+        "selected": "Selected users"
+      }
+    }
+  },
+  "exceptions": {
+    "command_not_set": {
+      "message": "The {command} button has no code yet."
+    },
+    "no_transmitter_can_send": {
+      "message": "No transmitter for this device can send {command}."
+    },
+    "unsupported_transmitter": {
+      "message": "{entity_id} cannot send IR codes."
+    },
+    "unknown_device": {
+      "message": "Unknown device {device_id}."
+    },
+    "not_broadlink": {
+      "message": "{entity_id} is not a Broadlink remote."
+    }
+  },
+  "services": {
+    "send_command": {
+      "name": "Send command",
+      "description": "Presses a button on a Universal Remote device.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The Universal Remote device id."
+        },
+        "command": {
+          "name": "Command",
+          "description": "The button, for example power or volume_up."
+        },
+        "repeat": {
+          "name": "Repeat",
+          "description": "How many times to press it."
+        }
+      }
+    },
+    "run_action": {
+      "name": "Run room action",
+      "description": "Runs one of a room's actions.",
+      "fields": {
+        "area_id": {
+          "name": "Room",
+          "description": "The room (area)."
+        },
+        "action_id": {
+          "name": "Action",
+          "description": "The action id."
+        }
+      }
+    }
+  }
+}
