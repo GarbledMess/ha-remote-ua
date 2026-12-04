@@ -37,7 +37,7 @@ abstract class UaDialog extends LitElement {
     return html`<div class="scrim" @click=${(e: Event) => e.target === e.currentTarget && this.close()}>
       <div class="dialog" role="dialog" aria-label=${title}>
         <h2>${title}</h2>
-        ${this.error ? html`<div class="banner" style="background:rgba(219,68,55,.12)">${this.error}</div>` : nothing}
+        ${this.error ? html`<div class="banner error">${this.error}</div>` : nothing}
         ${body}
       </div>
     </div>`;
