@@ -30,8 +30,8 @@ after(async () => {
 
 const FIRE_SUGGESTION = { entity_id: "media_player.living_room_fire_tv", name: "Fire TV", type: "streamer", platform: "androidtv", keymap: true };
 
-async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false, emptyRoom = false } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false, emptyRoom = false, touch = false } = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: touch, isMobile: touch });
   const data = {
     overview: fixture("overview_admin"),
     room: fixture(role === "admin" ? "room_admin" : "room_user"),
@@ -152,6 +152,63 @@ test("pressing a button sends that device's command, with hold-to-repeat", async
   assert.equal(sends[0].device_id, room.roles.volume, "volume goes to the soundbar");
   assert.equal(sends[0].command, "volume_up");
   await page.close();
+});
+
+// Real touch input through the browser, so scrolling behaves as on a phone.
+async function touchDrag(page, x, y, { dy = 0, holdMs = 0 } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  const at = (yy) => [{ x, y: yy, id: 1 }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(y) });
+  if (holdMs) await page.waitForTimeout(holdMs);
+  for (let i = 1; i <= 10 && dy; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(y - (dy * i) / 10) });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(100);
+}
+
+const sendCount = (page) => page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send").length);
+
+test("touch: a drag that starts on a button scrolls the page and sends nothing", async () => {
+  const page = await mount({ role: "user", panel: true, touch: true });
+  const scroller = page.locator("remote-ua-panel .scroller");
+  const box = await page.locator('remote-ua-card button[title="Down"]').boundingBox();
+  await touchDrag(page, box.x + box.width / 2, box.y + box.height / 2, { dy: 300 });
+  assert.ok((await scroller.evaluate((el) => el.scrollTop)) > 100, "the page scrolled");
+  assert.equal(await sendCount(page), 0, "no button fired");
+  // A still hold that then turns into a drag stops repeating once it moves.
+  const vol = await page.locator('remote-ua-card button[title="Vol +"]').boundingBox();
+  await touchDrag(page, vol.x + vol.width / 2, vol.y + vol.height / 2, { dy: 200, holdMs: 500 });
+  const afterHold = await sendCount(page);
+  await page.waitForTimeout(700);
+  assert.equal(await sendCount(page), afterHold, "repeat stopped when the touch moved");
+  await page.close();
+});
+
+test("touch: a tap sends once and a still hold repeats", async () => {
+  const page = await mount({ role: "user", touch: true });
+  const box = await page.locator('remote-ua-card button[title="Vol +"]').boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await touchDrag(page, x, y);
+  assert.equal(await sendCount(page), 1, "a tap sends once");
+  await touchDrag(page, x, y, { holdMs: 1100 });
+  assert.ok((await sendCount(page)) >= 4, "a hold repeats");
+  await page.close();
+});
+
+test("rockers: the buttons fill the rocker, with no empty space below", async () => {
+  for (const tab of [null, "TV"]) {
+    const page = await mount({ role: "user" });
+    const c = card(page);
+    if (tab) await c.locator(".tab", { hasText: /^\s*TV\s*$/ }).click();
+    const gaps = await c.locator(".rocker").evaluateAll((els) =>
+      els.map((r) => r.getBoundingClientRect().bottom - r.lastElementChild.getBoundingClientRect().bottom),
+    );
+    assert.ok(gaps.length >= 2, "volume and channel rockers");
+    for (const g of gaps) assert.ok(Math.abs(g) < 1, `gap under rocker: ${g}px`);
+    await page.close();
+  }
 });
 
 test("each device keeps its full remote", async () => {

@@ -12,9 +12,23 @@ import "./dialogs";
 import "./setup-panel";
 import "./panel";
 
-const VERSION = "0.2.1";
+const VERSION = "0.2.2";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
+/** A still touch held this long is a hold: it fires and starts repeating. */
+const HOLD_DELAY = 400;
+/** A touch that moves further than this (px) is a scroll, not a press. */
+const MOVE_SLOP = 10;
+
+interface Gesture {
+  button: ButtonView;
+  el: HTMLElement;
+  pointerId: number;
+  x: number;
+  y: number;
+  fired: boolean;
+  holdTimer?: number;
+}
 const PIN_KEY = "remote_ua.pinned_room";
 
 function readPin(): string | null {
@@ -72,6 +86,7 @@ export class RemoteUaCard extends LitElement {
   private api?: RemoteApi;
   private unsubEvents?: () => Promise<void>;
   private repeatTimer?: number;
+  private gesture?: Gesture;
   private toastTimer?: number;
   private onVisible = () => {
     if (document.visibilityState === "visible") void this.refresh();
@@ -104,7 +119,7 @@ export class RemoteUaCard extends LitElement {
     document.removeEventListener("visibilitychange", this.onVisible);
     void this.unsubEvents?.();
     this.unsubEvents = undefined;
-    this.stopRepeat();
+    this.endGesture();
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -239,16 +254,70 @@ export class RemoteUaCard extends LitElement {
     return {
       learnMode: this.learnMode,
       flash: this.flash,
-      press: (b, ev) => this.press(b, ev),
-      release: () => this.stopRepeat(),
+      down: (b, ev) => this.pointerDown(b, ev),
+      move: (ev) => this.pointerMove(ev),
+      up: (ev) => this.pointerUp(ev),
+      cancel: (ev) => this.pointerCancel(ev),
+      activate: (b) => this.fire(b, undefined, false),
     };
   }
 
-  private press(b: ButtonView, ev: PointerEvent): void {
+  /**
+   * Mouse presses fire straight away. Touch and pen presses wait: a tap fires
+   * on lift, a still hold fires and repeats, and any movement (or the browser
+   * starting a scroll) drops the press so the page scrolls instead.
+   */
+  private pointerDown(b: ButtonView, ev: PointerEvent): void {
+    if (ev.button !== 0) return;
+    this.endGesture();
+    const el = ev.currentTarget as HTMLElement;
+    const g: Gesture = { button: b, el, pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, fired: false };
+    this.gesture = g;
+    if (ev.pointerType === "mouse") {
+      g.fired = true;
+      this.fire(b, el, true);
+      return;
+    }
+    g.holdTimer = window.setTimeout(() => {
+      if (this.gesture !== g) return;
+      g.fired = true;
+      this.fire(b, el, true, false);
+    }, HOLD_DELAY);
+  }
+
+  private pointerMove(ev: PointerEvent): void {
+    const g = this.gesture;
+    if (!g || g.pointerId !== ev.pointerId || ev.pointerType === "mouse") return;
+    if (Math.hypot(ev.clientX - g.x, ev.clientY - g.y) > MOVE_SLOP) this.endGesture();
+  }
+
+  private pointerUp(ev: PointerEvent): void {
+    const g = this.gesture;
+    if (!g || g.pointerId !== ev.pointerId) return;
+    if (!g.fired) this.fire(g.button, g.el, false);
+    this.endGesture();
+  }
+
+  private pointerCancel(ev: PointerEvent): void {
+    if (this.gesture?.pointerId === ev.pointerId) this.endGesture();
+  }
+
+  private endGesture(): void {
+    const g = this.gesture;
+    if (g) {
+      window.clearTimeout(g.holdTimer);
+      if (g.fired) g.el.classList.remove("pressed");
+    }
+    this.gesture = undefined;
+    this.stopRepeat();
+  }
+
+  /** Run a button. With repeat, keep sending until the gesture ends. */
+  private fire(b: ButtonView, el: HTMLElement | undefined, repeat: boolean, delayRepeat = true): void {
     if (!this.api || !this.room) return;
-    ev.preventDefault();
     if (b.action_id) {
       void this.api.runAction(this.room.area_id, b.action_id).catch((err) => this.showToast((err as Error).message));
+      this.blink(el);
       return;
     }
     if (!b.device_id || !b.command) return;
@@ -265,9 +334,23 @@ export class RemoteUaCard extends LitElement {
     void send();
     navigator.vibrate?.(10);
     this.stopRepeat();
-    this.repeatTimer = window.setTimeout(() => {
-      this.repeatTimer = window.setInterval(() => void send(), REPEAT_EVERY);
-    }, REPEAT_DELAY);
+    if (!repeat || !el) {
+      this.blink(el);
+      return;
+    }
+    el.classList.add("pressed");
+    const start = () => (this.repeatTimer = window.setInterval(() => void send(), REPEAT_EVERY));
+    if (delayRepeat) this.repeatTimer = window.setTimeout(start, REPEAT_DELAY);
+    else start();
+  }
+
+  /** Show a short pressed state for a tap, which has no hold to show. */
+  private blink(el: HTMLElement | undefined): void {
+    if (!el) return;
+    el.classList.add("pressed");
+    window.setTimeout(() => {
+      if (this.gesture?.el !== el) el.classList.remove("pressed");
+    }, 150);
   }
 
   private stopRepeat(): void {

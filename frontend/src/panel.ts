@@ -22,13 +22,17 @@ export class RemoteUaPanel extends LitElement {
   }
 
   static styles = css`
+    /* The panel scrolls itself, under a fixed toolbar, like HA's own pages. */
     :host {
-      display: block;
-      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
       background: var(--primary-background-color, #fafafa);
       color: var(--primary-text-color, #212121);
     }
     .toolbar {
+      flex: none;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -39,6 +43,7 @@ export class RemoteUaPanel extends LitElement {
       color: var(--app-header-text-color, var(--text-primary-color, #fff));
       border-bottom: var(--app-header-border-bottom, none);
       font-size: 20px;
+      font-weight: 400;
       padding-top: env(safe-area-inset-top);
     }
     .menu {
@@ -50,6 +55,18 @@ export class RemoteUaPanel extends LitElement {
       cursor: pointer;
       display: inline-flex;
     }
+    .scroller {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb-color, rgba(127, 127, 127, 0.5)) transparent;
+    }
+    .scroller::-webkit-scrollbar { width: 6px; }
+    .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color, rgba(127, 127, 127, 0.5)); border-radius: 3px; }
+    .menu:hover { background: rgba(127, 127, 127, 0.16); }
     .content {
       max-width: 520px;
       margin: 0 auto;
@@ -74,7 +91,7 @@ export class RemoteUaPanel extends LitElement {
           : html`<span style="width:4px"></span>`}
         <div>${this.panel?.config?.title ?? "Remote"}</div>
       </div>
-      <div class="content">${this.card}</div>`;
+      <div class="scroller"><div class="content">${this.card}</div></div>`;
   }
 }
 

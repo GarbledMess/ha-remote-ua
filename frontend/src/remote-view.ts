@@ -4,8 +4,15 @@ import type { ButtonView, SectionView } from "./api";
 import { commandLabel, roleLabel } from "./strings";
 
 export interface PressHandlers {
-  press(button: ButtonView, ev: PointerEvent): void;
-  release(button: ButtonView): void;
+  /** Pointer went down on a button. Touch presses wait to see if it's a tap or a scroll. */
+  down(button: ButtonView, ev: PointerEvent): void;
+  move(ev: PointerEvent): void;
+  /** Pointer lifted: a touch that hasn't moved counts as a tap. */
+  up(ev: PointerEvent): void;
+  /** The browser took the touch for scrolling, or the pointer left: never fire. */
+  cancel(ev: PointerEvent): void;
+  /** Keyboard activation (Enter/Space), which has no pointer events. */
+  activate(button: ButtonView): void;
   learnMode: boolean;
   flash?: string | null;
 }
@@ -35,10 +42,12 @@ function btn(b: ButtonView, h: PressHandlers, extra = "", content?: TemplateResu
     title=${label}
     aria-label=${label}
     aria-disabled=${missing && !h.learnMode ? "true" : "false"}
-    @pointerdown=${(e: PointerEvent) => h.press(b, e)}
-    @pointerup=${() => h.release(b)}
-    @pointerleave=${() => h.release(b)}
-    @pointercancel=${() => h.release(b)}
+    @pointerdown=${(e: PointerEvent) => h.down(b, e)}
+    @pointermove=${(e: PointerEvent) => h.move(e)}
+    @pointerup=${(e: PointerEvent) => h.up(e)}
+    @pointerleave=${(e: PointerEvent) => h.cancel(e)}
+    @pointercancel=${(e: PointerEvent) => h.cancel(e)}
+    @click=${(e: MouseEvent) => { if (e.detail === 0) h.activate(b); }}
     @contextmenu=${(e: Event) => e.preventDefault()}
   >
     ${content ?? (num ? html`<span class="num">${label}</span>` : html`${icon(b.icon)}<span>${label}</span>`)}
@@ -87,19 +96,19 @@ function rest(s: SectionView): ButtonView[] {
 function renderRocker(s: SectionView, h: PressHandlers): TemplateResult {
   const [up, down, label] = ROCKERS[s.role!];
   const others = rest(s);
-  return html`<div class="rockers">
+  return html`<div class="rockers ${others.length ? "with-side" : ""}">
     ${rocker(s, h, up, down, label)}
-    ${others.length ? html`<div class="grid two">${others.map((b) => btn(b, h))}</div>` : nothing}
+    ${others.length ? html`<div class="grid side">${others.map((b) => btn(b, h))}</div>` : nothing}
   </div>`;
 }
 
 /** Volume and channels side by side, extra buttons between them. */
 function renderVolumeChannels(vol: SectionView, ch: SectionView, h: PressHandlers): TemplateResult {
   const middle = [...rest(vol), ...rest(ch)];
-  return html`<div class="section" data-section="volume">
-    <div class="rockers">
+  return html`<div class="section" data-section=${vol.id}>
+    <div class="rockers pair ${middle.length ? "" : "bare"}">
       ${rocker(vol, h, ...ROCKERS.volume)}
-      <div class="grid two">${middle.map((b) => btn(b, h))}</div>
+      ${middle.length ? html`<div class="grid ${middle.length === 1 ? "one" : "two"}">${middle.map((b) => btn(b, h))}</div>` : nothing}
       ${rocker(ch, h, ...ROCKERS.channels)}
     </div>
   </div>`;
@@ -107,10 +116,23 @@ function renderVolumeChannels(vol: SectionView, ch: SectionView, h: PressHandler
 
 const COMPACT = new Set(["power", "input", "actions"]);
 
-/** Render sections, merging small leading ones (power, input, actions) into one row. */
+/** Sections that belong together: the room's roles, or one device's own remote. */
+function group(s: SectionView): string {
+  return s.kind === "device" ? `device:${s.id.split(":")[0]}` : "room";
+}
+
+function roleOf(s: SectionView): string {
+  return s.kind === "actions" ? "actions" : s.role ?? "";
+}
+
+/**
+ * Render sections, merging small leading ones (power, input, actions) into one
+ * row and putting volume and channels side by side, within the same remote.
+ */
 export function renderSections(sections: SectionView[], h: PressHandlers): TemplateResult[] {
   const out: TemplateResult[] = [];
   let compact: ButtonView[] = [];
+  let compactGroup = "";
   const flush = () => {
     if (compact.length) out.push(html`<div class="section" data-section="quick"><div class="grid">${compact.map((b) => btn(b, h))}</div></div>`);
     compact = [];
@@ -118,14 +140,16 @@ export function renderSections(sections: SectionView[], h: PressHandlers): Templ
   const used = new Set<string>();
   for (const s of sections) {
     if (used.has(s.id)) continue;
-    const role = s.kind === "actions" ? "actions" : s.role ?? "";
-    if (s.kind !== "device" && COMPACT.has(role)) {
+    const role = roleOf(s);
+    if (COMPACT.has(role)) {
+      if (compactGroup !== group(s)) flush();
+      compactGroup = group(s);
       compact.push(...s.buttons);
       continue;
     }
     flush();
-    if (role === "volume" && s.kind !== "device") {
-      const ch = sections.find((x) => x.role === "channels" && x.kind !== "device");
+    if (role === "volume") {
+      const ch = sections.find((x) => x.role === "channels" && group(x) === group(s) && !used.has(x.id));
       if (ch && rocker(s, h, ...ROCKERS.volume) !== nothing && rocker(ch, h, ...ROCKERS.channels) !== nothing) {
         used.add(ch.id);
         out.push(renderVolumeChannels(s, ch, h));

@@ -1,10 +1,14 @@
-var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t,i)=>{for(var s=i>1?void 0:i?Qt(e,t):e,r=n.length-1,a;r>=0;r--)(a=n[r])&&(s=(i?a(e,t,s):a(s))||s);return i&&s&&Zt(e,t,s),s};var dt=globalThis,ct=dt.ShadowRoot&&(dt.ShadyCSS===void 0||dt.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,gt=Symbol(),Ct=new WeakMap,Q=class{constructor(e,t,i){if(this._$cssResult$=!0,i!==gt)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=e,this.t=t}get styleSheet(){let e=this.o,t=this.t;if(ct&&e===void 0){let i=t!==void 0&&t.length===1;i&&(e=Ct.get(t)),e===void 0&&((this.o=e=new CSSStyleSheet).replaceSync(this.cssText),i&&Ct.set(t,e))}return e}toString(){return this.cssText}},It=n=>new Q(typeof n=="string"?n:n+"",void 0,gt),X=(n,...e)=>{let t=n.length===1?n[0]:e.reduce((i,s,r)=>i+(a=>{if(a._$cssResult$===!0)return a.cssText;if(typeof a=="number")return a;throw Error("Value passed to 'css' function must be a 'css' function result: "+a+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+n[r+1],n[0]);return new Q(t,n,gt)},Mt=(n,e)=>{if(ct)n.adoptedStyleSheets=e.map(t=>t instanceof CSSStyleSheet?t:t.styleSheet);else for(let t of e){let i=document.createElement("style"),s=dt.litNonce;s!==void 0&&i.setAttribute("nonce",s),i.textContent=t.cssText,n.appendChild(i)}},bt=ct?n=>n:n=>n instanceof CSSStyleSheet?(e=>{let t="";for(let i of e.cssRules)t+=i.cssText;return It(t)})(n):n;var{is:Xt,defineProperty:Ut,getOwnPropertyDescriptor:te,getOwnPropertyNames:ee,getOwnPropertySymbols:ie,getPrototypeOf:se}=Object,lt=globalThis,Lt=lt.trustedTypes,ne=Lt?Lt.emptyScript:"",re=lt.reactiveElementPolyfillSupport,U=(n,e)=>n,tt={toAttribute(n,e){switch(e){case Boolean:n=n?ne:null;break;case Object:case Array:n=n==null?n:JSON.stringify(n)}return n},fromAttribute(n,e){let t=n;switch(e){case Boolean:t=n!==null;break;case Number:t=n===null?null:Number(n);break;case Object:case Array:try{t=JSON.parse(n)}catch{t=null}}return t}},ut=(n,e)=>!Xt(n,e),Pt={attribute:!0,type:String,converter:tt,reflect:!1,useDefault:!1,hasChanged:ut};Symbol.metadata??=Symbol("metadata"),lt.litPropertyMetadata??=new WeakMap;var I=class extends HTMLElement{static addInitializer(e){this._$Ei(),(this.l??=[]).push(e)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(e,t=Pt){if(t.state&&(t.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(e)&&((t=Object.create(t)).wrapped=!0),this.elementProperties.set(e,t),!t.noAccessor){let i=Symbol(),s=this.getPropertyDescriptor(e,i,t);s!==void 0&&Ut(this.prototype,e,s)}}static getPropertyDescriptor(e,t,i){let{get:s,set:r}=te(this.prototype,e)??{get(){return this[t]},set(a){this[t]=a}};return{get:s,set(a){let p=s?.call(this);r?.call(this,a),this.requestUpdate(e,p,i)},configurable:!0,enumerable:!0}}static getPropertyOptions(e){return this.elementProperties.get(e)??Pt}static _$Ei(){if(this.hasOwnProperty(U("elementProperties")))return;let e=se(this);e.finalize(),e.l!==void 0&&(this.l=[...e.l]),this.elementProperties=new Map(e.elementProperties)}static finalize(){if(this.hasOwnProperty(U("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(U("properties"))){let t=this.properties,i=[...ee(t),...ie(t)];for(let s of i)this.createProperty(s,t[s])}let e=this[Symbol.metadata];if(e!==null){let t=litPropertyMetadata.get(e);if(t!==void 0)for(let[i,s]of t)this.elementProperties.set(i,s)}this._$Eh=new Map;for(let[t,i]of this.elementProperties){let s=this._$Eu(t,i);s!==void 0&&this._$Eh.set(s,t)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(e){let t=[];if(Array.isArray(e)){let i=new Set(e.flat(1/0).reverse());for(let s of i)t.unshift(bt(s))}else e!==void 0&&t.push(bt(e));return t}static _$Eu(e,t){let i=t.attribute;return i===!1?void 0:typeof i=="string"?i:typeof e=="string"?e.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(e=>this.enableUpdating=e),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(e=>e(this))}addController(e){(this._$EO??=new Set).add(e),this.renderRoot!==void 0&&this.isConnected&&e.hostConnected?.()}removeController(e){this._$EO?.delete(e)}_$E_(){let e=new Map,t=this.constructor.elementProperties;for(let i of t.keys())this.hasOwnProperty(i)&&(e.set(i,this[i]),delete this[i]);e.size>0&&(this._$Ep=e)}createRenderRoot(){let e=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return Mt(e,this.constructor.elementStyles),e}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(e=>e.hostConnected?.())}enableUpdating(e){}disconnectedCallback(){this._$EO?.forEach(e=>e.hostDisconnected?.())}attributeChangedCallback(e,t,i){this._$AK(e,i)}_$ET(e,t){let i=this.constructor.elementProperties.get(e),s=this.constructor._$Eu(e,i);if(s!==void 0&&i.reflect===!0){let r=(i.converter?.toAttribute!==void 0?i.converter:tt).toAttribute(t,i.type);this._$Em=e,r==null?this.removeAttribute(s):this.setAttribute(s,r),this._$Em=null}}_$AK(e,t){let i=this.constructor,s=i._$Eh.get(e);if(s!==void 0&&this._$Em!==s){let r=i.getPropertyOptions(s),a=typeof r.converter=="function"?{fromAttribute:r.converter}:r.converter?.fromAttribute!==void 0?r.converter:tt;this._$Em=s;let p=a.fromAttribute(t,r.type);this[s]=p??this._$Ej?.get(s)??p,this._$Em=null}}requestUpdate(e,t,i,s=!1,r){if(e!==void 0){let a=this.constructor;if(s===!1&&(r=this[e]),i??=a.getPropertyOptions(e),!((i.hasChanged??ut)(r,t)||i.useDefault&&i.reflect&&r===this._$Ej?.get(e)&&!this.hasAttribute(a._$Eu(e,i))))return;this.C(e,t,i)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(e,t,{useDefault:i,reflect:s,wrapped:r},a){i&&!(this._$Ej??=new Map).has(e)&&(this._$Ej.set(e,a??t??this[e]),r!==!0||a!==void 0)||(this._$AL.has(e)||(this.hasUpdated||i||(t=void 0),this._$AL.set(e,t)),s===!0&&this._$Em!==e&&(this._$Eq??=new Set).add(e))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(t){Promise.reject(t)}let e=this.scheduleUpdate();return e!=null&&await e,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[s,r]of this._$Ep)this[s]=r;this._$Ep=void 0}let i=this.constructor.elementProperties;if(i.size>0)for(let[s,r]of i){let{wrapped:a}=r,p=this[s];a!==!0||this._$AL.has(s)||p===void 0||this.C(s,void 0,r,p)}}let e=!1,t=this._$AL;try{e=this.shouldUpdate(t),e?(this.willUpdate(t),this._$EO?.forEach(i=>i.hostUpdate?.()),this.update(t)):this._$EM()}catch(i){throw e=!1,this._$EM(),i}e&&this._$AE(t)}willUpdate(e){}_$AE(e){this._$EO?.forEach(t=>t.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(e)),this.updated(e)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(e){return!0}update(e){this._$Eq&&=this._$Eq.forEach(t=>this._$ET(t,this[t])),this._$EM()}updated(e){}firstUpdated(e){}};I.elementStyles=[],I.shadowRootOptions={mode:"open"},I[U("elementProperties")]=new Map,I[U("finalized")]=new Map,re?.({ReactiveElement:I}),(lt.reactiveElementVersions??=[]).push("2.1.2");var xt=globalThis,Ht=n=>n,pt=xt.trustedTypes,zt=pt?pt.createPolicy("lit-html",{createHTML:n=>n}):void 0,jt="$lit$",N=`lit$${Math.random().toFixed(9).slice(2)}$`,qt="?"+N,ae=`<${qt}>`,F=document,it=()=>F.createComment(""),st=n=>n===null||typeof n!="object"&&typeof n!="function",St=Array.isArray,oe=n=>St(n)||typeof n?.[Symbol.iterator]=="function",$t=`[ 	
-\f\r]`,et=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Nt=/-->/g,Ot=/>/g,j=RegExp(`>|${$t}(?:([^\\s"'>=/]+)(${$t}*=${$t}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),Dt=/'/g,Vt=/"/g,Ft=/^(?:script|style|textarea|title)$/i,Et=n=>(e,...t)=>({_$litType$:n,strings:e,values:t}),d=Et(1),Pe=Et(2),He=Et(3),W=Symbol.for("lit-noChange"),u=Symbol.for("lit-nothing"),Bt=new WeakMap,q=F.createTreeWalker(F,129);function Wt(n,e){if(!St(n)||!n.hasOwnProperty("raw"))throw Error("invalid template strings array");return zt!==void 0?zt.createHTML(e):e}var de=(n,e)=>{let t=n.length-1,i=[],s,r=e===2?"<svg>":e===3?"<math>":"",a=et;for(let p=0;p<t;p++){let c=n[p],m,y,$=-1,C=0;for(;C<c.length&&(a.lastIndex=C,y=a.exec(c),y!==null);)C=a.lastIndex,a===et?y[1]==="!--"?a=Nt:y[1]!==void 0?a=Ot:y[2]!==void 0?(Ft.test(y[2])&&(s=RegExp("</"+y[2],"g")),a=j):y[3]!==void 0&&(a=j):a===j?y[0]===">"?(a=s??et,$=-1):y[1]===void 0?$=-2:($=a.lastIndex-y[2].length,m=y[1],a=y[3]===void 0?j:y[3]==='"'?Vt:Dt):a===Vt||a===Dt?a=j:a===Nt||a===Ot?a=et:(a=j,s=void 0);let z=a===j&&n[p+1].startsWith("/>")?" ":"";r+=a===et?c+ae:$>=0?(i.push(m),c.slice(0,$)+jt+c.slice($)+N+z):c+N+($===-2?p:z)}return[Wt(n,r+(n[t]||"<?>")+(e===2?"</svg>":e===3?"</math>":"")),i]},nt=class n{constructor({strings:e,_$litType$:t},i){let s;this.parts=[];let r=0,a=0,p=e.length-1,c=this.parts,[m,y]=de(e,t);if(this.el=n.createElement(m,i),q.currentNode=this.el.content,t===2||t===3){let $=this.el.content.firstChild;$.replaceWith(...$.childNodes)}for(;(s=q.nextNode())!==null&&c.length<p;){if(s.nodeType===1){if(s.hasAttributes())for(let $ of s.getAttributeNames())if($.endsWith(jt)){let C=y[a++],z=s.getAttribute($).split(N),ot=/([.?@])?(.*)/.exec(C);c.push({type:1,index:r,name:ot[2],strings:z,ctor:ot[1]==="."?yt:ot[1]==="?"?wt:ot[1]==="@"?_t:J}),s.removeAttribute($)}else $.startsWith(N)&&(c.push({type:6,index:r}),s.removeAttribute($));if(Ft.test(s.tagName)){let $=s.textContent.split(N),C=$.length-1;if(C>0){s.textContent=pt?pt.emptyScript:"";for(let z=0;z<C;z++)s.append($[z],it()),q.nextNode(),c.push({type:2,index:++r});s.append($[C],it())}}}else if(s.nodeType===8)if(s.data===qt)c.push({type:2,index:r});else{let $=-1;for(;($=s.data.indexOf(N,$+1))!==-1;)c.push({type:7,index:r}),$+=N.length-1}r++}}static createElement(e,t){let i=F.createElement("template");return i.innerHTML=e,i}};function Y(n,e,t=n,i){if(e===W)return e;let s=i!==void 0?t._$Co?.[i]:t._$Cl,r=st(e)?void 0:e._$litDirective$;return s?.constructor!==r&&(s?._$AO?.(!1),r===void 0?s=void 0:(s=new r(n),s._$AT(n,t,i)),i!==void 0?(t._$Co??=[])[i]=s:t._$Cl=s),s!==void 0&&(e=Y(n,s._$AS(n,e.values),s,i)),e}var ft=class{constructor(e,t){this._$AV=[],this._$AN=void 0,this._$AD=e,this._$AM=t}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(e){let{el:{content:t},parts:i}=this._$AD,s=(e?.creationScope??F).importNode(t,!0);q.currentNode=s;let r=q.nextNode(),a=0,p=0,c=i[0];for(;c!==void 0;){if(a===c.index){let m;c.type===2?m=new rt(r,r.nextSibling,this,e):c.type===1?m=new c.ctor(r,c.name,c.strings,this,e):c.type===6&&(m=new kt(r,this,e)),this._$AV.push(m),c=i[++p]}a!==c?.index&&(r=q.nextNode(),a++)}return q.currentNode=F,s}p(e){let t=0;for(let i of this._$AV)i!==void 0&&(i.strings!==void 0?(i._$AI(e,i,t),t+=i.strings.length-2):i._$AI(e[t])),t++}},rt=class n{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(e,t,i,s){this.type=2,this._$AH=u,this._$AN=void 0,this._$AA=e,this._$AB=t,this._$AM=i,this.options=s,this._$Cv=s?.isConnected??!0}get parentNode(){let e=this._$AA.parentNode,t=this._$AM;return t!==void 0&&e?.nodeType===11&&(e=t.parentNode),e}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(e,t=this){e=Y(this,e,t),st(e)?e===u||e==null||e===""?(this._$AH!==u&&this._$AR(),this._$AH=u):e!==this._$AH&&e!==W&&this._(e):e._$litType$!==void 0?this.$(e):e.nodeType!==void 0?this.T(e):oe(e)?this.k(e):this._(e)}O(e){return this._$AA.parentNode.insertBefore(e,this._$AB)}T(e){this._$AH!==e&&(this._$AR(),this._$AH=this.O(e))}_(e){this._$AH!==u&&st(this._$AH)?this._$AA.nextSibling.data=e:this.T(F.createTextNode(e)),this._$AH=e}$(e){let{values:t,_$litType$:i}=e,s=typeof i=="number"?this._$AC(e):(i.el===void 0&&(i.el=nt.createElement(Wt(i.h,i.h[0]),this.options)),i);if(this._$AH?._$AD===s)this._$AH.p(t);else{let r=new ft(s,this),a=r.u(this.options);r.p(t),this.T(a),this._$AH=r}}_$AC(e){let t=Bt.get(e.strings);return t===void 0&&Bt.set(e.strings,t=new nt(e)),t}k(e){St(this._$AH)||(this._$AH=[],this._$AR());let t=this._$AH,i,s=0;for(let r of e)s===t.length?t.push(i=new n(this.O(it()),this.O(it()),this,this.options)):i=t[s],i._$AI(r),s++;s<t.length&&(this._$AR(i&&i._$AB.nextSibling,s),t.length=s)}_$AR(e=this._$AA.nextSibling,t){for(this._$AP?.(!1,!0,t);e!==this._$AB;){let i=Ht(e).nextSibling;Ht(e).remove(),e=i}}setConnected(e){this._$AM===void 0&&(this._$Cv=e,this._$AP?.(e))}},J=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(e,t,i,s,r){this.type=1,this._$AH=u,this._$AN=void 0,this.element=e,this.name=t,this._$AM=s,this.options=r,i.length>2||i[0]!==""||i[1]!==""?(this._$AH=Array(i.length-1).fill(new String),this.strings=i):this._$AH=u}_$AI(e,t=this,i,s){let r=this.strings,a=!1;if(r===void 0)e=Y(this,e,t,0),a=!st(e)||e!==this._$AH&&e!==W,a&&(this._$AH=e);else{let p=e,c,m;for(e=r[0],c=0;c<r.length-1;c++)m=Y(this,p[i+c],t,c),m===W&&(m=this._$AH[c]),a||=!st(m)||m!==this._$AH[c],m===u?e=u:e!==u&&(e+=(m??"")+r[c+1]),this._$AH[c]=m}a&&!s&&this.j(e)}j(e){e===u?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,e??"")}},yt=class extends J{constructor(){super(...arguments),this.type=3}j(e){this.element[this.name]=e===u?void 0:e}},wt=class extends J{constructor(){super(...arguments),this.type=4}j(e){this.element.toggleAttribute(this.name,!!e&&e!==u)}},_t=class extends J{constructor(e,t,i,s,r){super(e,t,i,s,r),this.type=5}_$AI(e,t=this){if((e=Y(this,e,t,0)??u)===W)return;let i=this._$AH,s=e===u&&i!==u||e.capture!==i.capture||e.once!==i.once||e.passive!==i.passive,r=e!==u&&(i===u||s);s&&this.element.removeEventListener(this.name,this,i),r&&this.element.addEventListener(this.name,this,e),this._$AH=e}handleEvent(e){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,e):this._$AH.handleEvent(e)}},kt=class{constructor(e,t,i){this.element=e,this.type=6,this._$AN=void 0,this._$AM=t,this.options=i}get _$AU(){return this._$AM._$AU}_$AI(e){Y(this,e)}};var ce=xt.litHtmlPolyfillSupport;ce?.(nt,rt),(xt.litHtmlVersions??=[]).push("3.3.3");var Kt=(n,e,t)=>{let i=t?.renderBefore??e,s=i._$litPart$;if(s===void 0){let r=t?.renderBefore??null;i._$litPart$=s=new rt(e.insertBefore(it(),r),r,void 0,t??{})}return s._$AI(n),s};var Tt=globalThis,w=class extends I{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let e=super.createRenderRoot();return this.renderOptions.renderBefore??=e.firstChild,e}update(e){let t=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(e),this._$Do=Kt(t,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return W}};w._$litElement$=!0,w.finalized=!0,Tt.litElementHydrateSupport?.({LitElement:w});var le=Tt.litElementPolyfillSupport;le?.({LitElement:w});(Tt.litElementVersions??=[]).push("4.2.2");var _=n=>(e,t)=>{t!==void 0?t.addInitializer(()=>{customElements.define(n,e)}):customElements.define(n,e)};var ue={attribute:!0,type:String,converter:tt,reflect:!1,hasChanged:ut},pe=(n=ue,e,t)=>{let{kind:i,metadata:s}=t,r=globalThis.litPropertyMetadata.get(s);if(r===void 0&&globalThis.litPropertyMetadata.set(s,r=new Map),i==="setter"&&((n=Object.create(n)).wrapped=!0),r.set(t.name,n),i==="accessor"){let{name:a}=t;return{set(p){let c=e.get.call(this);e.set.call(this,p),this.requestUpdate(a,c,n,!0,p)},init(p){return p!==void 0&&this.C(a,void 0,n,p),p}}}if(i==="setter"){let{name:a}=t;return function(p){let c=this[a];e.call(this,p),this.requestUpdate(a,c,n,!0,p)}}throw Error("Unsupported decorator location: "+i)};function v(n){return(e,t)=>typeof t=="object"?pe(n,e,t):((i,s,r)=>{let a=s.hasOwnProperty(r);return s.constructor.createProperty(r,i),a?Object.getOwnPropertyDescriptor(s,r):void 0})(n,e,t)}function h(n){return v({...n,state:!0,attribute:!1})}var mt="remote_ua",vt=class{constructor(e){this.hass=e;this.overview=()=>this.ws("overview");this.room=e=>this.ws("room",{area_id:e});this.suggestions=e=>this.ws("suggestions",{area_id:e});this.transmitters=()=>this.ws("transmitters");this.updateUser=e=>this.ws("user/update",e);this.chooseTemplate=(e,t)=>this.ws("layout/choose",{area_id:e,template_id:t});this.saveLayout=(e,t)=>this.ws("layout/save",{area_id:e,layout:t});this.saveTemplate=e=>this.ws("template/save",e);this.deleteTemplate=e=>this.ws("template/delete",{template_id:e});this.updateRoom=(e,t)=>this.ws("room/update",{area_id:e,...t});this.createDevice=(e,t)=>this.ws("device/create",{area_id:e,...t});this.guess=()=>this.ws("guess");this.setNetworkCommand=(e,t,i)=>this.ws("code/network",{device_id:e,command:t,action:i});this.updateDevice=(e,t)=>this.ws("device/update",{device_id:e,...t});this.deleteDevice=e=>this.ws("device/delete",{device_id:e});this.send=(e,t,i=!1)=>this.ws("send",{device_id:e,command:t,confirm:i});this.runAction=(e,t)=>this.ws("action/run",{area_id:e,action_id:t});this.pasteCode=(e,t,i,s="auto")=>this.ws("code/paste",{device_id:e,command:t,code:i,format:s});this.storeCode=(e,t,i)=>this.ws("code/store",{device_id:e,command:t,code:i});this.clearCode=(e,t)=>this.ws("code/clear",{device_id:e,command:t});this.learnBroadlink=(e,t)=>this.ws("learn/broadlink",{device_id:e,command:t});this.search=(e,t)=>this.ws("library/search",{query:e,category:t});this.importLibrary=e=>this.ws("library/import",e);this.identify=(e,t,i,s)=>this.ws("identify",{area_id:e,codes:t,brand:i,category:s});this.bind=(e,t,i=!1)=>this.ws("bind",{device_id:e,set_id:t,overwrite:i});this.sendCandidate=(e,t,i="power")=>this.ws("candidate/send",{device_id:e,set_id:t,command:i});this.migratePreview=e=>this.ws("migrate/preview",e);this.migrateRun=e=>this.ws("migrate/run",e)}setHass(e){this.hass=e}ws(e,t={}){return this.hass.callWS({type:`${mt}/${e}`,...t})}capture(e,t,i){return this.hass.connection.subscribeMessage(i,{type:`${mt}/capture`,area_id:e,receivers:t})}train(e,t){return this.hass.connection.subscribeMessage(t,{type:`${mt}/train`,...e})}subscribe(e){return this.hass.connection.subscribeMessage(e,{type:`${mt}/subscribe`})}};var O=X`
+var Ze=Object.defineProperty;var Qe=Object.getOwnPropertyDescriptor;var c=(n,i,e,t)=>{for(var s=t>1?void 0:t?Qe(i,e):i,r=n.length-1,a;r>=0;r--)(a=n[r])&&(s=(t?a(i,e,s):a(s))||s);return t&&s&&Ze(i,e,s),s};var de=globalThis,le=de.ShadowRoot&&(de.ShadyCSS===void 0||de.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,be=Symbol(),Ie=new WeakMap,Z=class{constructor(i,e,t){if(this._$cssResult$=!0,t!==be)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=i,this.t=e}get styleSheet(){let i=this.o,e=this.t;if(le&&i===void 0){let t=e!==void 0&&e.length===1;t&&(i=Ie.get(e)),i===void 0&&((this.o=i=new CSSStyleSheet).replaceSync(this.cssText),t&&Ie.set(e,i))}return i}toString(){return this.cssText}},Me=n=>new Z(typeof n=="string"?n:n+"",void 0,be),Q=(n,...i)=>{let e=n.length===1?n[0]:i.reduce((t,s,r)=>t+(a=>{if(a._$cssResult$===!0)return a.cssText;if(typeof a=="number")return a;throw Error("Value passed to 'css' function must be a 'css' function result: "+a+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(s)+n[r+1],n[0]);return new Z(e,n,be)},Le=(n,i)=>{if(le)n.adoptedStyleSheets=i.map(e=>e instanceof CSSStyleSheet?e:e.styleSheet);else for(let e of i){let t=document.createElement("style"),s=de.litNonce;s!==void 0&&t.setAttribute("nonce",s),t.textContent=e.cssText,n.appendChild(t)}},fe=le?n=>n:n=>n instanceof CSSStyleSheet?(i=>{let e="";for(let t of i.cssRules)e+=t.cssText;return Me(e)})(n):n;var{is:Ue,defineProperty:et,getOwnPropertyDescriptor:tt,getOwnPropertyNames:it,getOwnPropertySymbols:st,getPrototypeOf:rt}=Object,ce=globalThis,Pe=ce.trustedTypes,nt=Pe?Pe.emptyScript:"",at=ce.reactiveElementPolyfillSupport,U=(n,i)=>n,ee={toAttribute(n,i){switch(i){case Boolean:n=n?nt:null;break;case Object:case Array:n=n==null?n:JSON.stringify(n)}return n},fromAttribute(n,i){let e=n;switch(i){case Boolean:e=n!==null;break;case Number:e=n===null?null:Number(n);break;case Object:case Array:try{e=JSON.parse(n)}catch{e=null}}return e}},ue=(n,i)=>!Ue(n,i),He={attribute:!0,type:String,converter:ee,reflect:!1,useDefault:!1,hasChanged:ue};Symbol.metadata??=Symbol("metadata"),ce.litPropertyMetadata??=new WeakMap;var I=class extends HTMLElement{static addInitializer(i){this._$Ei(),(this.l??=[]).push(i)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(i,e=He){if(e.state&&(e.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(i)&&((e=Object.create(e)).wrapped=!0),this.elementProperties.set(i,e),!e.noAccessor){let t=Symbol(),s=this.getPropertyDescriptor(i,t,e);s!==void 0&&et(this.prototype,i,s)}}static getPropertyDescriptor(i,e,t){let{get:s,set:r}=tt(this.prototype,i)??{get(){return this[e]},set(a){this[e]=a}};return{get:s,set(a){let p=s?.call(this);r?.call(this,a),this.requestUpdate(i,p,t)},configurable:!0,enumerable:!0}}static getPropertyOptions(i){return this.elementProperties.get(i)??He}static _$Ei(){if(this.hasOwnProperty(U("elementProperties")))return;let i=rt(this);i.finalize(),i.l!==void 0&&(this.l=[...i.l]),this.elementProperties=new Map(i.elementProperties)}static finalize(){if(this.hasOwnProperty(U("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(U("properties"))){let e=this.properties,t=[...it(e),...st(e)];for(let s of t)this.createProperty(s,e[s])}let i=this[Symbol.metadata];if(i!==null){let e=litPropertyMetadata.get(i);if(e!==void 0)for(let[t,s]of e)this.elementProperties.set(t,s)}this._$Eh=new Map;for(let[e,t]of this.elementProperties){let s=this._$Eu(e,t);s!==void 0&&this._$Eh.set(s,e)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(i){let e=[];if(Array.isArray(i)){let t=new Set(i.flat(1/0).reverse());for(let s of t)e.unshift(fe(s))}else i!==void 0&&e.push(fe(i));return e}static _$Eu(i,e){let t=e.attribute;return t===!1?void 0:typeof t=="string"?t:typeof i=="string"?i.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(i=>this.enableUpdating=i),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(i=>i(this))}addController(i){(this._$EO??=new Set).add(i),this.renderRoot!==void 0&&this.isConnected&&i.hostConnected?.()}removeController(i){this._$EO?.delete(i)}_$E_(){let i=new Map,e=this.constructor.elementProperties;for(let t of e.keys())this.hasOwnProperty(t)&&(i.set(t,this[t]),delete this[t]);i.size>0&&(this._$Ep=i)}createRenderRoot(){let i=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return Le(i,this.constructor.elementStyles),i}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(i=>i.hostConnected?.())}enableUpdating(i){}disconnectedCallback(){this._$EO?.forEach(i=>i.hostDisconnected?.())}attributeChangedCallback(i,e,t){this._$AK(i,t)}_$ET(i,e){let t=this.constructor.elementProperties.get(i),s=this.constructor._$Eu(i,t);if(s!==void 0&&t.reflect===!0){let r=(t.converter?.toAttribute!==void 0?t.converter:ee).toAttribute(e,t.type);this._$Em=i,r==null?this.removeAttribute(s):this.setAttribute(s,r),this._$Em=null}}_$AK(i,e){let t=this.constructor,s=t._$Eh.get(i);if(s!==void 0&&this._$Em!==s){let r=t.getPropertyOptions(s),a=typeof r.converter=="function"?{fromAttribute:r.converter}:r.converter?.fromAttribute!==void 0?r.converter:ee;this._$Em=s;let p=a.fromAttribute(e,r.type);this[s]=p??this._$Ej?.get(s)??p,this._$Em=null}}requestUpdate(i,e,t,s=!1,r){if(i!==void 0){let a=this.constructor;if(s===!1&&(r=this[i]),t??=a.getPropertyOptions(i),!((t.hasChanged??ue)(r,e)||t.useDefault&&t.reflect&&r===this._$Ej?.get(i)&&!this.hasAttribute(a._$Eu(i,t))))return;this.C(i,e,t)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(i,e,{useDefault:t,reflect:s,wrapped:r},a){t&&!(this._$Ej??=new Map).has(i)&&(this._$Ej.set(i,a??e??this[i]),r!==!0||a!==void 0)||(this._$AL.has(i)||(this.hasUpdated||t||(e=void 0),this._$AL.set(i,e)),s===!0&&this._$Em!==i&&(this._$Eq??=new Set).add(i))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(e){Promise.reject(e)}let i=this.scheduleUpdate();return i!=null&&await i,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[s,r]of this._$Ep)this[s]=r;this._$Ep=void 0}let t=this.constructor.elementProperties;if(t.size>0)for(let[s,r]of t){let{wrapped:a}=r,p=this[s];a!==!0||this._$AL.has(s)||p===void 0||this.C(s,void 0,r,p)}}let i=!1,e=this._$AL;try{i=this.shouldUpdate(e),i?(this.willUpdate(e),this._$EO?.forEach(t=>t.hostUpdate?.()),this.update(e)):this._$EM()}catch(t){throw i=!1,this._$EM(),t}i&&this._$AE(e)}willUpdate(i){}_$AE(i){this._$EO?.forEach(e=>e.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(i)),this.updated(i)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(i){return!0}update(i){this._$Eq&&=this._$Eq.forEach(e=>this._$ET(e,this[e])),this._$EM()}updated(i){}firstUpdated(i){}};I.elementStyles=[],I.shadowRootOptions={mode:"open"},I[U("elementProperties")]=new Map,I[U("finalized")]=new Map,at?.({ReactiveElement:I}),(ce.reactiveElementVersions??=[]).push("2.1.2");var Ee=globalThis,ze=n=>n,pe=Ee.trustedTypes,Ne=pe?pe.createPolicy("lit-html",{createHTML:n=>n}):void 0,qe="$lit$",N=`lit$${Math.random().toFixed(9).slice(2)}$`,Fe="?"+N,ot=`<${Fe}>`,F=document,ie=()=>F.createComment(""),se=n=>n===null||typeof n!="object"&&typeof n!="function",Se=Array.isArray,dt=n=>Se(n)||typeof n?.[Symbol.iterator]=="function",$e=`[ 	
+\f\r]`,te=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,Oe=/-->/g,Ve=/>/g,j=RegExp(`>|${$e}(?:([^\\s"'>=/]+)(${$e}*=${$e}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),De=/'/g,Be=/"/g,We=/^(?:script|style|textarea|title)$/i,Te=n=>(i,...e)=>({_$litType$:n,strings:i,values:e}),d=Te(1),Ot=Te(2),Vt=Te(3),W=Symbol.for("lit-noChange"),u=Symbol.for("lit-nothing"),je=new WeakMap,q=F.createTreeWalker(F,129);function Ge(n,i){if(!Se(n)||!n.hasOwnProperty("raw"))throw Error("invalid template strings array");return Ne!==void 0?Ne.createHTML(i):i}var lt=(n,i)=>{let e=n.length-1,t=[],s,r=i===2?"<svg>":i===3?"<math>":"",a=te;for(let p=0;p<e;p++){let l=n[p],m,$,f=-1,C=0;for(;C<l.length&&(a.lastIndex=C,$=a.exec(l),$!==null);)C=a.lastIndex,a===te?$[1]==="!--"?a=Oe:$[1]!==void 0?a=Ve:$[2]!==void 0?(We.test($[2])&&(s=RegExp("</"+$[2],"g")),a=j):$[3]!==void 0&&(a=j):a===j?$[0]===">"?(a=s??te,f=-1):$[1]===void 0?f=-2:(f=a.lastIndex-$[2].length,m=$[1],a=$[3]===void 0?j:$[3]==='"'?Be:De):a===Be||a===De?a=j:a===Oe||a===Ve?a=te:(a=j,s=void 0);let z=a===j&&n[p+1].startsWith("/>")?" ":"";r+=a===te?l+ot:f>=0?(t.push(m),l.slice(0,f)+qe+l.slice(f)+N+z):l+N+(f===-2?p:z)}return[Ge(n,r+(n[e]||"<?>")+(i===2?"</svg>":i===3?"</math>":"")),t]},re=class n{constructor({strings:i,_$litType$:e},t){let s;this.parts=[];let r=0,a=0,p=i.length-1,l=this.parts,[m,$]=lt(i,e);if(this.el=n.createElement(m,t),q.currentNode=this.el.content,e===2||e===3){let f=this.el.content.firstChild;f.replaceWith(...f.childNodes)}for(;(s=q.nextNode())!==null&&l.length<p;){if(s.nodeType===1){if(s.hasAttributes())for(let f of s.getAttributeNames())if(f.endsWith(qe)){let C=$[a++],z=s.getAttribute(f).split(N),oe=/([.?@])?(.*)/.exec(C);l.push({type:1,index:r,name:oe[2],strings:z,ctor:oe[1]==="."?we:oe[1]==="?"?_e:oe[1]==="@"?ke:J}),s.removeAttribute(f)}else f.startsWith(N)&&(l.push({type:6,index:r}),s.removeAttribute(f));if(We.test(s.tagName)){let f=s.textContent.split(N),C=f.length-1;if(C>0){s.textContent=pe?pe.emptyScript:"";for(let z=0;z<C;z++)s.append(f[z],ie()),q.nextNode(),l.push({type:2,index:++r});s.append(f[C],ie())}}}else if(s.nodeType===8)if(s.data===Fe)l.push({type:2,index:r});else{let f=-1;for(;(f=s.data.indexOf(N,f+1))!==-1;)l.push({type:7,index:r}),f+=N.length-1}r++}}static createElement(i,e){let t=F.createElement("template");return t.innerHTML=i,t}};function Y(n,i,e=n,t){if(i===W)return i;let s=t!==void 0?e._$Co?.[t]:e._$Cl,r=se(i)?void 0:i._$litDirective$;return s?.constructor!==r&&(s?._$AO?.(!1),r===void 0?s=void 0:(s=new r(n),s._$AT(n,e,t)),t!==void 0?(e._$Co??=[])[t]=s:e._$Cl=s),s!==void 0&&(i=Y(n,s._$AS(n,i.values),s,t)),i}var ye=class{constructor(i,e){this._$AV=[],this._$AN=void 0,this._$AD=i,this._$AM=e}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(i){let{el:{content:e},parts:t}=this._$AD,s=(i?.creationScope??F).importNode(e,!0);q.currentNode=s;let r=q.nextNode(),a=0,p=0,l=t[0];for(;l!==void 0;){if(a===l.index){let m;l.type===2?m=new ne(r,r.nextSibling,this,i):l.type===1?m=new l.ctor(r,l.name,l.strings,this,i):l.type===6&&(m=new xe(r,this,i)),this._$AV.push(m),l=t[++p]}a!==l?.index&&(r=q.nextNode(),a++)}return q.currentNode=F,s}p(i){let e=0;for(let t of this._$AV)t!==void 0&&(t.strings!==void 0?(t._$AI(i,t,e),e+=t.strings.length-2):t._$AI(i[e])),e++}},ne=class n{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(i,e,t,s){this.type=2,this._$AH=u,this._$AN=void 0,this._$AA=i,this._$AB=e,this._$AM=t,this.options=s,this._$Cv=s?.isConnected??!0}get parentNode(){let i=this._$AA.parentNode,e=this._$AM;return e!==void 0&&i?.nodeType===11&&(i=e.parentNode),i}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(i,e=this){i=Y(this,i,e),se(i)?i===u||i==null||i===""?(this._$AH!==u&&this._$AR(),this._$AH=u):i!==this._$AH&&i!==W&&this._(i):i._$litType$!==void 0?this.$(i):i.nodeType!==void 0?this.T(i):dt(i)?this.k(i):this._(i)}O(i){return this._$AA.parentNode.insertBefore(i,this._$AB)}T(i){this._$AH!==i&&(this._$AR(),this._$AH=this.O(i))}_(i){this._$AH!==u&&se(this._$AH)?this._$AA.nextSibling.data=i:this.T(F.createTextNode(i)),this._$AH=i}$(i){let{values:e,_$litType$:t}=i,s=typeof t=="number"?this._$AC(i):(t.el===void 0&&(t.el=re.createElement(Ge(t.h,t.h[0]),this.options)),t);if(this._$AH?._$AD===s)this._$AH.p(e);else{let r=new ye(s,this),a=r.u(this.options);r.p(e),this.T(a),this._$AH=r}}_$AC(i){let e=je.get(i.strings);return e===void 0&&je.set(i.strings,e=new re(i)),e}k(i){Se(this._$AH)||(this._$AH=[],this._$AR());let e=this._$AH,t,s=0;for(let r of i)s===e.length?e.push(t=new n(this.O(ie()),this.O(ie()),this,this.options)):t=e[s],t._$AI(r),s++;s<e.length&&(this._$AR(t&&t._$AB.nextSibling,s),e.length=s)}_$AR(i=this._$AA.nextSibling,e){for(this._$AP?.(!1,!0,e);i!==this._$AB;){let t=ze(i).nextSibling;ze(i).remove(),i=t}}setConnected(i){this._$AM===void 0&&(this._$Cv=i,this._$AP?.(i))}},J=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(i,e,t,s,r){this.type=1,this._$AH=u,this._$AN=void 0,this.element=i,this.name=e,this._$AM=s,this.options=r,t.length>2||t[0]!==""||t[1]!==""?(this._$AH=Array(t.length-1).fill(new String),this.strings=t):this._$AH=u}_$AI(i,e=this,t,s){let r=this.strings,a=!1;if(r===void 0)i=Y(this,i,e,0),a=!se(i)||i!==this._$AH&&i!==W,a&&(this._$AH=i);else{let p=i,l,m;for(i=r[0],l=0;l<r.length-1;l++)m=Y(this,p[t+l],e,l),m===W&&(m=this._$AH[l]),a||=!se(m)||m!==this._$AH[l],m===u?i=u:i!==u&&(i+=(m??"")+r[l+1]),this._$AH[l]=m}a&&!s&&this.j(i)}j(i){i===u?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,i??"")}},we=class extends J{constructor(){super(...arguments),this.type=3}j(i){this.element[this.name]=i===u?void 0:i}},_e=class extends J{constructor(){super(...arguments),this.type=4}j(i){this.element.toggleAttribute(this.name,!!i&&i!==u)}},ke=class extends J{constructor(i,e,t,s,r){super(i,e,t,s,r),this.type=5}_$AI(i,e=this){if((i=Y(this,i,e,0)??u)===W)return;let t=this._$AH,s=i===u&&t!==u||i.capture!==t.capture||i.once!==t.once||i.passive!==t.passive,r=i!==u&&(t===u||s);s&&this.element.removeEventListener(this.name,this,t),r&&this.element.addEventListener(this.name,this,i),this._$AH=i}handleEvent(i){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,i):this._$AH.handleEvent(i)}},xe=class{constructor(i,e,t){this.element=i,this.type=6,this._$AN=void 0,this._$AM=e,this.options=t}get _$AU(){return this._$AM._$AU}_$AI(i){Y(this,i)}};var ct=Ee.litHtmlPolyfillSupport;ct?.(re,ne),(Ee.litHtmlVersions??=[]).push("3.3.3");var Ke=(n,i,e)=>{let t=e?.renderBefore??i,s=t._$litPart$;if(s===void 0){let r=e?.renderBefore??null;t._$litPart$=s=new ne(i.insertBefore(ie(),r),r,void 0,e??{})}return s._$AI(n),s};var Ae=globalThis,w=class extends I{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let i=super.createRenderRoot();return this.renderOptions.renderBefore??=i.firstChild,i}update(i){let e=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(i),this._$Do=Ke(e,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return W}};w._$litElement$=!0,w.finalized=!0,Ae.litElementHydrateSupport?.({LitElement:w});var ut=Ae.litElementPolyfillSupport;ut?.({LitElement:w});(Ae.litElementVersions??=[]).push("4.2.2");var _=n=>(i,e)=>{e!==void 0?e.addInitializer(()=>{customElements.define(n,i)}):customElements.define(n,i)};var pt={attribute:!0,type:String,converter:ee,reflect:!1,hasChanged:ue},ht=(n=pt,i,e)=>{let{kind:t,metadata:s}=e,r=globalThis.litPropertyMetadata.get(s);if(r===void 0&&globalThis.litPropertyMetadata.set(s,r=new Map),t==="setter"&&((n=Object.create(n)).wrapped=!0),r.set(e.name,n),t==="accessor"){let{name:a}=e;return{set(p){let l=i.get.call(this);i.set.call(this,p),this.requestUpdate(a,l,n,!0,p)},init(p){return p!==void 0&&this.C(a,void 0,n,p),p}}}if(t==="setter"){let{name:a}=e;return function(p){let l=this[a];i.call(this,p),this.requestUpdate(a,l,n,!0,p)}}throw Error("Unsupported decorator location: "+t)};function v(n){return(i,e)=>typeof e=="object"?ht(n,i,e):((t,s,r)=>{let a=s.hasOwnProperty(r);return s.constructor.createProperty(r,t),a?Object.getOwnPropertyDescriptor(s,r):void 0})(n,i,e)}function h(n){return v({...n,state:!0,attribute:!1})}var me="remote_ua",ve=class{constructor(i){this.hass=i;this.overview=()=>this.ws("overview");this.room=i=>this.ws("room",{area_id:i});this.suggestions=i=>this.ws("suggestions",{area_id:i});this.transmitters=()=>this.ws("transmitters");this.updateUser=i=>this.ws("user/update",i);this.chooseTemplate=(i,e)=>this.ws("layout/choose",{area_id:i,template_id:e});this.saveLayout=(i,e)=>this.ws("layout/save",{area_id:i,layout:e});this.saveTemplate=i=>this.ws("template/save",i);this.deleteTemplate=i=>this.ws("template/delete",{template_id:i});this.updateRoom=(i,e)=>this.ws("room/update",{area_id:i,...e});this.createDevice=(i,e)=>this.ws("device/create",{area_id:i,...e});this.guess=()=>this.ws("guess");this.setNetworkCommand=(i,e,t)=>this.ws("code/network",{device_id:i,command:e,action:t});this.updateDevice=(i,e)=>this.ws("device/update",{device_id:i,...e});this.deleteDevice=i=>this.ws("device/delete",{device_id:i});this.send=(i,e,t=!1)=>this.ws("send",{device_id:i,command:e,confirm:t});this.runAction=(i,e)=>this.ws("action/run",{area_id:i,action_id:e});this.pasteCode=(i,e,t,s="auto")=>this.ws("code/paste",{device_id:i,command:e,code:t,format:s});this.storeCode=(i,e,t)=>this.ws("code/store",{device_id:i,command:e,code:t});this.clearCode=(i,e)=>this.ws("code/clear",{device_id:i,command:e});this.learnBroadlink=(i,e)=>this.ws("learn/broadlink",{device_id:i,command:e});this.search=(i,e)=>this.ws("library/search",{query:i,category:e});this.importLibrary=i=>this.ws("library/import",i);this.identify=(i,e,t,s)=>this.ws("identify",{area_id:i,codes:e,brand:t,category:s});this.bind=(i,e,t=!1)=>this.ws("bind",{device_id:i,set_id:e,overwrite:t});this.sendCandidate=(i,e,t="power")=>this.ws("candidate/send",{device_id:i,set_id:e,command:t});this.migratePreview=i=>this.ws("migrate/preview",i);this.migrateRun=i=>this.ws("migrate/run",i)}setHass(i){this.hass=i}ws(i,e={}){return this.hass.callWS({type:`${me}/${i}`,...e})}capture(i,e,t){return this.hass.connection.subscribeMessage(t,{type:`${me}/capture`,area_id:i,receivers:e})}train(i,e){return this.hass.connection.subscribeMessage(e,{type:`${me}/train`,...i})}subscribe(i){return this.hass.connection.subscribeMessage(i,{type:`${me}/subscribe`})}};var O=Q`
   :host {
-    --ua-gap: 10px;
-    --ua-radius: 16px;
+    /* Home Assistant's own tokens, with its defaults as fallbacks. */
+    --ua-gap: 8px;
+    --ua-radius: var(--ha-border-radius-md, 8px);
+    --ua-radius-lg: var(--ha-card-border-radius, var(--ha-border-radius-lg, 12px));
     --ua-btn-bg: var(--secondary-background-color, #f2f2f2);
+    --ua-btn-hover: color-mix(in srgb, var(--primary-text-color, #212121) 6%, var(--ua-btn-bg));
+    --ua-btn-pressed: color-mix(in srgb, var(--primary-color, #03a9f4) 24%, var(--ua-btn-bg));
     --ua-btn-fg: var(--primary-text-color, #212121);
     --ua-accent: var(--primary-color, #03a9f4);
     --ua-muted: var(--secondary-text-color, #727272);
@@ -14,14 +18,15 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
   }
   .denied { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   ha-card {
-    padding: 12px 12px 16px;
+    padding: 16px;
     overflow: hidden;
   }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--ua-accent); outline-offset: 2px; }
   .header {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .rooms {
     display: flex;
@@ -35,26 +40,31 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     border: 1px solid var(--divider-color, #ddd);
     background: transparent;
     color: var(--ua-btn-fg);
-    border-radius: 999px;
-    padding: 6px 12px;
+    border-radius: var(--ua-radius);
+    height: 32px;
+    box-sizing: border-box;
+    padding: 0 12px;
     font: inherit;
     font-size: 14px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
     white-space: nowrap;
     cursor: pointer;
   }
   .chip.on {
-    background: var(--ua-accent);
-    border-color: var(--ua-accent);
-    color: var(--text-primary-color, #fff);
+    background: color-mix(in srgb, var(--ua-accent) 16%, transparent);
+    border-color: transparent;
+    color: var(--ua-accent);
   }
   .chip.dim { opacity: 0.6; }
   select.chip.more { width: auto; flex: none; appearance: auto; margin-right: 2px; }
   .found h3 { margin: 4px 0; }
   .found .row ha-icon { color: var(--ua-accent); }
   .field.phone { margin: -2px 0 10px; }
-  .chip ha-icon { --mdc-icon-size: 16px; margin: -2px 4px 0 -4px; vertical-align: middle; }
-  .rooms.prominent { flex-wrap: wrap; overflow: visible; padding: 4px; border-radius: 14px; outline: 2px solid var(--ua-accent); }
-  .rooms.prominent .chip { padding: 9px 16px; font-size: 15px; }
+  .chip ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; margin: 0 6px 0 -4px; }
+  .rooms.prominent { flex-wrap: wrap; overflow: visible; padding: 6px; border-radius: var(--ua-radius-lg); outline: 2px solid var(--ua-accent); outline-offset: -2px; }
+  .rooms.prominent .chip { height: 36px; padding: 0 16px; }
   .icon-btn {
     border: none;
     background: transparent;
@@ -68,20 +78,24 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     cursor: pointer;
     flex: none;
   }
-  .icon-btn.on { background: var(--ua-accent); color: var(--text-primary-color, #fff); }
+  .icon-btn:hover { background: color-mix(in srgb, var(--primary-text-color, #212121) 8%, transparent); }
+  .icon-btn.on { background: color-mix(in srgb, var(--ua-accent) 16%, transparent); color: var(--ua-accent); }
   .tabs {
     display: flex;
     gap: 4px;
     border-bottom: 1px solid var(--divider-color, #ddd);
     margin-bottom: 12px;
     overflow-x: auto;
+    scrollbar-width: none;
   }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
     border: none;
     background: none;
     font: inherit;
     font-size: 14px;
-    padding: 8px 12px;
+    font-weight: 500;
+    padding: 10px 12px;
     color: var(--ua-muted);
     border-bottom: 2px solid transparent;
     cursor: pointer;
@@ -93,11 +107,10 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
   .tab.on { color: var(--ua-accent); border-bottom-color: var(--ua-accent); }
   .section { margin-bottom: 14px; }
   .section-title {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--ua-muted);
-    margin: 0 4px 6px;
+    margin: 0 2px 6px;
   }
   .grid {
     display: grid;
@@ -105,7 +118,10 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     gap: var(--ua-gap);
   }
   .grid.four { grid-template-columns: repeat(4, 1fr); }
-  .grid.two { grid-template-columns: repeat(2, 1fr); flex: 1; align-content: start; }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .grid.side { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  .grid.one { grid-template-columns: minmax(0, 1fr); }
+  .grid.one .btn, .grid.two .btn, .grid.side .btn { min-height: 0; }
   .btn {
     position: relative;
     border: none;
@@ -113,9 +129,13 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     color: var(--ua-btn-fg);
     border-radius: var(--ua-radius);
     min-height: 56px;
-    padding: 6px;
+    min-width: 0;
+    padding: 6px 4px;
     font: inherit;
     font-size: 13px;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -125,71 +145,84 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
-    transition: transform 0.06s ease, background 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease;
   }
-  .btn:active, .btn.pressed { transform: scale(0.95); background: var(--ua-accent); color: var(--text-primary-color, #fff); }
+  @media (hover: hover) {
+    .btn:hover { background: var(--ua-btn-hover); }
+  }
+  .btn.pressed { background: var(--ua-btn-pressed); transition: none; }
   .btn.wide { grid-column: span 2; }
   .btn.missing { opacity: 0.35; filter: grayscale(1); cursor: default; }
+  .btn.missing:hover { background: var(--ua-btn-bg); }
   .btn.learnable { opacity: 1; filter: none; outline: 2px dashed var(--ua-warn); outline-offset: -2px; cursor: pointer; }
   .btn.power { color: var(--ua-warn); }
-  .btn .num { font-size: 22px; font-weight: 500; }
+  .btn .num { font-size: 22px; font-weight: 400; }
   .btn.flash { animation: flash 0.8s ease-out; }
   @keyframes flash {
-    0% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.9); }
-    60% { box-shadow: 0 0 14px 6px rgba(67, 160, 71, 0.7); }
-    100% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0); }
+    0% { box-shadow: inset 0 0 0 2px var(--ua-ok); }
+    100% { box-shadow: inset 0 0 0 2px transparent; }
   }
   .dpad {
+    --cell: min(72px, calc((100vw - 64px) / 4));
     display: grid;
-    grid-template-columns: repeat(3, 72px);
-    grid-auto-rows: 72px;
-    gap: 6px;
+    grid-template-columns: repeat(3, var(--cell));
+    grid-auto-rows: var(--cell);
+    gap: var(--ua-gap);
     justify-content: center;
   }
   .dpad .btn { min-height: 0; }
-  .dpad .ok { border-radius: 50%; background: var(--ua-accent); color: var(--text-primary-color, #fff); }
+  .dpad .ok { background: var(--ua-accent); color: var(--text-primary-color, #fff); }
+  .dpad .ok:hover { background: color-mix(in srgb, #000 8%, var(--ua-accent)); }
+  .dpad .ok.pressed { background: color-mix(in srgb, #000 18%, var(--ua-accent)); }
   .dpad-extra { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--ua-gap); margin-top: var(--ua-gap); }
-  .rockers { display: flex; gap: var(--ua-gap); }
+  /* Rockers are a quarter of the row; anything beside them fills the rest. */
+  .rockers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: var(--ua-gap); }
+  .rockers.pair { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+  .rockers.pair.bare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rocker {
-    flex: 0 0 calc((100% - 2 * var(--ua-gap)) / 3);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    min-height: 128px;
     background: var(--ua-btn-bg);
     border-radius: var(--ua-radius);
     overflow: hidden;
   }
-  .rocker .btn { border-radius: 0; background: transparent; }
-  .rocker .label { text-align: center; font-size: 11px; color: var(--ua-muted); }
+  .rocker .btn { flex: 1; min-height: 52px; border-radius: 0; background: transparent; }
+  .rocker .btn:hover { background: var(--ua-btn-hover); }
+  .rocker .btn.pressed { background: var(--ua-btn-pressed); }
+  .rocker .label { flex: none; text-align: center; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--ua-muted); }
   .empty { color: var(--ua-muted); padding: 24px 8px; text-align: center; }
   .banner {
     display: flex;
     align-items: center;
     gap: 8px;
-    background: rgba(3, 169, 244, 0.12);
-    border-radius: 12px;
+    background: color-mix(in srgb, var(--info-color, #039be5) 12%, transparent);
+    border-radius: var(--ua-radius);
     padding: 8px 12px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     font-size: 14px;
   }
   .banner .grow { flex: 1; }
-  .banner.unsure { background: rgba(255, 152, 0, 0.16); }
+  .banner.error { background: color-mix(in srgb, var(--ua-warn) 12%, transparent); }
+  .banner.unsure { background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); }
+  .banner > ha-icon { color: var(--warning-color, #ffa600); }
   .toast {
     position: sticky;
     bottom: 0;
     margin-top: 8px;
     background: var(--primary-text-color, #222);
     color: var(--card-background-color, #fff);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 13px;
+    border-radius: var(--ua-radius);
+    padding: 10px 14px;
+    font-size: 14px;
   }
   /* edit panel */
   .panel { border-top: 1px solid var(--divider-color, #ddd); margin-top: 8px; padding-top: 10px; }
   .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-height: 40px; }
   .row .grow { flex: 1; min-width: 0; }
   .row .sub { font-size: 12px; color: var(--ua-muted); }
-  .list { border: 1px solid var(--divider-color, #ddd); border-radius: 12px; padding: 0 10px; margin-bottom: 12px; }
+  .list { border: 1px solid var(--divider-color, #ddd); border-radius: var(--ua-radius); padding: 0 10px; margin-bottom: 12px; }
   .list .row + .row { border-top: 1px solid var(--divider-color, #eee); }
   .pill { font-size: 11px; border-radius: 999px; padding: 2px 8px; background: var(--ua-btn-bg); color: var(--ua-muted); white-space: nowrap; }
   .pill.ok { background: rgba(67, 160, 71, 0.15); color: var(--ua-ok); }
@@ -198,13 +231,17 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     border: 1px solid var(--ua-accent);
     color: var(--ua-accent);
     background: transparent;
-    border-radius: 10px;
-    padding: 7px 12px;
+    border-radius: var(--ua-radius);
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 14px;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
   }
+  .action:hover { background: color-mix(in srgb, var(--ua-accent) 8%, transparent); }
   .action.primary { background: var(--ua-accent); color: var(--text-primary-color, #fff); }
   .action.danger { border-color: var(--ua-warn); color: var(--ua-warn); }
   .action[disabled] { opacity: 0.4; cursor: default; }
@@ -241,102 +278,105 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
     max-width: 480px;
     max-height: 88vh;
     overflow-y: auto;
-    border-radius: 20px 20px 0 0;
+    scrollbar-width: thin;
+    border-radius: var(--ua-radius-lg) var(--ua-radius-lg) 0 0;
     padding: 16px 16px 20px;
     box-sizing: border-box;
   }
   @media (min-width: 600px) {
     .scrim { align-items: center; }
-    .dialog { border-radius: 20px; }
+    .dialog { border-radius: var(--ua-radius-lg); }
   }
-  .dialog h2 { margin: 0 0 12px; font-size: 18px; font-weight: 500; }
+  .dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 400; }
   .big-prompt { font-size: 17px; text-align: center; padding: 20px 8px; }
   .pulse { width: 56px; height: 56px; margin: 0 auto 8px; border-radius: 50%; background: var(--ua-accent); animation: pulse 1.4s infinite; display: flex; align-items: center; justify-content: center; color: var(--text-primary-color, #fff); }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(3, 169, 244, 0.6); } 70% { box-shadow: 0 0 0 18px rgba(3, 169, 244, 0); } 100% { box-shadow: 0 0 0 0 rgba(3, 169, 244, 0); } }
-  .match { border: 1px solid var(--divider-color, #ddd); border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ua-accent) 60%, transparent); } 70% { box-shadow: 0 0 0 18px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .match { border: 1px solid var(--divider-color, #ddd); border-radius: var(--ua-radius); padding: 10px; margin-bottom: 8px; }
   .match.best { border-color: var(--ua-ok); }
   .progress { height: 4px; background: var(--ua-btn-bg); border-radius: 2px; overflow: hidden; margin: 8px 0; }
   .progress > div { height: 100%; background: var(--ua-accent); }
-`;var he={"room.pick":"Room","access.denied":"You don't have access to the remote. An admin can add you in Settings \u2192 Devices & services \u2192 Universal Remote \u2192 Configure.","room.empty":"Nothing is set up in this room yet.","room.empty_can_edit":"Nothing is set up in this room yet. Tap the pencil to add a device.","tab.room":"Room","edit.open":"Edit","edit.done":"Done","edit.layout":"Layout","edit.devices":"Devices","edit.room":"Room setup","edit.import":"Import","layout.template":"Layout","layout.following":"Following shared layout","layout.mine":"Your own layout","layout.hide":"Hide","layout.show":"Show","layout.up":"Move up","layout.down":"Move down","layout.save":"Save my layout","layout.save_template":"Save as template","layout.shared":"Share with everyone","layout.saved":"Saved. Only your remote changed.","layout.hidden":"hidden","device.add":"Add device","device.name":"Name","device.type":"Type","device.transmitter":"Sends through","device.fallback":"Fallback transmitter","device.none":"None","device.delete":"Remove device","device.codes":"Buttons","device.learned":"learned","device.missing":"missing","device.suggested":"Found in this room","found.title":"Already in Home Assistant","found.note":"Devices in a room are set up there automatically. These have no room in Home Assistant yet, so pick which to add here. Learned Broadlink buttons come with them.","found.learned":"{count} learned on {remote}","found.network":"No IR needed","found.in":"in {room}","found.add":"Add","found.added":"{name} added with {count} buttons.","found.other":"Or set one up from scratch","rooms.more":"More rooms\u2026","guess.phone":"Which Bermuda sensor is your phone?","guess.phone_none":"Not listed","device.bound_to":"Code set","codes.learn":"Learn","codes.paste":"Paste","codes.clear":"Clear","codes.guided":"Learn missing buttons","codes.library":"Find codes","codes.train":"Auto-train","codes.paste_hint":"Raw timings, Pronto hex or Broadlink base64","wizard.title":"Add a device","wizard.next":"Next","wizard.back":"Back","wizard.cancel":"Cancel","wizard.finish":"Finish","wizard.press_power":"Point your remote at {receiver} and press Power.","wizard.press_more":"Got {count}. Press one or two more buttons (volume, channel) for a surer match, or continue.","wizard.no_receiver":"This room has no receiver we can listen on, so search the library by brand instead.","wizard.brand":"Brand or model","wizard.search":"Search","wizard.looks_like":"Looks like {name}, matched {matched} of {of}.","wizard.test":"Test power","wizard.did_it_work":"Did the device react?","wizard.yes_bind":"Yes, use these codes","wizard.no_next":"No, try the next one","wizard.skip_learn":"Skip and learn buttons myself","wizard.bound":"{count} buttons set from {name}. {missing} still need learning.","wizard.heard":"Heard by the room's receiver.","wizard.not_heard":"The room's receiver did not hear it.","learn.title":"Learn {device}","learn.press":"Press {button} on your remote.","learn.broadlink_press":"The Broadlink is listening. Press {button} on your remote now.","learn.captured":"Captured {label}","learn.skip":"Skip","learn.done":"All buttons are set.","learn.retry":"Try again","train.title":"Auto-train","train.from":"Send with","train.to":"Teach","train.start":"Start","train.learned":"learned","train.not_heard":"not heard","train.failed":"failed","roles.title":"Who does what","roles.auto":"Automatic","actions.title":"Room actions","actions.add":"Add action","actions.name":"Action name","actions.steps":"Steps","actions.add_command":"Press a button","actions.add_service":"Call an action","actions.add_delay":"Wait","perms.title":"Permissions in this room","perms.learn":"Learn codes","perms.edit":"Edit setup","perms.inherit":"Same as everywhere","perms.admins":"Admins only","perms.everyone":"Everyone","perms.selected":"Selected users","receivers.title":"Receivers","migrate.title":"Import the old remote","migrate.path":"Dashboard file (inside config)","migrate.state":"State helper","migrate.preview":"Preview","migrate.run":"Import into this room","migrate.learned":"{learned} of {total} buttons learned","migrate.done":"Imported. The old dashboard and helpers were not changed.","guess.unsure":"Not sure which room you're in. Pick one:","guess.guessed":"Guessed from {reasons}","reason.bermuda":"your phone's location","reason.presence":"presence sensors","reason.unifi":"your Wi-Fi access point","reason.only_occupied":"the only occupied room","me.title":"Room choice","me.hold":"When I open the remote","hold.guess_on_open":"Guess my room every time","hold.sticky":"Keep the room I picked","hold.guess_after":"Keep my pick for a while, then guess","me.minutes":"Minutes to keep my pick","me.sensor":"Phone location sensor","me.sensor_auto":"Automatic (from my person)","me.pin":"Keep this screen on {room}","me.pin_note":"For a wall tablet. Saved in this browser only.","me.now":"Now: {room} ({level})","net.from":"Controlled through {entity}","net.refresh":"Refresh buttons","net.apps":"Apps on the remote","net.set":"Set","net.command":"Command sent to {entity}","net.not_mapped":"not mapped","net.added":"{count} buttons set up from {name}. Nothing to learn.","wizard.no_transmitter_needed":"Controlled over the network, no IR transmitter needed.","heard.banner":"New remote heard in {room} ({protocol}). Set it up?","heard.setup":"Set up","heard.dismiss":"Not now","error.generic":"Something went wrong: {msg}","error.not_allowed":"You don't have permission for that.",save:"Save",cancel:"Cancel",close:"Close",delete:"Delete"};function o(n,e={}){let t=he[n]??n;for(let[i,s]of Object.entries(e))t=t.replaceAll(`{${i}}`,String(s));return t}var Gt={power:"Power",input:"Input",home:"Home",menu:"Menu",up:"Up",down:"Down",left:"Left",right:"Right",ok:"OK",back:"Back",exit:"Exit",info:"Info",guide:"Guide",settings:"Settings",volume_up:"Vol +",volume_down:"Vol \u2212",mute:"Mute",channel_up:"Ch +",channel_down:"Ch \u2212",play_pause:"Play/Pause",stop:"Stop",rewind:"Rewind",fast_forward:"Forward",record:"Record",sound_mode:"Sound mode",bass_up:"Bass +",bass_down:"Bass \u2212",speed_up:"Faster",speed_down:"Slower",previous:"Previous",next:"Next",power_on:"On",power_off:"Off",oscillate:"Oscillate",timer:"Timer",mode:"Mode",light:"Light",focus_in:"Focus +",focus_out:"Focus \u2212",keystone_up:"Keystone +",keystone_down:"Keystone \u2212",blank:"Blank"};function S(n){if(Gt[n])return Gt[n];let e=/^num_(\d)$/.exec(n);return e?e[1]:n.replace(/_/g," ").replace(/^\w/,t=>t.toUpperCase())}var me={power:"Power",input:"Input",navigation:"Navigation",volume:"Volume",channels:"Channels",playback:"Playback",menu:"Menu",numbers:"Numbers",apps:"Apps",more:"More",actions:"Actions"},K=n=>me[n]??n,ve={tv:"TV",soundbar:"Soundbar",av_receiver:"AV receiver",streamer:"Streamer",projector:"Projector",fan:"Fan",generic:"Other"},D=n=>ve[n]??n;function b(n){return d`<ha-icon .icon=${n}></ha-icon>`}function ge(n){return n.action_id?`a:${n.action_id}`:`${n.device_id}:${n.command}`}function M(n,e,t="",i){let s=!n.action_id&&!n.available,r=["btn",t,n.wide?"wide":"",s?e.learnMode?"learnable":"missing":"",n.command==="power"?"power":"",e.flash===ge(n)?"flash":""].join(" "),a=n.label||(n.command?S(n.command):""),p=n.command&&/^num_\d$/.test(n.command);return d`<button
+`;var mt={"room.pick":"Room","access.denied":"You don't have access to the remote. An admin can add you in Settings \u2192 Devices & services \u2192 Universal Remote \u2192 Configure.","room.empty":"Nothing is set up in this room yet.","room.empty_can_edit":"Nothing is set up in this room yet. Tap the pencil to add a device.","tab.room":"Room","edit.open":"Edit","edit.done":"Done","edit.layout":"Layout","edit.devices":"Devices","edit.room":"Room setup","edit.import":"Import","layout.template":"Layout","layout.following":"Following shared layout","layout.mine":"Your own layout","layout.hide":"Hide","layout.show":"Show","layout.up":"Move up","layout.down":"Move down","layout.save":"Save my layout","layout.save_template":"Save as template","layout.shared":"Share with everyone","layout.saved":"Saved. Only your remote changed.","layout.hidden":"hidden","device.add":"Add device","device.name":"Name","device.type":"Type","device.transmitter":"Sends through","device.fallback":"Fallback transmitter","device.none":"None","device.delete":"Remove device","device.codes":"Buttons","device.learned":"learned","device.missing":"missing","device.suggested":"Found in this room","found.title":"Already in Home Assistant","found.note":"Devices in a room are set up there automatically. These have no room in Home Assistant yet, so pick which to add here. Learned Broadlink buttons come with them.","found.learned":"{count} learned on {remote}","found.network":"No IR needed","found.in":"in {room}","found.add":"Add","found.added":"{name} added with {count} buttons.","found.other":"Or set one up from scratch","rooms.more":"More rooms\u2026","guess.phone":"Which Bermuda sensor is your phone?","guess.phone_none":"Not listed","device.bound_to":"Code set","codes.learn":"Learn","codes.paste":"Paste","codes.clear":"Clear","codes.guided":"Learn missing buttons","codes.library":"Find codes","codes.train":"Auto-train","codes.paste_hint":"Raw timings, Pronto hex or Broadlink base64","wizard.title":"Add a device","wizard.next":"Next","wizard.back":"Back","wizard.cancel":"Cancel","wizard.finish":"Finish","wizard.press_power":"Point your remote at {receiver} and press Power.","wizard.press_more":"Got {count}. Press one or two more buttons (volume, channel) for a surer match, or continue.","wizard.no_receiver":"This room has no receiver we can listen on, so search the library by brand instead.","wizard.brand":"Brand or model","wizard.search":"Search","wizard.looks_like":"Looks like {name}, matched {matched} of {of}.","wizard.test":"Test power","wizard.did_it_work":"Did the device react?","wizard.yes_bind":"Yes, use these codes","wizard.no_next":"No, try the next one","wizard.skip_learn":"Skip and learn buttons myself","wizard.bound":"{count} buttons set from {name}. {missing} still need learning.","wizard.heard":"Heard by the room's receiver.","wizard.not_heard":"The room's receiver did not hear it.","learn.title":"Learn {device}","learn.press":"Press {button} on your remote.","learn.broadlink_press":"The Broadlink is listening. Press {button} on your remote now.","learn.captured":"Captured {label}","learn.skip":"Skip","learn.done":"All buttons are set.","learn.retry":"Try again","train.title":"Auto-train","train.from":"Send with","train.to":"Teach","train.start":"Start","train.learned":"learned","train.not_heard":"not heard","train.failed":"failed","roles.title":"Who does what","roles.auto":"Automatic","actions.title":"Room actions","actions.add":"Add action","actions.name":"Action name","actions.steps":"Steps","actions.add_command":"Press a button","actions.add_service":"Call an action","actions.add_delay":"Wait","perms.title":"Permissions in this room","perms.learn":"Learn codes","perms.edit":"Edit setup","perms.inherit":"Same as everywhere","perms.admins":"Admins only","perms.everyone":"Everyone","perms.selected":"Selected users","receivers.title":"Receivers","migrate.title":"Import the old remote","migrate.path":"Dashboard file (inside config)","migrate.state":"State helper","migrate.preview":"Preview","migrate.run":"Import into this room","migrate.learned":"{learned} of {total} buttons learned","migrate.done":"Imported. The old dashboard and helpers were not changed.","guess.unsure":"Not sure which room you're in. Pick one:","guess.guessed":"Guessed from {reasons}","reason.bermuda":"your phone's location","reason.presence":"presence sensors","reason.unifi":"your Wi-Fi access point","reason.only_occupied":"the only occupied room","me.title":"Room choice","me.hold":"When I open the remote","hold.guess_on_open":"Guess my room every time","hold.sticky":"Keep the room I picked","hold.guess_after":"Keep my pick for a while, then guess","me.minutes":"Minutes to keep my pick","me.sensor":"Phone location sensor","me.sensor_auto":"Automatic (from my person)","me.pin":"Keep this screen on {room}","me.pin_note":"For a wall tablet. Saved in this browser only.","me.now":"Now: {room} ({level})","net.from":"Controlled through {entity}","net.refresh":"Refresh buttons","net.apps":"Apps on the remote","net.set":"Set","net.command":"Command sent to {entity}","net.not_mapped":"not mapped","net.added":"{count} buttons set up from {name}. Nothing to learn.","wizard.no_transmitter_needed":"Controlled over the network, no IR transmitter needed.","heard.banner":"New remote heard in {room} ({protocol}). Set it up?","heard.setup":"Set up","heard.dismiss":"Not now","error.generic":"Something went wrong: {msg}","error.not_allowed":"You don't have permission for that.",save:"Save",cancel:"Cancel",close:"Close",delete:"Delete"};function o(n,i={}){let e=mt[n]??n;for(let[t,s]of Object.entries(i))e=e.replaceAll(`{${t}}`,String(s));return e}var Ye={power:"Power",input:"Input",home:"Home",menu:"Menu",up:"Up",down:"Down",left:"Left",right:"Right",ok:"OK",back:"Back",exit:"Exit",info:"Info",guide:"Guide",settings:"Settings",volume_up:"Vol +",volume_down:"Vol \u2212",mute:"Mute",channel_up:"Ch +",channel_down:"Ch \u2212",play_pause:"Play/Pause",stop:"Stop",rewind:"Rewind",fast_forward:"Forward",record:"Record",sound_mode:"Sound mode",bass_up:"Bass +",bass_down:"Bass \u2212",speed_up:"Faster",speed_down:"Slower",previous:"Previous",next:"Next",power_on:"On",power_off:"Off",oscillate:"Oscillate",timer:"Timer",mode:"Mode",light:"Light",focus_in:"Focus +",focus_out:"Focus \u2212",keystone_up:"Keystone +",keystone_down:"Keystone \u2212",blank:"Blank"};function E(n){if(Ye[n])return Ye[n];let i=/^num_(\d)$/.exec(n);return i?i[1]:n.replace(/_/g," ").replace(/^\w/,e=>e.toUpperCase())}var vt={power:"Power",input:"Input",navigation:"Navigation",volume:"Volume",channels:"Channels",playback:"Playback",menu:"Menu",numbers:"Numbers",apps:"Apps",more:"More",actions:"Actions"},G=n=>vt[n]??n,gt={tv:"TV",soundbar:"Soundbar",av_receiver:"AV receiver",streamer:"Streamer",projector:"Projector",fan:"Fan",generic:"Other"},V=n=>gt[n]??n;function b(n){return d`<ha-icon .icon=${n}></ha-icon>`}function bt(n){return n.action_id?`a:${n.action_id}`:`${n.device_id}:${n.command}`}function M(n,i,e="",t){let s=!n.action_id&&!n.available,r=["btn",e,n.wide?"wide":"",s?i.learnMode?"learnable":"missing":"",n.command==="power"?"power":"",i.flash===bt(n)?"flash":""].join(" "),a=n.label||(n.command?E(n.command):""),p=n.command&&/^num_\d$/.test(n.command);return d`<button
     class=${r}
     title=${a}
     aria-label=${a}
-    aria-disabled=${s&&!e.learnMode?"true":"false"}
-    @pointerdown=${c=>e.press(n,c)}
-    @pointerup=${()=>e.release(n)}
-    @pointerleave=${()=>e.release(n)}
-    @pointercancel=${()=>e.release(n)}
-    @contextmenu=${c=>c.preventDefault()}
+    aria-disabled=${s&&!i.learnMode?"true":"false"}
+    @pointerdown=${l=>i.down(n,l)}
+    @pointermove=${l=>i.move(l)}
+    @pointerup=${l=>i.up(l)}
+    @pointerleave=${l=>i.cancel(l)}
+    @pointercancel=${l=>i.cancel(l)}
+    @click=${l=>{l.detail===0&&i.activate(n)}}
+    @contextmenu=${l=>l.preventDefault()}
   >
-    ${i??(p?d`<span class="num">${a}</span>`:d`${b(n.icon)}<span>${a}</span>`)}
-  </button>`}function G(n,e){return n.find(t=>t.command===e)}function be(n,e){let t=(s,r="")=>{let a=G(n.buttons,s);return a?M(a,e,r,b(a.icon)):d`<span></span>`},i=n.buttons.filter(s=>!["up","down","left","right","ok"].includes(s.command??""));return d`<div class="dpad">
-      <span></span>${t("up")}<span></span>
-      ${t("left")}${t("ok","ok")}${t("right")}
-      <span></span>${t("down")}<span></span>
+    ${t??(p?d`<span class="num">${a}</span>`:d`${b(n.icon)}<span>${a}</span>`)}
+  </button>`}function K(n,i){return n.find(e=>e.command===i)}function ft(n,i){let e=(s,r="")=>{let a=K(n.buttons,s);return a?M(a,i,r,b(a.icon)):d`<span></span>`},t=n.buttons.filter(s=>!["up","down","left","right","ok"].includes(s.command??""));return d`<div class="dpad">
+      <span></span>${e("up")}<span></span>
+      ${e("left")}${e("ok","ok")}${e("right")}
+      <span></span>${e("down")}<span></span>
     </div>
-    ${i.length?d`<div class="dpad-extra">${i.map(s=>M(s,e))}</div>`:u}`}function at(n,e,t,i,s){let r=G(n.buttons,t),a=G(n.buttons,i);return!r&&!a?u:d`<div class="rocker">
-    ${r?M(r,e,"",b(r.icon)):u}
+    ${t.length?d`<div class="dpad-extra">${t.map(s=>M(s,i))}</div>`:u}`}function ae(n,i,e,t,s){let r=K(n.buttons,e),a=K(n.buttons,t);return!r&&!a?u:d`<div class="rocker">
+    ${r?M(r,i,"",b(r.icon)):u}
     <div class="label">${s}</div>
-    ${a?M(a,e,"",b(a.icon)):u}
-  </div>`}var Z={volume:["volume_up","volume_down","VOL"],channels:["channel_up","channel_down","CH"]};function At(n){let[e,t]=Z[n.role??""]??["",""];return n.buttons.filter(i=>i.command!==e&&i.command!==t)}function $e(n,e){let[t,i,s]=Z[n.role],r=At(n);return d`<div class="rockers">
-    ${at(n,e,t,i,s)}
-    ${r.length?d`<div class="grid two">${r.map(a=>M(a,e))}</div>`:u}
-  </div>`}function fe(n,e,t){let i=[...At(n),...At(e)];return d`<div class="section" data-section="volume">
-    <div class="rockers">
-      ${at(n,t,...Z.volume)}
-      <div class="grid two">${i.map(s=>M(s,t))}</div>
-      ${at(e,t,...Z.channels)}
+    ${a?M(a,i,"",b(a.icon)):u}
+  </div>`}var X={volume:["volume_up","volume_down","VOL"],channels:["channel_up","channel_down","CH"]};function Re(n){let[i,e]=X[n.role??""]??["",""];return n.buttons.filter(t=>t.command!==i&&t.command!==e)}function $t(n,i){let[e,t,s]=X[n.role],r=Re(n);return d`<div class="rockers ${r.length?"with-side":""}">
+    ${ae(n,i,e,t,s)}
+    ${r.length?d`<div class="grid side">${r.map(a=>M(a,i))}</div>`:u}
+  </div>`}function yt(n,i,e){let t=[...Re(n),...Re(i)];return d`<div class="section" data-section=${n.id}>
+    <div class="rockers pair ${t.length?"":"bare"}">
+      ${ae(n,e,...X.volume)}
+      ${t.length?d`<div class="grid ${t.length===1?"one":"two"}">${t.map(s=>M(s,e))}</div>`:u}
+      ${ae(i,e,...X.channels)}
     </div>
-  </div>`}var ye=new Set(["power","input","actions"]);function Yt(n,e){let t=[],i=[],s=()=>{i.length&&t.push(d`<div class="section" data-section="quick"><div class="grid">${i.map(a=>M(a,e))}</div></div>`),i=[]},r=new Set;for(let a of n){if(r.has(a.id))continue;let p=a.kind==="actions"?"actions":a.role??"";if(a.kind!=="device"&&ye.has(p)){i.push(...a.buttons);continue}if(s(),p==="volume"&&a.kind!=="device"){let c=n.find(m=>m.role==="channels"&&m.kind!=="device");if(c&&at(a,e,...Z.volume)!==u&&at(c,e,...Z.channels)!==u){r.add(c.id),t.push(fe(a,c,e));continue}}t.push(_e(a,e))}return s(),t}function we(n,e){return d`<div class="grid">
-    ${["num_1","num_2","num_3","num_4","num_5","num_6","num_7","num_8","num_9","","num_0",""].map(i=>{let s=i?G(n.buttons,i):void 0;return s?M(s,e):d`<span></span>`})}
-  </div>`}function _e(n,e,t=!0){let i=n.kind==="actions"?"actions":n.role,s=n.title||(i?K(i):""),r;return i==="navigation"&&G(n.buttons,"up")?r=be(n,e):i==="volume"&&(G(n.buttons,"volume_up")||G(n.buttons,"volume_down"))||i==="channels"?r=$e(n,e):i==="numbers"?r=we(n,e):r=d`<div class="grid">${n.buttons.map(a=>M(a,e))}</div>`,d`<div class="section" data-section=${n.id}>
-    ${t&&s&&i!=="power"?d`<div class="section-title">${s}</div>`:u}
+  </div>`}var wt=new Set(["power","input","actions"]);function ge(n){return n.kind==="device"?`device:${n.id.split(":")[0]}`:"room"}function _t(n){return n.kind==="actions"?"actions":n.role??""}function Je(n,i){let e=[],t=[],s="",r=()=>{t.length&&e.push(d`<div class="section" data-section="quick"><div class="grid">${t.map(p=>M(p,i))}</div></div>`),t=[]},a=new Set;for(let p of n){if(a.has(p.id))continue;let l=_t(p);if(wt.has(l)){s!==ge(p)&&r(),s=ge(p),t.push(...p.buttons);continue}if(r(),l==="volume"){let m=n.find($=>$.role==="channels"&&ge($)===ge(p)&&!a.has($.id));if(m&&ae(p,i,...X.volume)!==u&&ae(m,i,...X.channels)!==u){a.add(m.id),e.push(yt(p,m,i));continue}}e.push(xt(p,i))}return r(),e}function kt(n,i){return d`<div class="grid">
+    ${["num_1","num_2","num_3","num_4","num_5","num_6","num_7","num_8","num_9","","num_0",""].map(t=>{let s=t?K(n.buttons,t):void 0;return s?M(s,i):d`<span></span>`})}
+  </div>`}function xt(n,i,e=!0){let t=n.kind==="actions"?"actions":n.role,s=n.title||(t?G(t):""),r;return t==="navigation"&&K(n.buttons,"up")?r=ft(n,i):t==="volume"&&(K(n.buttons,"volume_up")||K(n.buttons,"volume_down"))||t==="channels"?r=$t(n,i):t==="numbers"?r=kt(n,i):r=d`<div class="grid">${n.buttons.map(a=>M(a,i))}</div>`,d`<div class="section" data-section=${n.id}>
+    ${e&&s&&t!=="power"?d`<div class="section-title">${s}</div>`:u}
     ${r}
-  </div>`}function E(n,e,t={}){n.dispatchEvent(new CustomEvent(e,{detail:t,bubbles:!0,composed:!0}))}function Jt(n){let e=n;return e?.code==="unauthorized"?o("error.not_allowed"):o("error.generic",{msg:e?.message??String(n)})}var T=class extends w{constructor(){super(...arguments);this.transmitters=[];this.error=""}static{this.styles=O}close(t=!1){E(this,"ua-dialog-closed",{changed:t})}receivers(){return this.room.setup?.receivers??[]}frame(t,i){return d`<div class="scrim" @click=${s=>s.target===s.currentTarget&&this.close()}>
-      <div class="dialog" role="dialog" aria-label=${t}>
-        <h2>${t}</h2>
-        ${this.error?d`<div class="banner" style="background:rgba(219,68,55,.12)">${this.error}</div>`:u}
-        ${i}
+  </div>`}function S(n,i,e={}){n.dispatchEvent(new CustomEvent(i,{detail:e,bubbles:!0,composed:!0}))}function Xe(n){let i=n;return i?.code==="unauthorized"?o("error.not_allowed"):o("error.generic",{msg:i?.message??String(n)})}var T=class extends w{constructor(){super(...arguments);this.transmitters=[];this.error=""}static{this.styles=O}close(e=!1){S(this,"ua-dialog-closed",{changed:e})}receivers(){return this.room.setup?.receivers??[]}frame(e,t){return d`<div class="scrim" @click=${s=>s.target===s.currentTarget&&this.close()}>
+      <div class="dialog" role="dialog" aria-label=${e}>
+        <h2>${e}</h2>
+        ${this.error?d`<div class="banner error">${this.error}</div>`:u}
+        ${t}
       </div>
-    </div>`}async guard(t){this.error="";try{await t()}catch(i){this.error=Jt(i)}}};l([v({attribute:!1})],T.prototype,"api",2),l([v({attribute:!1})],T.prototype,"room",2),l([v({attribute:!1})],T.prototype,"transmitters",2),l([h()],T.prototype,"error",2);var f=class extends T{constructor(){super(...arguments);this.suggestions=[];this.step="basics";this.name="";this.type="tv";this.transmitter="";this.entityId=null;this.deviceId="";this.captured=[];this.candidates=[];this.matchIndex=0;this.tested=null;this.query="";this.busy=!1;this.result="";this.network=!1;this.broadlinkDevice=null}connectedCallback(){super.connectedCallback();let t=this.emitters();this.transmitter=this.room.setup?.transmitters[0]??t[0]?.entity_id??""}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}emitters(){return this.transmitters.filter(t=>t.role==="emitter")}async createDevice(){await this.guard(async()=>{let t=this.name||D(this.type);if(this.entityId){let r=await this.api.createDevice(this.room.area_id,{name:t,device_type:this.type,backend:"network",entity_id:this.entityId});this.deviceId=r.device_id,this.result=o("net.added",{count:r.commands,name:t}),this.network=!0,this.step="done",E(this,"ua-changed");return}if(this.broadlinkDevice){let r=await this.api.createDevice(this.room.area_id,{name:t,device_type:this.type,backend:"broadlink",transmitter:this.transmitter,broadlink_device:this.broadlinkDevice,import_learned:!0});this.deviceId=r.device_id,this.result=o("found.added",{name:t,count:r.commands}),this.step="done",E(this,"ua-changed");return}let i=this.transmitter.startsWith("infrared.")?"infrared":"broadlink",s=await this.api.createDevice(this.room.area_id,{name:t,device_type:this.type,backend:i,transmitter:this.transmitter||null});this.deviceId=s.device_id,this.step="identify",E(this,"ua-changed"),await this.listen()})}async listen(){let t=this.receivers();t.length&&(this.unsub=await this.api.capture(this.room.area_id,t,i=>{let s=this.captured[this.captured.length-1];s&&JSON.stringify(s.identity)===JSON.stringify(i.code.identity)&&i.code.identity||(this.captured=[...this.captured,i.code])}))}async identify(){this.busy=!0,await this.guard(async()=>{this.candidates=await this.api.identify(this.room.area_id,this.captured,this.query||null,this.type),this.matchIndex=0,this.tested=null,this.step="results"}),this.busy=!1}async search(){this.busy=!0,await this.guard(async()=>{this.candidates=await this.api.search(this.query,this.type),this.matchIndex=0,this.tested=null,this.step="results"}),this.busy=!1}async test(){let t=this.candidates[this.matchIndex];await this.guard(async()=>{this.tested=await this.api.sendCandidate(this.deviceId,t.id,"power")})}async bind(){let t=this.candidates[this.matchIndex];await this.guard(async()=>{let i=await this.api.bind(this.deviceId,t.id);this.result=o("wizard.bound",{count:i.bound.length,name:t.name,missing:i.missing.length}),this.step="done",E(this,"ua-changed")})}renderBasics(){return d`
+    </div>`}async guard(e){this.error="";try{await e()}catch(t){this.error=Xe(t)}}};c([v({attribute:!1})],T.prototype,"api",2),c([v({attribute:!1})],T.prototype,"room",2),c([v({attribute:!1})],T.prototype,"transmitters",2),c([h()],T.prototype,"error",2);var y=class extends T{constructor(){super(...arguments);this.suggestions=[];this.step="basics";this.name="";this.type="tv";this.transmitter="";this.entityId=null;this.deviceId="";this.captured=[];this.candidates=[];this.matchIndex=0;this.tested=null;this.query="";this.busy=!1;this.result="";this.network=!1;this.broadlinkDevice=null}connectedCallback(){super.connectedCallback();let e=this.emitters();this.transmitter=this.room.setup?.transmitters[0]??e[0]?.entity_id??""}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}emitters(){return this.transmitters.filter(e=>e.role==="emitter")}async createDevice(){await this.guard(async()=>{let e=this.name||V(this.type);if(this.entityId){let r=await this.api.createDevice(this.room.area_id,{name:e,device_type:this.type,backend:"network",entity_id:this.entityId});this.deviceId=r.device_id,this.result=o("net.added",{count:r.commands,name:e}),this.network=!0,this.step="done",S(this,"ua-changed");return}if(this.broadlinkDevice){let r=await this.api.createDevice(this.room.area_id,{name:e,device_type:this.type,backend:"broadlink",transmitter:this.transmitter,broadlink_device:this.broadlinkDevice,import_learned:!0});this.deviceId=r.device_id,this.result=o("found.added",{name:e,count:r.commands}),this.step="done",S(this,"ua-changed");return}let t=this.transmitter.startsWith("infrared.")?"infrared":"broadlink",s=await this.api.createDevice(this.room.area_id,{name:e,device_type:this.type,backend:t,transmitter:this.transmitter||null});this.deviceId=s.device_id,this.step="identify",S(this,"ua-changed"),await this.listen()})}async listen(){let e=this.receivers();e.length&&(this.unsub=await this.api.capture(this.room.area_id,e,t=>{let s=this.captured[this.captured.length-1];s&&JSON.stringify(s.identity)===JSON.stringify(t.code.identity)&&t.code.identity||(this.captured=[...this.captured,t.code])}))}async identify(){this.busy=!0,await this.guard(async()=>{this.candidates=await this.api.identify(this.room.area_id,this.captured,this.query||null,this.type),this.matchIndex=0,this.tested=null,this.step="results"}),this.busy=!1}async search(){this.busy=!0,await this.guard(async()=>{this.candidates=await this.api.search(this.query,this.type),this.matchIndex=0,this.tested=null,this.step="results"}),this.busy=!1}async test(){let e=this.candidates[this.matchIndex];await this.guard(async()=>{this.tested=await this.api.sendCandidate(this.deviceId,e.id,"power")})}async bind(){let e=this.candidates[this.matchIndex];await this.guard(async()=>{let t=await this.api.bind(this.deviceId,e.id);this.result=o("wizard.bound",{count:t.bound.length,name:e.name,missing:t.missing.length}),this.step="done",S(this,"ua-changed")})}renderBasics(){return d`
       ${this.suggestions.length?d`<div class="note">${o("found.title")}</div>
             <div class="actions-row">
-              ${this.suggestions.map(t=>{let i=t.kind==="broadlink"?this.broadlinkDevice===t.broadlink_device&&this.transmitter===t.remote_entity:this.entityId===t.entity_id;return d`<button class="chip ${i?"on":""}"
-                  @click=${()=>{if(i){this.entityId=null,this.broadlinkDevice=null;return}this.name=t.name,this.type=t.type,t.kind==="broadlink"?(this.entityId=null,this.broadlinkDevice=t.broadlink_device??null,this.transmitter=t.remote_entity??this.transmitter):(this.broadlinkDevice=null,this.entityId=t.entity_id)}}>${t.name}${t.here||!t.area_name?"":` (${t.area_name})`}</button>`})}
+              ${this.suggestions.map(e=>{let t=e.kind==="broadlink"?this.broadlinkDevice===e.broadlink_device&&this.transmitter===e.remote_entity:this.entityId===e.entity_id;return d`<button class="chip ${t?"on":""}"
+                  @click=${()=>{if(t){this.entityId=null,this.broadlinkDevice=null;return}this.name=e.name,this.type=e.type,e.kind==="broadlink"?(this.entityId=null,this.broadlinkDevice=e.broadlink_device??null,this.transmitter=e.remote_entity??this.transmitter):(this.broadlinkDevice=null,this.entityId=e.entity_id)}}>${e.name}${e.here||!e.area_name?"":` (${e.area_name})`}</button>`})}
             </div>`:u}
       <label class="field">${o("device.name")}
-        <input .value=${this.name} placeholder=${D(this.type)} @input=${t=>this.name=t.target.value} />
+        <input .value=${this.name} placeholder=${V(this.type)} @input=${e=>this.name=e.target.value} />
       </label>
       <label class="field">${o("device.type")}
-        <select @change=${t=>this.type=t.target.value}>
-          ${["tv","soundbar","av_receiver","streamer","projector","fan","generic"].map(t=>d`<option value=${t} ?selected=${t===this.type}>${D(t)}</option>`)}
+        <select @change=${e=>this.type=e.target.value}>
+          ${["tv","soundbar","av_receiver","streamer","projector","fan","generic"].map(e=>d`<option value=${e} ?selected=${e===this.type}>${V(e)}</option>`)}
         </select>
       </label>
       ${this.entityId?d`<div class="note">${b("mdi:lan")} ${o("wizard.no_transmitter_needed")}</div>`:d`<label class="field">${o("device.transmitter")}
-            <select @change=${t=>this.transmitter=t.target.value}>
-              ${this.emitters().map(t=>d`<option value=${t.entity_id} ?selected=${t.entity_id===this.transmitter}>
-                  ${t.name}${t.area_name?` (${t.area_name})`:""}</option>`)}
+            <select @change=${e=>this.transmitter=e.target.value}>
+              ${this.emitters().map(e=>d`<option value=${e.entity_id} ?selected=${e.entity_id===this.transmitter}>
+                  ${e.name}${e.area_name?` (${e.area_name})`:""}</option>`)}
             </select>
           </label>`}
       <div class="actions-row">
         <button class="action" @click=${()=>this.close()}>${o("wizard.cancel")}</button>
         <button class="action primary" ?disabled=${!this.transmitter&&!this.entityId} @click=${this.createDevice}>${o("wizard.next")}</button>
-      </div>`}renderIdentify(){let t=this.receivers(),i=this.transmitters.find(s=>s.entity_id===t[0])?.name??t[0];return d`
-      ${t.length?d`<div class="big-prompt">
+      </div>`}renderIdentify(){let e=this.receivers(),t=this.transmitters.find(s=>s.entity_id===e[0])?.name??e[0];return d`
+      ${e.length?d`<div class="big-prompt">
             <div class="pulse">${b("mdi:remote")}</div>
-            ${this.captured.length?o("wizard.press_more",{count:this.captured.length}):o("wizard.press_power",{receiver:i})}
+            ${this.captured.length?o("wizard.press_more",{count:this.captured.length}):o("wizard.press_power",{receiver:t})}
           </div>
           ${this.captured.map(s=>d`<div class="row"><span class="pill ok">${s.label??"raw"}</span></div>`)}`:d`<div class="note">${o("wizard.no_receiver")}</div>`}
       <label class="field">${o("wizard.brand")}
         <input .value=${this.query} @input=${s=>this.query=s.target.value} />
       </label>
       <div class="actions-row">
-        <button class="action" @click=${()=>E(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("wizard.skip_learn")}</button>
+        <button class="action" @click=${()=>S(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("wizard.skip_learn")}</button>
         ${this.captured.length?d`<button class="action primary" ?disabled=${this.busy} @click=${this.identify}>${o("wizard.next")}</button>`:d`<button class="action primary" ?disabled=${this.busy||!this.query} @click=${this.search}>${o("wizard.search")}</button>`}
-      </div>`}renderResults(){let t=this.candidates[this.matchIndex];return t?d`
+      </div>`}renderResults(){let e=this.candidates[this.matchIndex];return e?d`
       <div class="match best">
-        <div><b>${t.matched!==void 0?o("wizard.looks_like",{name:t.name,matched:t.matched,of:t.of??0}):t.name}</b></div>
-        <div class="sub note">${t.source} · ${t.licence}${t.buttons?` \xB7 ${t.buttons.length} buttons`:""}</div>
+        <div><b>${e.matched!==void 0?o("wizard.looks_like",{name:e.name,matched:e.matched,of:e.of??0}):e.name}</b></div>
+        <div class="sub note">${e.source} · ${e.licence}${e.buttons?` \xB7 ${e.buttons.length} buttons`:""}</div>
       </div>
       ${this.tested?d`<div class="note">${this.tested.heard===!0?o("wizard.heard"):this.tested.heard===!1?o("wizard.not_heard"):""}</div>
             <div class="big-prompt">${o("wizard.did_it_work")}</div>
@@ -351,15 +391,15 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
       ${this.candidates.length>1?d`<div class="note">${this.matchIndex+1} / ${this.candidates.length}</div>`:u}`:d`<div class="note">No matching code sets.</div>
         <div class="actions-row">
           <button class="action" @click=${()=>this.step="identify"}>${o("wizard.back")}</button>
-          <button class="action primary" @click=${()=>E(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("codes.guided")}</button>
-        </div>`}render(){let t=this.step==="basics"?this.renderBasics():this.step==="identify"?this.renderIdentify():this.step==="results"?this.renderResults():d`<div class="big-prompt">${this.result}</div>
+          <button class="action primary" @click=${()=>S(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("codes.guided")}</button>
+        </div>`}render(){let e=this.step==="basics"?this.renderBasics():this.step==="identify"?this.renderIdentify():this.step==="results"?this.renderResults():d`<div class="big-prompt">${this.result}</div>
           <div class="actions-row">
             ${this.network?d`<button class="action primary" @click=${()=>this.close(!0)}>${o("close")}</button>`:d`<button class="action" @click=${()=>this.close(!0)}>${o("close")}</button>
-                <button class="action primary" @click=${()=>E(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("codes.guided")}</button>`}
-          </div>`;return this.frame(o("wizard.title"),t)}};l([v({attribute:!1})],f.prototype,"suggestions",2),l([h()],f.prototype,"step",2),l([h()],f.prototype,"name",2),l([h()],f.prototype,"type",2),l([h()],f.prototype,"transmitter",2),l([h()],f.prototype,"entityId",2),l([h()],f.prototype,"deviceId",2),l([h()],f.prototype,"captured",2),l([h()],f.prototype,"candidates",2),l([h()],f.prototype,"matchIndex",2),l([h()],f.prototype,"tested",2),l([h()],f.prototype,"query",2),l([h()],f.prototype,"busy",2),l([h()],f.prototype,"result",2),l([h()],f.prototype,"network",2),l([h()],f.prototype,"broadlinkDevice",2),f=l([_("ua-add-device")],f);var L=class extends T{constructor(){super(...arguments);this.commands=[];this.index=0;this.status="waiting";this.lastLabel="";this.learning=!1}connectedCallback(){super.connectedCallback(),this.start()}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}get usesBroadlink(){return(this.device.transmitter??"").startsWith("remote.")&&!this.receivers().length}get current(){return this.commands[this.index]}async start(){if(this.usesBroadlink){this.learnBroadlink();return}await this.guard(async()=>{this.unsub=await this.api.capture(this.room.area_id,this.receivers(),t=>{this.onCode(t.code)})})}async onCode(t){let i=this.current;!i||this.status==="captured"||await this.guard(async()=>{await this.api.storeCode(this.device.id,i,t),this.lastLabel=t.label??"raw code",this.status="captured",E(this,"ua-changed"),setTimeout(()=>this.advance(),700)})}async learnBroadlink(){let t=this.current;if(!(!t||this.learning)){this.learning=!0,this.status="waiting";try{await this.api.learnBroadlink(this.device.id,t),this.status="captured",this.lastLabel="Broadlink",E(this,"ua-changed"),this.learning=!1,setTimeout(()=>this.advance(),700)}catch(i){this.learning=!1,this.status="failed",this.error=Jt(i)}}}advance(){this.index++,this.status="waiting",this.error="",this.usesBroadlink&&this.current&&this.learnBroadlink()}render(){let t=this.current,i=this.commands.length?Math.round(this.index/this.commands.length*100):100,s=t?d`<div class="progress"><div style="width:${i}%"></div></div>
+                <button class="action primary" @click=${()=>S(this,"ua-open-learn",{deviceId:this.deviceId})}>${o("codes.guided")}</button>`}
+          </div>`;return this.frame(o("wizard.title"),e)}};c([v({attribute:!1})],y.prototype,"suggestions",2),c([h()],y.prototype,"step",2),c([h()],y.prototype,"name",2),c([h()],y.prototype,"type",2),c([h()],y.prototype,"transmitter",2),c([h()],y.prototype,"entityId",2),c([h()],y.prototype,"deviceId",2),c([h()],y.prototype,"captured",2),c([h()],y.prototype,"candidates",2),c([h()],y.prototype,"matchIndex",2),c([h()],y.prototype,"tested",2),c([h()],y.prototype,"query",2),c([h()],y.prototype,"busy",2),c([h()],y.prototype,"result",2),c([h()],y.prototype,"network",2),c([h()],y.prototype,"broadlinkDevice",2),y=c([_("ua-add-device")],y);var L=class extends T{constructor(){super(...arguments);this.commands=[];this.index=0;this.status="waiting";this.lastLabel="";this.learning=!1}connectedCallback(){super.connectedCallback(),this.start()}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}get usesBroadlink(){return(this.device.transmitter??"").startsWith("remote.")&&!this.receivers().length}get current(){return this.commands[this.index]}async start(){if(this.usesBroadlink){this.learnBroadlink();return}await this.guard(async()=>{this.unsub=await this.api.capture(this.room.area_id,this.receivers(),e=>{this.onCode(e.code)})})}async onCode(e){let t=this.current;!t||this.status==="captured"||await this.guard(async()=>{await this.api.storeCode(this.device.id,t,e),this.lastLabel=e.label??"raw code",this.status="captured",S(this,"ua-changed"),setTimeout(()=>this.advance(),700)})}async learnBroadlink(){let e=this.current;if(!(!e||this.learning)){this.learning=!0,this.status="waiting";try{await this.api.learnBroadlink(this.device.id,e),this.status="captured",this.lastLabel="Broadlink",S(this,"ua-changed"),this.learning=!1,setTimeout(()=>this.advance(),700)}catch(t){this.learning=!1,this.status="failed",this.error=Xe(t)}}}advance(){this.index++,this.status="waiting",this.error="",this.usesBroadlink&&this.current&&this.learnBroadlink()}render(){let e=this.current,t=this.commands.length?Math.round(this.index/this.commands.length*100):100,s=e?d`<div class="progress"><div style="width:${t}%"></div></div>
           <div class="big-prompt">
             <div class="pulse">${b("mdi:remote")}</div>
-            ${this.status==="captured"?o("learn.captured",{label:this.lastLabel}):this.usesBroadlink?o("learn.broadlink_press",{button:S(t)}):o("learn.press",{button:S(t)})}
+            ${this.status==="captured"?o("learn.captured",{label:this.lastLabel}):this.usesBroadlink?o("learn.broadlink_press",{button:E(e)}):o("learn.press",{button:E(e)})}
           </div>
           <div class="note" style="text-align:center">${this.index+1} / ${this.commands.length}</div>
           <div class="actions-row">
@@ -367,181 +407,185 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
             ${this.status==="failed"?d`<button class="action primary" @click=${()=>{this.learnBroadlink()}}>${o("learn.retry")}</button>`:u}
             <button class="action" @click=${()=>this.advance()}>${o("learn.skip")}</button>
           </div>`:d`<div class="big-prompt">${o("learn.done")}</div>
-          <div class="actions-row"><button class="action primary" @click=${()=>this.close(!0)}>${o("close")}</button></div>`;return this.frame(o("learn.title",{device:this.device.name}),s)}};l([v({attribute:!1})],L.prototype,"device",2),l([v({attribute:!1})],L.prototype,"commands",2),l([h()],L.prototype,"index",2),l([h()],L.prototype,"status",2),l([h()],L.prototype,"lastLabel",2),L=l([_("ua-learn")],L);var V=class extends T{constructor(){super(...arguments);this.command="";this.text="";this.name=""}render(){let t=!this.command;return this.frame(`${o("codes.paste")} \xB7 ${this.command?S(this.command):this.device.name}`,d`
-      ${t?d`<label class="field">Button name<input .value=${this.name} @input=${i=>this.name=i.target.value} /></label>`:u}
+          <div class="actions-row"><button class="action primary" @click=${()=>this.close(!0)}>${o("close")}</button></div>`;return this.frame(o("learn.title",{device:this.device.name}),s)}};c([v({attribute:!1})],L.prototype,"device",2),c([v({attribute:!1})],L.prototype,"commands",2),c([h()],L.prototype,"index",2),c([h()],L.prototype,"status",2),c([h()],L.prototype,"lastLabel",2),L=c([_("ua-learn")],L);var D=class extends T{constructor(){super(...arguments);this.command="";this.text="";this.name=""}render(){let e=!this.command;return this.frame(`${o("codes.paste")} \xB7 ${this.command?E(this.command):this.device.name}`,d`
+      ${e?d`<label class="field">Button name<input .value=${this.name} @input=${t=>this.name=t.target.value} /></label>`:u}
       <label class="field">${o("codes.paste_hint")}
-        <textarea .value=${this.text} @input=${i=>this.text=i.target.value}></textarea>
+        <textarea .value=${this.text} @input=${t=>this.text=t.target.value}></textarea>
       </label>
       <div class="actions-row">
         <button class="action" @click=${()=>this.close()}>${o("cancel")}</button>
-        <button class="action primary" ?disabled=${!this.text||t&&!this.name} @click=${()=>this.guard(async()=>{let i=this.command||this.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_");await this.api.pasteCode(this.device.id,i,this.text),this.close(!0)})}>${o("save")}</button>
-      </div>`)}};l([v({attribute:!1})],V.prototype,"device",2),l([v()],V.prototype,"command",2),l([h()],V.prototype,"text",2),l([h()],V.prototype,"name",2),V=l([_("ua-paste")],V);var P=class extends T{constructor(){super(...arguments);this.query="";this.results=[];this.busy=!1;this.importText=""}render(){return this.frame(`${o("codes.library")} \xB7 ${this.device.name}`,d`
+        <button class="action primary" ?disabled=${!this.text||e&&!this.name} @click=${()=>this.guard(async()=>{let t=this.command||this.name.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_");await this.api.pasteCode(this.device.id,t,this.text),this.close(!0)})}>${o("save")}</button>
+      </div>`)}};c([v({attribute:!1})],D.prototype,"device",2),c([v()],D.prototype,"command",2),c([h()],D.prototype,"text",2),c([h()],D.prototype,"name",2),D=c([_("ua-paste")],D);var P=class extends T{constructor(){super(...arguments);this.query="";this.results=[];this.busy=!1;this.importText=""}render(){return this.frame(`${o("codes.library")} \xB7 ${this.device.name}`,d`
       <label class="field">${o("wizard.brand")}
-        <input .value=${this.query} @input=${t=>this.query=t.target.value}
-          @keydown=${t=>t.key==="Enter"&&this.search()} />
+        <input .value=${this.query} @input=${e=>this.query=e.target.value}
+          @keydown=${e=>e.key==="Enter"&&this.search()} />
       </label>
       <div class="actions-row">
         <button class="action primary" ?disabled=${this.busy} @click=${this.search}>${o("wizard.search")}</button>
       </div>
       <div class="list">
-        ${this.results.map(t=>d`<div class="row">
-            <div class="grow">${t.name}<div class="sub">${t.source} · ${D(t.category)} · ${t.licence}</div></div>
-            <button class="action" @click=${()=>this.guard(async()=>{await this.api.sendCandidate(this.device.id,t.id,"power")})}>${o("wizard.test")}</button>
-            <button class="action primary" @click=${()=>this.guard(async()=>{await this.api.bind(this.device.id,t.id),this.close(!0)})}>${o("wizard.yes_bind")}</button>
+        ${this.results.map(e=>d`<div class="row">
+            <div class="grow">${e.name}<div class="sub">${e.source} · ${V(e.category)} · ${e.licence}</div></div>
+            <button class="action" @click=${()=>this.guard(async()=>{await this.api.sendCandidate(this.device.id,e.id,"power")})}>${o("wizard.test")}</button>
+            <button class="action primary" @click=${()=>this.guard(async()=>{await this.api.bind(this.device.id,e.id),this.close(!0)})}>${o("wizard.yes_bind")}</button>
           </div>`)}
       </div>
       <details>
         <summary class="note">Import a Flipper .ir or HAIR wig file</summary>
-        <textarea .value=${this.importText} @input=${t=>this.importText=t.target.value}></textarea>
+        <textarea .value=${this.importText} @input=${e=>this.importText=e.target.value}></textarea>
         <div class="actions-row">
-          <button class="action" ?disabled=${!this.importText} @click=${()=>this.guard(async()=>{let t=await this.api.importLibrary({text:this.importText,name:this.device.name,category:this.device.type});this.results=[t,...this.results],this.importText=""})}>Import</button>
+          <button class="action" ?disabled=${!this.importText} @click=${()=>this.guard(async()=>{let e=await this.api.importLibrary({text:this.importText,name:this.device.name,category:this.device.type});this.results=[e,...this.results],this.importText=""})}>Import</button>
         </div>
       </details>
-      <div class="actions-row"><button class="action" @click=${()=>this.close()}>${o("close")}</button></div>`)}async search(){this.busy=!0,await this.guard(async()=>{this.results=await this.api.search(this.query,this.device.type)}),this.busy=!1}};l([v({attribute:!1})],P.prototype,"device",2),l([h()],P.prototype,"query",2),l([h()],P.prototype,"results",2),l([h()],P.prototype,"busy",2),l([h()],P.prototype,"importText",2),P=l([_("ua-library")],P);var H=class extends T{constructor(){super(...arguments);this.source="";this.target="";this.steps=[];this.running=!1}connectedCallback(){super.connectedCallback(),this.source=this.device.transmitter??"";let t=this.transmitters.filter(i=>i.role==="receiver");this.target=t[0]?.entity_id??""}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}async start(){let t=Object.keys(this.device.commands);this.steps=t.map(i=>({command:i,status:"waiting"})),this.running=!0,await this.guard(async()=>{this.unsub=await this.api.train({device_id:this.device.id,commands:t,source:this.source,target:this.target},i=>{i.type==="step"?this.steps=this.steps.map((s,r)=>r===i.index?{...s,status:String(i.status)}:s):i.type==="done"&&(this.running=!1,E(this,"ua-changed"))})})}render(){let t=(i,s,r)=>d`<select
+      <div class="actions-row"><button class="action" @click=${()=>this.close()}>${o("close")}</button></div>`)}async search(){this.busy=!0,await this.guard(async()=>{this.results=await this.api.search(this.query,this.device.type)}),this.busy=!1}};c([v({attribute:!1})],P.prototype,"device",2),c([h()],P.prototype,"query",2),c([h()],P.prototype,"results",2),c([h()],P.prototype,"busy",2),c([h()],P.prototype,"importText",2),P=c([_("ua-library")],P);var H=class extends T{constructor(){super(...arguments);this.source="";this.target="";this.steps=[];this.running=!1}connectedCallback(){super.connectedCallback(),this.source=this.device.transmitter??"";let e=this.transmitters.filter(t=>t.role==="receiver");this.target=e[0]?.entity_id??""}disconnectedCallback(){super.disconnectedCallback(),this.unsub?.()}async start(){let e=Object.keys(this.device.commands);this.steps=e.map(t=>({command:t,status:"waiting"})),this.running=!0,await this.guard(async()=>{this.unsub=await this.api.train({device_id:this.device.id,commands:e,source:this.source,target:this.target},t=>{t.type==="step"?this.steps=this.steps.map((s,r)=>r===t.index?{...s,status:String(t.status)}:s):t.type==="done"&&(this.running=!1,S(this,"ua-changed"))})})}render(){let e=(t,s,r)=>d`<select
       @change=${a=>r(a.target.value)}>
-      ${this.transmitters.filter(i).map(a=>d`<option value=${a.entity_id} ?selected=${a.entity_id===s}>${a.name}</option>`)}
+      ${this.transmitters.filter(t).map(a=>d`<option value=${a.entity_id} ?selected=${a.entity_id===s}>${a.name}</option>`)}
     </select>`;return this.frame(`${o("train.title")} \xB7 ${this.device.name}`,d`
       <div class="note">Both devices must be in range of each other. Anything not heard is reported, never marked learned.</div>
-      <label class="field">${o("train.from")}${t(i=>i.role==="emitter",this.source,i=>this.source=i)}</label>
-      <label class="field">${o("train.to")}${t(i=>i.role==="receiver"||i.kind==="broadlink",this.target,i=>this.target=i)}</label>
+      <label class="field">${o("train.from")}${e(t=>t.role==="emitter",this.source,t=>this.source=t)}</label>
+      <label class="field">${o("train.to")}${e(t=>t.role==="receiver"||t.kind==="broadlink",this.target,t=>this.target=t)}</label>
       <div class="list">
-        ${this.steps.map(i=>d`<div class="row"><div class="grow">${S(i.command)}</div>
-          <span class="pill ${i.status==="learned"?"ok":i.status==="waiting"||i.status==="running"?"":"warn"}">${o(`train.${i.status}`)===`train.${i.status}`?i.status:o(`train.${i.status}`)}</span></div>`)}
+        ${this.steps.map(t=>d`<div class="row"><div class="grow">${E(t.command)}</div>
+          <span class="pill ${t.status==="learned"?"ok":t.status==="waiting"||t.status==="running"?"":"warn"}">${o(`train.${t.status}`)===`train.${t.status}`?t.status:o(`train.${t.status}`)}</span></div>`)}
       </div>
       <div class="actions-row">
         <button class="action" @click=${()=>this.close(!0)}>${o("close")}</button>
         <button class="action primary" ?disabled=${this.running||!this.source||!this.target} @click=${this.start}>${o("train.start")}</button>
-      </div>`)}};l([v({attribute:!1})],H.prototype,"device",2),l([h()],H.prototype,"source",2),l([h()],H.prototype,"target",2),l([h()],H.prototype,"steps",2),l([h()],H.prototype,"running",2),H=l([_("ua-train")],H);function k(n,e,t={}){n.dispatchEvent(new CustomEvent(e,{detail:t,bubbles:!0,composed:!0}))}var ke=["power","input","navigation","volume","channels","playback","menu","numbers","apps"],A=class extends w{constructor(){super(...arguments);this.transmitters=[];this.deviceCommands={};this.open=null;this.editing=null}allCommands(t){let s=[...this.deviceCommands[t.type]??[]];for(let r of[...t.extra_commands,...Object.keys(t.commands)])s.includes(r)||s.push(r);return[...s.filter(r=>!r.startsWith("app_")),...s.filter(r=>r.startsWith("app_"))]}sourceLabel(t){return{broadlink_named:"Broadlink",migrated:"imported",library:"library",captured:"captured",pasted:"pasted",trained:"trained",network:"network"}[t]??t}entryDetail(t){let i=t.action;return i?i.kind==="remote"||i.kind==="adb"?i.command??"":i.kind==="service"?`${i.service}${i.data?.source?` \xB7 ${i.data.source}`:""}`:i.kind==="remote_on"?"remote.turn_on":i.kind==="remote_off"?"remote.turn_off":i.kind:t.label??""}async saveNetwork(t){let i=this.editing;if(!i)return;let s=i.value.trim(),r=t.remote_entity&&!s.startsWith("media_player.")?{kind:"remote",command:s}:{kind:"service",service:s};await this.api.setNetworkCommand(t.id,i.command,r),this.editing=null,k(this,"ua-changed")}renderNetwork(t,i){let s=this.room.permissions,r=t.remote_entity??t.media_entity??t.entity_id??"",a=new Set(t.apps??[]);return d`
+      </div>`)}};c([v({attribute:!1})],H.prototype,"device",2),c([h()],H.prototype,"source",2),c([h()],H.prototype,"target",2),c([h()],H.prototype,"steps",2),c([h()],H.prototype,"running",2),H=c([_("ua-train")],H);function k(n,i,e={}){n.dispatchEvent(new CustomEvent(i,{detail:e,bubbles:!0,composed:!0}))}var Et=["power","input","navigation","volume","channels","playback","menu","numbers","apps"],A=class extends w{constructor(){super(...arguments);this.transmitters=[];this.deviceCommands={};this.open=null;this.editing=null}allCommands(e){let s=[...this.deviceCommands[e.type]??[]];for(let r of[...e.extra_commands,...Object.keys(e.commands)])s.includes(r)||s.push(r);return[...s.filter(r=>!r.startsWith("app_")),...s.filter(r=>r.startsWith("app_"))]}sourceLabel(e){return{broadlink_named:"Broadlink",migrated:"imported",library:"library",captured:"captured",pasted:"pasted",trained:"trained",network:"network"}[e]??e}entryDetail(e){let t=e.action;return t?t.kind==="remote"||t.kind==="adb"?t.command??"":t.kind==="service"?`${t.service}${t.data?.source?` \xB7 ${t.data.source}`:""}`:t.kind==="remote_on"?"remote.turn_on":t.kind==="remote_off"?"remote.turn_off":t.kind:e.label??""}async saveNetwork(e){let t=this.editing;if(!t)return;let s=t.value.trim(),r=e.remote_entity&&!s.startsWith("media_player.")?{kind:"remote",command:s}:{kind:"service",service:s};await this.api.setNetworkCommand(e.id,t.command,r),this.editing=null,k(this,"ua-changed")}renderNetwork(e,t){let s=this.room.permissions,r=e.remote_entity??e.media_entity??e.entity_id??"",a=new Set(e.apps??[]);return d`
       ${s.edit?d`<div class="actions-row">
-            <button class="action" @click=${()=>this.updateDevice(t,{refresh:!0})}>${b("mdi:refresh")} ${o("net.refresh")}</button>
+            <button class="action" @click=${()=>this.updateDevice(e,{refresh:!0})}>${b("mdi:refresh")} ${o("net.refresh")}</button>
           </div>
-          ${t.app_sources?.length?d`<div class="note">${o("net.apps")}</div>
+          ${e.app_sources?.length?d`<div class="note">${o("net.apps")}</div>
               <div class="actions-row" data-apps>
-                ${t.app_sources.map(p=>d`<button class="chip ${a.has(p)?"on":""}" @click=${()=>{let c=t.app_sources.filter(m=>m===p?!a.has(p):a.has(m));this.updateDevice(t,{apps:c})}}>${p}</button>`)}
+                ${e.app_sources.map(p=>d`<button class="chip ${a.has(p)?"on":""}" @click=${()=>{let l=e.app_sources.filter(m=>m===p?!a.has(p):a.has(m));this.updateDevice(e,{apps:l})}}>${p}</button>`)}
               </div>`:u}`:u}
       <div>
-        ${i.map(p=>{let c=t.commands[p],m=this.editing?.device===t.id&&this.editing.command===p;return d`<div class="row" data-command=${p}>
-            <div class="grow">${c?.label??S(p)}<div class="sub">${c?`${this.sourceLabel(c.source)}${c.custom?" (set by hand)":""} \xB7 ${this.entryDetail(c)}`:o("net.not_mapped")}</div></div>
-            ${s.learn&&!m?d`<button class="action" @click=${()=>this.editing={device:t.id,command:p,value:c?.action?.command??c?.action?.service??""}}>${o("net.set")}</button>
-                ${c?d`<button class="action danger" @click=${()=>this.clear(t,p)}>${o("codes.clear")}</button>`:u}`:u}
+        ${t.map(p=>{let l=e.commands[p],m=this.editing?.device===e.id&&this.editing.command===p;return d`<div class="row" data-command=${p}>
+            <div class="grow">${l?.label??E(p)}<div class="sub">${l?`${this.sourceLabel(l.source)}${l.custom?" (set by hand)":""} \xB7 ${this.entryDetail(l)}`:o("net.not_mapped")}</div></div>
+            ${s.learn&&!m?d`<button class="action" @click=${()=>this.editing={device:e.id,command:p,value:l?.action?.command??l?.action?.service??""}}>${o("net.set")}</button>
+                ${l?d`<button class="action danger" @click=${()=>this.clear(e,p)}>${o("codes.clear")}</button>`:u}`:u}
           </div>
           ${m?d`<div class="row">
                 <label class="field grow" style="margin:0">${o("net.command",{entity:r})}
-                  <input .value=${this.editing.value} placeholder=${t.remote_entity?"input keyevent 3":"media_player.toggle"}
-                    @input=${y=>this.editing={...this.editing,value:y.target.value}} /></label>
+                  <input .value=${this.editing.value} placeholder=${e.remote_entity?"input keyevent 3":"media_player.toggle"}
+                    @input=${$=>this.editing={...this.editing,value:$.target.value}} /></label>
                 <button class="action" @click=${()=>this.editing=null}>${o("cancel")}</button>
-                <button class="action primary" ?disabled=${!this.editing.value.trim()} @click=${()=>this.saveNetwork(t)}>${o("save")}</button>
+                <button class="action primary" ?disabled=${!this.editing.value.trim()} @click=${()=>this.saveNetwork(e)}>${o("save")}</button>
               </div>`:u}`})}
       </div>
-      ${s.edit?d`<div class="actions-row"><button class="action danger" @click=${()=>this.removeDevice(t)}>${o("device.delete")}</button></div>`:u}`}renderDevice(t){let i=this.room.permissions,s=this.allCommands(t),r=s.filter(c=>t.commands[c]).length,a=s.filter(c=>!t.commands[c]),p=this.open===t.id;return d`<div class="list">
-      <div class="row" @click=${()=>this.open=p?null:t.id} style="cursor:pointer">
-        <ha-icon .icon=${"mdi:"+{tv:"television",soundbar:"soundbar",av_receiver:"audio-video",streamer:"cast",projector:"projector",fan:"fan"}[t.type]||"mdi:remote"}></ha-icon>
-        <div class="grow">${t.name}<div class="sub">${D(t.type)} · ${t.backend==="network"?o("net.from",{entity:t.remote_entity??t.entity_id??""}):t.transmitter??o("device.none")}</div></div>
+      ${s.edit?d`<div class="actions-row"><button class="action danger" @click=${()=>this.removeDevice(e)}>${o("device.delete")}</button></div>`:u}`}renderDevice(e){let t=this.room.permissions,s=this.allCommands(e),r=s.filter(l=>e.commands[l]).length,a=s.filter(l=>!e.commands[l]),p=this.open===e.id;return d`<div class="list">
+      <div class="row" @click=${()=>this.open=p?null:e.id} style="cursor:pointer">
+        <ha-icon .icon=${"mdi:"+{tv:"television",soundbar:"soundbar",av_receiver:"audio-video",streamer:"cast",projector:"projector",fan:"fan"}[e.type]||"mdi:remote"}></ha-icon>
+        <div class="grow">${e.name}<div class="sub">${V(e.type)} · ${e.backend==="network"?o("net.from",{entity:e.remote_entity??e.entity_id??""}):e.transmitter??o("device.none")}</div></div>
         <span class="pill ${a.length?"warn":"ok"}">${r}/${s.length}</span>
       </div>
-      ${p&&t.backend==="network"?this.renderNetwork(t,s):u}
-      ${p&&t.backend!=="network"?d`
-          ${i.edit?d`<label class="field">${o("device.transmitter")}
-                <select @change=${c=>this.updateDevice(t,{transmitter:c.target.value})}>
-                  ${this.transmitters.filter(c=>c.role==="emitter").map(c=>d`<option value=${c.entity_id} ?selected=${c.entity_id===t.transmitter}>${c.name}</option>`)}
+      ${p&&e.backend==="network"?this.renderNetwork(e,s):u}
+      ${p&&e.backend!=="network"?d`
+          ${t.edit?d`<label class="field">${o("device.transmitter")}
+                <select @change=${l=>this.updateDevice(e,{transmitter:l.target.value})}>
+                  ${this.transmitters.filter(l=>l.role==="emitter").map(l=>d`<option value=${l.entity_id} ?selected=${l.entity_id===e.transmitter}>${l.name}</option>`)}
                 </select></label>
               <label class="field">${o("device.fallback")}
-                <select @change=${c=>this.updateDevice(t,{fallback_transmitter:c.target.value||null})}>
+                <select @change=${l=>this.updateDevice(e,{fallback_transmitter:l.target.value||null})}>
                   <option value="">${o("device.none")}</option>
-                  ${this.transmitters.filter(c=>c.role==="emitter").map(c=>d`<option value=${c.entity_id} ?selected=${c.entity_id===t.fallback_transmitter}>${c.name}</option>`)}
+                  ${this.transmitters.filter(l=>l.role==="emitter").map(l=>d`<option value=${l.entity_id} ?selected=${l.entity_id===e.fallback_transmitter}>${l.name}</option>`)}
                 </select></label>`:u}
-          ${t.code_set?d`<div class="note">${o("device.bound_to")}: ${t.code_set.name} (${t.code_set.licence})</div>`:u}
-          ${i.learn?d`<div class="actions-row">
-                <button class="action primary" ?disabled=${!a.length} @click=${()=>k(this,"ua-open-learn",{deviceId:t.id,commands:a})}>${o("codes.guided")} (${a.length})</button>
-                <button class="action" @click=${()=>k(this,"ua-open-library",{deviceId:t.id})}>${o("codes.library")}</button>
-                <button class="action" @click=${()=>k(this,"ua-open-train",{deviceId:t.id})}>${o("codes.train")}</button>
-                <button class="action" @click=${()=>k(this,"ua-open-paste",{deviceId:t.id,command:""})}>+ ${o("codes.paste")}</button>
+          ${e.code_set?d`<div class="note">${o("device.bound_to")}: ${e.code_set.name} (${e.code_set.licence})</div>`:u}
+          ${t.learn?d`<div class="actions-row">
+                <button class="action primary" ?disabled=${!a.length} @click=${()=>k(this,"ua-open-learn",{deviceId:e.id,commands:a})}>${o("codes.guided")} (${a.length})</button>
+                <button class="action" @click=${()=>k(this,"ua-open-library",{deviceId:e.id})}>${o("codes.library")}</button>
+                <button class="action" @click=${()=>k(this,"ua-open-train",{deviceId:e.id})}>${o("codes.train")}</button>
+                <button class="action" @click=${()=>k(this,"ua-open-paste",{deviceId:e.id,command:""})}>+ ${o("codes.paste")}</button>
               </div>`:u}
           <div>
-            ${s.map(c=>{let m=t.commands[c];return d`<div class="row">
-                <div class="grow">${S(c)}<div class="sub">${m?`${this.sourceLabel(m.source)}${m.label?` \xB7 ${m.label}`:""}`:o("device.missing")}</div></div>
-                ${i.learn?d`${t.transmitter?.startsWith("remote.")?d`<button class="action" @click=${()=>k(this,"ua-open-learn",{deviceId:t.id,commands:[c]})}>${o("codes.learn")}</button>`:u}
-                    <button class="action" @click=${()=>k(this,"ua-open-paste",{deviceId:t.id,command:c})}>${o("codes.paste")}</button>
-                    ${m?d`<button class="action danger" @click=${()=>this.clear(t,c)}>${o("codes.clear")}</button>`:u}`:u}
+            ${s.map(l=>{let m=e.commands[l];return d`<div class="row">
+                <div class="grow">${E(l)}<div class="sub">${m?`${this.sourceLabel(m.source)}${m.label?` \xB7 ${m.label}`:""}`:o("device.missing")}</div></div>
+                ${t.learn?d`${e.transmitter?.startsWith("remote.")?d`<button class="action" @click=${()=>k(this,"ua-open-learn",{deviceId:e.id,commands:[l]})}>${o("codes.learn")}</button>`:u}
+                    <button class="action" @click=${()=>k(this,"ua-open-paste",{deviceId:e.id,command:l})}>${o("codes.paste")}</button>
+                    ${m?d`<button class="action danger" @click=${()=>this.clear(e,l)}>${o("codes.clear")}</button>`:u}`:u}
               </div>`})}
           </div>
-          ${i.edit?d`<div class="actions-row"><button class="action danger" @click=${()=>this.removeDevice(t)}>${o("device.delete")}</button></div>`:u}`:u}
-    </div>`}async updateDevice(t,i){await this.api.updateDevice(t.id,i),k(this,"ua-changed")}async clear(t,i){await this.api.clearCode(t.id,i),k(this,"ua-changed")}async removeDevice(t){await this.api.deleteDevice(t.id),this.open=null,k(this,"ua-changed")}render(){let t=this.room.setup?.devices??[];return d`
-      ${t.map(i=>this.renderDevice(i))}
-      ${this.room.permissions.edit?d`<div class="actions-row"><button class="action primary" @click=${()=>k(this,"ua-open-add")}>+ ${o("device.add")}</button></div>`:u}`}};A.styles=O,l([v({attribute:!1})],A.prototype,"api",2),l([v({attribute:!1})],A.prototype,"room",2),l([v({attribute:!1})],A.prototype,"transmitters",2),l([v({attribute:!1})],A.prototype,"deviceCommands",2),l([h()],A.prototype,"open",2),l([h()],A.prototype,"editing",2),A=l([_("ua-devices-panel")],A);var R=class extends w{constructor(){super(...arguments);this.transmitters=[];this.templates=[];this.actions=[];this.dirtyActions=!1}willUpdate(t){t.has("room")&&!this.dirtyActions&&(this.actions=structuredClone(this.room.actions??[]))}async save(t){await this.api.updateRoom(this.room.area_id,t),k(this,"ua-changed")}renderRoles(){let t=this.room.setup,i=t.devices;return d`<h3>${o("roles.title")}</h3>
+          ${t.edit?d`<div class="actions-row"><button class="action danger" @click=${()=>this.removeDevice(e)}>${o("device.delete")}</button></div>`:u}`:u}
+    </div>`}async updateDevice(e,t){await this.api.updateDevice(e.id,t),k(this,"ua-changed")}async clear(e,t){await this.api.clearCode(e.id,t),k(this,"ua-changed")}async removeDevice(e){await this.api.deleteDevice(e.id),this.open=null,k(this,"ua-changed")}render(){let e=this.room.setup?.devices??[];return d`
+      ${e.map(t=>this.renderDevice(t))}
+      ${this.room.permissions.edit?d`<div class="actions-row"><button class="action primary" @click=${()=>k(this,"ua-open-add")}>+ ${o("device.add")}</button></div>`:u}`}};A.styles=O,c([v({attribute:!1})],A.prototype,"api",2),c([v({attribute:!1})],A.prototype,"room",2),c([v({attribute:!1})],A.prototype,"transmitters",2),c([v({attribute:!1})],A.prototype,"deviceCommands",2),c([h()],A.prototype,"open",2),c([h()],A.prototype,"editing",2),A=c([_("ua-devices-panel")],A);var R=class extends w{constructor(){super(...arguments);this.transmitters=[];this.templates=[];this.actions=[];this.dirtyActions=!1}willUpdate(e){e.has("room")&&!this.dirtyActions&&(this.actions=structuredClone(this.room.actions??[]))}async save(e){await this.api.updateRoom(this.room.area_id,e),k(this,"ua-changed")}renderRoles(){let e=this.room.setup,t=e.devices;return d`<h3>${o("roles.title")}</h3>
       <div class="list">
-        ${ke.map(s=>d`<div class="row">
-          <div class="grow">${K(s)}</div>
-          <select style="max-width:55%" @change=${r=>this.save({roles:{...t.role_overrides,[s]:r.target.value||null}})}>
-            <option value="" ?selected=${!t.role_overrides[s]}>${o("roles.auto")}${this.room.roles[s]?` (${i.find(r=>r.id===this.room.roles[s])?.name??"action"})`:""}</option>
-            ${i.map(r=>d`<option value=${r.id} ?selected=${t.role_overrides[s]===r.id}>${r.name}</option>`)}
-            ${s==="power"?this.room.actions.map(r=>d`<option value=${"action:"+r.id} ?selected=${t.role_overrides[s]==="action:"+r.id}>${r.name}</option>`):u}
+        ${Et.map(s=>d`<div class="row">
+          <div class="grow">${G(s)}</div>
+          <select style="max-width:55%" @change=${r=>this.save({roles:{...e.role_overrides,[s]:r.target.value||null}})}>
+            <option value="" ?selected=${!e.role_overrides[s]}>${o("roles.auto")}${this.room.roles[s]?` (${t.find(r=>r.id===this.room.roles[s])?.name??"action"})`:""}</option>
+            ${t.map(r=>d`<option value=${r.id} ?selected=${e.role_overrides[s]===r.id}>${r.name}</option>`)}
+            ${s==="power"?this.room.actions.map(r=>d`<option value=${"action:"+r.id} ?selected=${e.role_overrides[s]==="action:"+r.id}>${r.name}</option>`):u}
           </select>
         </div>`)}
-      </div>`}renderActions(){let t=this.room.setup.devices,i=s=>{this.actions=s,this.dirtyActions=!0};return d`<h3>${o("actions.title")}</h3>
+      </div>`}renderActions(){let e=this.room.setup.devices,t=s=>{this.actions=s,this.dirtyActions=!0};return d`<h3>${o("actions.title")}</h3>
       ${this.actions.map((s,r)=>d`<div class="list" style="padding:8px 10px">
-        <label class="field">${o("actions.name")}<input .value=${s.name} @input=${a=>{s.name=a.target.value,i([...this.actions])}} /></label>
+        <label class="field">${o("actions.name")}<input .value=${s.name} @input=${a=>{s.name=a.target.value,t([...this.actions])}} /></label>
         ${s.steps.map((a,p)=>d`<div class="row">
-          ${a.type==="command"?d`<select @change=${c=>{a.device_id=c.target.value,i([...this.actions])}}>
-                  ${t.map(c=>d`<option value=${c.id} ?selected=${c.id===a.device_id}>${c.name}</option>`)}</select>
-                <input .value=${a.command??""} placeholder="power" @input=${c=>{a.command=c.target.value,i([...this.actions])}} />`:a.type==="service"?d`<input .value=${a.service??""} placeholder="scene.turn_on" @input=${c=>{a.service=c.target.value,i([...this.actions])}} />
-                  <input .value=${a.data?JSON.stringify(a.data):""} placeholder='{"entity_id": "scene.movie"}' @change=${c=>{try{a.data=JSON.parse(c.target.value||"{}"),i([...this.actions])}catch{}}} />`:d`<input type="number" .value=${String(a.ms??500)} @input=${c=>{a.ms=Number(c.target.value),i([...this.actions])}} /><span class="sub">ms</span>`}
-          <button class="icon-btn" title=${o("delete")} @click=${()=>{s.steps.splice(p,1),i([...this.actions])}}><ha-icon .icon=${"mdi:close"}></ha-icon></button>
+          ${a.type==="command"?d`<select @change=${l=>{a.device_id=l.target.value,t([...this.actions])}}>
+                  ${e.map(l=>d`<option value=${l.id} ?selected=${l.id===a.device_id}>${l.name}</option>`)}</select>
+                <input .value=${a.command??""} placeholder="power" @input=${l=>{a.command=l.target.value,t([...this.actions])}} />`:a.type==="service"?d`<input .value=${a.service??""} placeholder="scene.turn_on" @input=${l=>{a.service=l.target.value,t([...this.actions])}} />
+                  <input .value=${a.data?JSON.stringify(a.data):""} placeholder='{"entity_id": "scene.movie"}' @change=${l=>{try{a.data=JSON.parse(l.target.value||"{}"),t([...this.actions])}catch{}}} />`:d`<input type="number" .value=${String(a.ms??500)} @input=${l=>{a.ms=Number(l.target.value),t([...this.actions])}} /><span class="sub">ms</span>`}
+          <button class="icon-btn" title=${o("delete")} @click=${()=>{s.steps.splice(p,1),t([...this.actions])}}><ha-icon .icon=${"mdi:close"}></ha-icon></button>
         </div>`)}
         <div class="actions-row">
-          <button class="action" @click=${()=>{s.steps.push({type:"command",device_id:t[0]?.id,command:"power"}),i([...this.actions])}}>${o("actions.add_command")}</button>
-          <button class="action" @click=${()=>{s.steps.push({type:"service",service:"",data:{}}),i([...this.actions])}}>${o("actions.add_service")}</button>
-          <button class="action" @click=${()=>{s.steps.push({type:"delay",ms:500}),i([...this.actions])}}>${o("actions.add_delay")}</button>
-          <button class="action danger" @click=${()=>{this.actions.splice(r,1),i([...this.actions])}}>${o("delete")}</button>
+          <button class="action" @click=${()=>{s.steps.push({type:"command",device_id:e[0]?.id,command:"power"}),t([...this.actions])}}>${o("actions.add_command")}</button>
+          <button class="action" @click=${()=>{s.steps.push({type:"service",service:"",data:{}}),t([...this.actions])}}>${o("actions.add_service")}</button>
+          <button class="action" @click=${()=>{s.steps.push({type:"delay",ms:500}),t([...this.actions])}}>${o("actions.add_delay")}</button>
+          <button class="action danger" @click=${()=>{this.actions.splice(r,1),t([...this.actions])}}>${o("delete")}</button>
         </div>
       </div>`)}
       <div class="actions-row">
-        <button class="action" @click=${()=>i([...this.actions,{id:"",name:"All on",icon:"mdi:power",steps:[]}])}>+ ${o("actions.add")}</button>
+        <button class="action" @click=${()=>t([...this.actions,{id:"",name:"All on",icon:"mdi:power",steps:[]}])}>+ ${o("actions.add")}</button>
         <button class="action primary" ?disabled=${!this.dirtyActions} @click=${async()=>{await this.save({actions:this.actions.map(s=>({...s,id:s.id||void 0}))}),this.dirtyActions=!1}}>${o("save")}</button>
-      </div>`}renderReceivers(){let t=new Set(this.room.setup.receivers);return d`<h3>${o("receivers.title")}</h3>
+      </div>`}renderReceivers(){let e=new Set(this.room.setup.receivers);return d`<h3>${o("receivers.title")}</h3>
       <div class="list">
-        ${this.transmitters.filter(i=>i.role==="receiver").map(i=>d`<div class="row">
-          <div class="grow">${i.name}<div class="sub">${i.area_name??""}</div></div>
-          <input type="checkbox" style="width:auto" .checked=${t.has(i.entity_id)} @change=${s=>{let r=s.target.checked,a=[...t].filter(p=>p!==i.entity_id);r&&a.push(i.entity_id),this.save({receivers:a})}} />
+        ${this.transmitters.filter(t=>t.role==="receiver").map(t=>d`<div class="row">
+          <div class="grow">${t.name}<div class="sub">${t.area_name??""}</div></div>
+          <input type="checkbox" style="width:auto" .checked=${e.has(t.entity_id)} @change=${s=>{let r=s.target.checked,a=[...e].filter(p=>p!==t.entity_id);r&&a.push(t.entity_id),this.save({receivers:a})}} />
         </div>`)}
-      </div>`}renderPermissions(){let t=this.room.setup.room_permissions,i=s=>d`<div class="row">
+      </div>`}renderPermissions(){let e=this.room.setup.room_permissions,t=s=>d`<div class="row">
       <div class="grow">${o(`perms.${s}`)}</div>
-      <select style="max-width:55%" @change=${r=>this.save({permissions:{...t,[s]:{mode:r.target.value,users:t[s]?.users??[]}}})}>
-        ${["inherit","admins","everyone","selected"].map(r=>d`<option value=${r} ?selected=${(t[s]?.mode??"inherit")===r}>${o(`perms.${r}`)}</option>`)}
-      </select></div>`;return d`<h3>${o("perms.title")}</h3><div class="list">${i("learn")}${i("edit")}</div>`}render(){return!this.room.setup||!this.room.permissions.edit?d``:d`${this.renderRoles()}${this.renderActions()}${this.renderReceivers()}
+      <select style="max-width:55%" @change=${r=>this.save({permissions:{...e,[s]:{mode:r.target.value,users:e[s]?.users??[]}}})}>
+        ${["inherit","admins","everyone","selected"].map(r=>d`<option value=${r} ?selected=${(e[s]?.mode??"inherit")===r}>${o(`perms.${r}`)}</option>`)}
+      </select></div>`;return d`<h3>${o("perms.title")}</h3><div class="list">${t("learn")}${t("edit")}</div>`}render(){return!this.room.setup||!this.room.permissions.edit?d``:d`${this.renderRoles()}${this.renderActions()}${this.renderReceivers()}
       <h3>${o("layout.template")}</h3>
       <div class="list"><div class="row"><div class="grow">Room default</div>
-        <select style="max-width:55%" @change=${t=>this.save({default_template:t.target.value||null})}>
-          ${this.templates.filter(t=>t.owner===null).map(t=>d`<option value=${t.id} ?selected=${t.id===(this.room.setup.default_template??"builtin:full")}>${t.name}</option>`)}
+        <select style="max-width:55%" @change=${e=>this.save({default_template:e.target.value||null})}>
+          ${this.templates.filter(e=>e.owner===null).map(e=>d`<option value=${e.id} ?selected=${e.id===(this.room.setup.default_template??"builtin:full")}>${e.name}</option>`)}
         </select></div></div>
-      ${this.room.permissions.admin?this.renderPermissions():u}`}};R.styles=O,l([v({attribute:!1})],R.prototype,"api",2),l([v({attribute:!1})],R.prototype,"room",2),l([v({attribute:!1})],R.prototype,"transmitters",2),l([v({attribute:!1})],R.prototype,"templates",2),l([h()],R.prototype,"actions",2),l([h()],R.prototype,"dirtyActions",2),R=l([_("ua-room-panel")],R);var x=class extends w{constructor(){super(...arguments);this.path="www/tv_soundbar_remote_dashboard.yaml";this.stateEntity="input_text.ir_remote_state";this.yaml="";this.preview=null;this.message=""}data(){return this.yaml?{dashboard_yaml:this.yaml,state_entity:this.stateEntity}:{dashboard_path:this.path,state_entity:this.stateEntity}}render(){return d`<h3>${o("migrate.title")}</h3>
+      ${this.room.permissions.admin?this.renderPermissions():u}`}};R.styles=O,c([v({attribute:!1})],R.prototype,"api",2),c([v({attribute:!1})],R.prototype,"room",2),c([v({attribute:!1})],R.prototype,"transmitters",2),c([v({attribute:!1})],R.prototype,"templates",2),c([h()],R.prototype,"actions",2),c([h()],R.prototype,"dirtyActions",2),R=c([_("ua-room-panel")],R);var x=class extends w{constructor(){super(...arguments);this.path="www/tv_soundbar_remote_dashboard.yaml";this.stateEntity="input_text.ir_remote_state";this.yaml="";this.preview=null;this.message=""}data(){return this.yaml?{dashboard_yaml:this.yaml,state_entity:this.stateEntity}:{dashboard_path:this.path,state_entity:this.stateEntity}}render(){return d`<h3>${o("migrate.title")}</h3>
       <div class="note">Reads the old button-card dashboard and its learned-state helper. Nothing old is changed; codes stay in the Broadlink and are sent by name.</div>
-      <label class="field">${o("migrate.path")}<input .value=${this.path} @input=${t=>this.path=t.target.value} /></label>
+      <label class="field">${o("migrate.path")}<input .value=${this.path} @input=${e=>this.path=e.target.value} /></label>
       <details><summary class="note">…or paste the dashboard YAML</summary>
-        <textarea .value=${this.yaml} @input=${t=>this.yaml=t.target.value}></textarea>
+        <textarea .value=${this.yaml} @input=${e=>this.yaml=e.target.value}></textarea>
       </details>
-      <label class="field">${o("migrate.state")}<input .value=${this.stateEntity} @input=${t=>this.stateEntity=t.target.value} /></label>
+      <label class="field">${o("migrate.state")}<input .value=${this.stateEntity} @input=${e=>this.stateEntity=e.target.value} /></label>
       <div class="actions-row">
-        <button class="action" @click=${async()=>{this.message="";try{this.preview=await this.api.migratePreview(this.data())}catch(t){this.message=t.message}}}>${o("migrate.preview")}</button>
-        <button class="action primary" ?disabled=${!this.preview} @click=${async()=>{try{await this.api.migrateRun({...this.data(),area_id:this.room.area_id}),this.message=o("migrate.done"),k(this,"ua-changed")}catch(t){this.message=t.message}}}>${o("migrate.run")}</button>
+        <button class="action" @click=${async()=>{this.message="";try{this.preview=await this.api.migratePreview(this.data())}catch(e){this.message=e.message}}}>${o("migrate.preview")}</button>
+        <button class="action primary" ?disabled=${!this.preview} @click=${async()=>{try{await this.api.migrateRun({...this.data(),area_id:this.room.area_id}),this.message=o("migrate.done"),k(this,"ua-changed")}catch(e){this.message=e.message}}}>${o("migrate.run")}</button>
       </div>
       ${this.message?d`<div class="note">${this.message}</div>`:u}
-      ${this.preview?.devices.map(t=>d`<div class="list">
-        <div class="row"><div class="grow"><b>${t.device}</b> · ${D(t.type)}<div class="sub">${t.remote_entity} · ${o("migrate.learned",{learned:t.commands.filter(i=>i.learned).length,total:t.commands.length})}</div></div></div>
-        <div class="row" style="flex-wrap:wrap;gap:4px">${t.commands.map(i=>d`<span class="pill ${i.learned?"ok":"warn"}">${S(i.command)}</span>`)}</div>
-      </div>`)}`}};x.styles=O,l([v({attribute:!1})],x.prototype,"api",2),l([v({attribute:!1})],x.prototype,"room",2),l([h()],x.prototype,"path",2),l([h()],x.prototype,"stateEntity",2),l([h()],x.prototype,"yaml",2),l([h()],x.prototype,"preview",2),l([h()],x.prototype,"message",2),x=l([_("ua-import-panel")],x);var B=class extends w{constructor(){super();this.narrow=!1;this.card=document.createElement("remote-ua-card"),this.card.setConfig({type:"custom:remote-ua-card"})}willUpdate(t){t.has("hass")&&this.hass&&(this.card.hass=this.hass)}toggleMenu(){this.dispatchEvent(new Event("hass-toggle-menu",{bubbles:!0,composed:!0}))}render(){return d`
+      ${this.preview?.devices.map(e=>d`<div class="list">
+        <div class="row"><div class="grow"><b>${e.device}</b> · ${V(e.type)}<div class="sub">${e.remote_entity} · ${o("migrate.learned",{learned:e.commands.filter(t=>t.learned).length,total:e.commands.length})}</div></div></div>
+        <div class="row" style="flex-wrap:wrap;gap:4px">${e.commands.map(t=>d`<span class="pill ${t.learned?"ok":"warn"}">${E(t.command)}</span>`)}</div>
+      </div>`)}`}};x.styles=O,c([v({attribute:!1})],x.prototype,"api",2),c([v({attribute:!1})],x.prototype,"room",2),c([h()],x.prototype,"path",2),c([h()],x.prototype,"stateEntity",2),c([h()],x.prototype,"yaml",2),c([h()],x.prototype,"preview",2),c([h()],x.prototype,"message",2),x=c([_("ua-import-panel")],x);var B=class extends w{constructor(){super();this.narrow=!1;this.card=document.createElement("remote-ua-card"),this.card.setConfig({type:"custom:remote-ua-card"})}willUpdate(e){e.has("hass")&&this.hass&&(this.card.hass=this.hass)}toggleMenu(){this.dispatchEvent(new Event("hass-toggle-menu",{bubbles:!0,composed:!0}))}render(){return d`
       <div class="toolbar">
         ${this.narrow?d`<button class="menu" aria-label="Sidebar" @click=${this.toggleMenu}>${b("mdi:menu")}</button>`:d`<span style="width:4px"></span>`}
         <div>${this.panel?.config?.title??"Remote"}</div>
       </div>
-      <div class="content">${this.card}</div>`}};B.styles=X`
+      <div class="scroller"><div class="content">${this.card}</div></div>`}};B.styles=Q`
+    /* The panel scrolls itself, under a fixed toolbar, like HA's own pages. */
     :host {
-      display: block;
-      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
       background: var(--primary-background-color, #fafafa);
       color: var(--primary-text-color, #212121);
     }
     .toolbar {
+      flex: none;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -552,6 +596,7 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
       color: var(--app-header-text-color, var(--text-primary-color, #fff));
       border-bottom: var(--app-header-border-bottom, none);
       font-size: 20px;
+      font-weight: 400;
       padding-top: env(safe-area-inset-top);
     }
     .menu {
@@ -563,36 +608,48 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
       cursor: pointer;
       display: inline-flex;
     }
+    .scroller {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb-color, rgba(127, 127, 127, 0.5)) transparent;
+    }
+    .scroller::-webkit-scrollbar { width: 6px; }
+    .scroller::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb-color, rgba(127, 127, 127, 0.5)); border-radius: 3px; }
+    .menu:hover { background: rgba(127, 127, 127, 0.16); }
     .content {
       max-width: 520px;
       margin: 0 auto;
       padding: 12px 8px calc(16px + env(safe-area-inset-bottom));
     }
-  `,l([v({attribute:!1})],B.prototype,"hass",2),l([v({type:Boolean})],B.prototype,"narrow",2),l([v({attribute:!1})],B.prototype,"panel",2),B=l([_("remote-ua-panel")],B);var xe="0.2.1",Se=400,Ee=300,Rt="remote_ua.pinned_room";function Te(){try{return window.localStorage.getItem(Rt)}catch{return null}}function Ae(n){try{n?window.localStorage.setItem(Rt,n):window.localStorage.removeItem(Rt)}catch{}}var g=class extends w{constructor(){super(...arguments);this.config={type:"custom:remote-ua-card"};this.tab="room";this.editing=!1;this.editTab="layout";this.learnMode=!1;this.dialog=null;this.transmitters=[];this.heard=null;this.toast="";this.flash=null;this.draft=null;this.templateName="";this.templateShared=!1;this.pinned=Te();this.denied=!1;this.found=null;this.onVisible=()=>{document.visibilityState==="visible"&&this.refresh()}}static getStubConfig(){return{}}setConfig(t){this.config={...t}}getCardSize(){return 10}getGridOptions(){return{columns:12,min_columns:6,rows:10}}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this.onVisible),this.api&&this.subscribe()}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("visibilitychange",this.onVisible),this.unsubEvents?.(),this.unsubEvents=void 0,this.stopRepeat()}willUpdate(t){t.has("hass")&&this.hass&&(this.api?this.api.setHass(this.hass):(this.api=new vt(this.hass),this.refresh(),this.subscribe()))}async subscribe(){if(!(!this.api||this.unsubEvents))try{this.unsubEvents=await this.api.subscribe(t=>{t.type==="changed"&&(!t.area_id||t.area_id===this.areaId)&&this.loadRoom(),t.type==="remote_heard"&&(this.heard=t)})}catch{}}async refresh(){if(!this.api)return;try{this.overview=await this.api.overview(),this.denied=!1}catch(r){if(r.code==="unauthorized"){this.denied=!0;return}this.showToast(r.message);return}let t=this.overview.rooms,i=this.config.room??this.pinned??void 0;if(this.guess=void 0,!i)try{this.guess=await this.api.guess()}catch{}let s=i??this.guess?.area_id??this.areaId??this.overview.user.last_room??t.find(r=>r.configured)?.area_id??t[0]?.area_id;this.areaId=t.some(r=>r.area_id===s)?s:t[0]?.area_id,await this.loadRoom()}async loadRoom(){if(!this.api||!this.areaId)return;let t=await this.api.room(this.areaId);if(this.room=t,this.tab!=="room"&&!t.devices.some(i=>i.id===this.tab)&&(this.tab="room"),(t.permissions.edit||t.permissions.learn)&&!this.transmitters.length&&(this.transmitters=await this.api.transmitters()),!t.permissions.edit&&!t.permissions.learn&&(this.learnMode=!1),this.found=null,t.permissions.edit)try{this.found=await this.api.suggestions(t.area_id)}catch{}}async addFound(t){if(!(!this.api||!this.room))try{let i=t.kind==="broadlink"?await this.api.createDevice(this.room.area_id,{name:t.name,device_type:t.type,backend:"broadlink",transmitter:t.remote_entity,broadlink_device:t.broadlink_device,import_learned:!0}):await this.api.createDevice(this.room.area_id,{name:t.name,device_type:t.type,backend:"network",entity_id:t.entity_id});this.showToast(o("found.added",{name:t.name,count:i.commands})),await this.refresh()}catch(i){this.showToast(i.message)}}renderFound(){let t=this.found??[];return d`<div class="found">
+  `,c([v({attribute:!1})],B.prototype,"hass",2),c([v({type:Boolean})],B.prototype,"narrow",2),c([v({attribute:!1})],B.prototype,"panel",2),B=c([_("remote-ua-panel")],B);var St="0.2.2",Tt=400,At=300,Rt=400,Ct=10,Ce="remote_ua.pinned_room";function It(){try{return window.localStorage.getItem(Ce)}catch{return null}}function Mt(n){try{n?window.localStorage.setItem(Ce,n):window.localStorage.removeItem(Ce)}catch{}}var g=class extends w{constructor(){super(...arguments);this.config={type:"custom:remote-ua-card"};this.tab="room";this.editing=!1;this.editTab="layout";this.learnMode=!1;this.dialog=null;this.transmitters=[];this.heard=null;this.toast="";this.flash=null;this.draft=null;this.templateName="";this.templateShared=!1;this.pinned=It();this.denied=!1;this.found=null;this.onVisible=()=>{document.visibilityState==="visible"&&this.refresh()}}static getStubConfig(){return{}}setConfig(e){this.config={...e}}getCardSize(){return 10}getGridOptions(){return{columns:12,min_columns:6,rows:10}}connectedCallback(){super.connectedCallback(),document.addEventListener("visibilitychange",this.onVisible),this.api&&this.subscribe()}disconnectedCallback(){super.disconnectedCallback(),document.removeEventListener("visibilitychange",this.onVisible),this.unsubEvents?.(),this.unsubEvents=void 0,this.endGesture()}willUpdate(e){e.has("hass")&&this.hass&&(this.api?this.api.setHass(this.hass):(this.api=new ve(this.hass),this.refresh(),this.subscribe()))}async subscribe(){if(!(!this.api||this.unsubEvents))try{this.unsubEvents=await this.api.subscribe(e=>{e.type==="changed"&&(!e.area_id||e.area_id===this.areaId)&&this.loadRoom(),e.type==="remote_heard"&&(this.heard=e)})}catch{}}async refresh(){if(!this.api)return;try{this.overview=await this.api.overview(),this.denied=!1}catch(r){if(r.code==="unauthorized"){this.denied=!0;return}this.showToast(r.message);return}let e=this.overview.rooms,t=this.config.room??this.pinned??void 0;if(this.guess=void 0,!t)try{this.guess=await this.api.guess()}catch{}let s=t??this.guess?.area_id??this.areaId??this.overview.user.last_room??e.find(r=>r.configured)?.area_id??e[0]?.area_id;this.areaId=e.some(r=>r.area_id===s)?s:e[0]?.area_id,await this.loadRoom()}async loadRoom(){if(!this.api||!this.areaId)return;let e=await this.api.room(this.areaId);if(this.room=e,this.tab!=="room"&&!e.devices.some(t=>t.id===this.tab)&&(this.tab="room"),(e.permissions.edit||e.permissions.learn)&&!this.transmitters.length&&(this.transmitters=await this.api.transmitters()),!e.permissions.edit&&!e.permissions.learn&&(this.learnMode=!1),this.found=null,e.permissions.edit)try{this.found=await this.api.suggestions(e.area_id)}catch{}}async addFound(e){if(!(!this.api||!this.room))try{let t=e.kind==="broadlink"?await this.api.createDevice(this.room.area_id,{name:e.name,device_type:e.type,backend:"broadlink",transmitter:e.remote_entity,broadlink_device:e.broadlink_device,import_learned:!0}):await this.api.createDevice(this.room.area_id,{name:e.name,device_type:e.type,backend:"network",entity_id:e.entity_id});this.showToast(o("found.added",{name:e.name,count:t.commands})),await this.refresh()}catch(t){this.showToast(t.message)}}renderFound(){let e=this.found??[];return d`<div class="found">
       <h3>${o("found.title")}</h3>
       <div class="note">${o("found.note")}</div>
       <div class="list">
-        ${t.map(i=>d`<div class="row" data-found=${i.kind==="broadlink"?`${i.remote_entity}:${i.broadlink_device}`:i.entity_id}>
-          ${b(i.kind==="broadlink"?"mdi:remote":"mdi:lan")}
-          <div class="grow">${i.name}
-            <div class="note">${i.kind==="broadlink"?o("found.learned",{count:i.learned??0,remote:i.remote_entity??""}):o("found.network")}${i.here||!i.area_name?"":` \xB7 ${o("found.in",{room:i.area_name})}`}</div>
+        ${e.map(t=>d`<div class="row" data-found=${t.kind==="broadlink"?`${t.remote_entity}:${t.broadlink_device}`:t.entity_id}>
+          ${b(t.kind==="broadlink"?"mdi:remote":"mdi:lan")}
+          <div class="grow">${t.name}
+            <div class="note">${t.kind==="broadlink"?o("found.learned",{count:t.learned??0,remote:t.remote_entity??""}):o("found.network")}${t.here||!t.area_name?"":` \xB7 ${o("found.in",{room:t.area_name})}`}</div>
           </div>
-          <button class="action primary" @click=${()=>this.addFound(i)}>${o("found.add")}</button>
+          <button class="action primary" @click=${()=>this.addFound(t)}>${o("found.add")}</button>
         </div>`)}
       </div>
       <div class="actions-row"><button class="action" @click=${()=>{this.editing=!0,this.editTab="devices",this.openAdd()}}>${o("found.other")}</button></div>
-    </div>`}async pickRoom(t){this.areaId=t,this.tab="room",this.draft=null,this.guess=void 0,await this.api?.updateUser({last_room:t,manual:!0}),await this.loadRoom()}showToast(t){this.toast=t,window.clearTimeout(this.toastTimer),this.toastTimer=window.setTimeout(()=>this.toast="",3500)}handlers(){return{learnMode:this.learnMode,flash:this.flash,press:(t,i)=>this.press(t,i),release:()=>this.stopRepeat()}}press(t,i){if(!this.api||!this.room)return;if(i.preventDefault(),t.action_id){this.api.runAction(this.room.area_id,t.action_id).catch(r=>this.showToast(r.message));return}if(!t.device_id||!t.command)return;if(this.learnMode){this.dialog={kind:"learn",deviceId:t.device_id,commands:[t.command]};return}if(!t.available)return;let s=()=>this.api.send(t.device_id,t.command).catch(r=>{this.stopRepeat(),this.showToast(r.message)});s(),navigator.vibrate?.(10),this.stopRepeat(),this.repeatTimer=window.setTimeout(()=>{this.repeatTimer=window.setInterval(()=>{s()},Ee)},Se)}stopRepeat(){this.repeatTimer!==void 0&&(window.clearTimeout(this.repeatTimer),window.clearInterval(this.repeatTimer),this.repeatTimer=void 0)}get layoutDraft(){return this.draft??structuredClone(this.room?.layout??{sections:[]})}editSection(t,i){let s=this.layoutDraft;i(s.sections[t],s.sections),this.draft={sections:[...s.sections]}}sectionName(t){return t.actions?K("actions"):t.role?K(t.role):this.room?.devices.find(i=>i.id===t.device_id)?.name??t.title??t.id}async saveLayout(){!this.api||!this.room||!this.draft||(await this.api.saveLayout(this.room.area_id,this.draft),this.draft=null,this.showToast(o("layout.saved")),await this.refresh())}async saveTemplate(){if(!(!this.api||!this.room))try{let t=await this.api.saveTemplate({name:this.templateName,kind:this.room.template.kind==="room"?"room":"role",shared:this.templateShared,area_id:this.room.area_id,layout:this.layoutDraft});await this.api.chooseTemplate(this.room.area_id,t.id),this.templateName="",this.draft=null,await this.refresh()}catch(t){this.showToast(t.message)}}renderLayoutEditor(){let t=this.room,i=this.layoutDraft,s=(this.overview?.templates??[]).filter(r=>r.kind!=="room"||r.area_id===t.area_id);return d`
+    </div>`}async pickRoom(e){this.areaId=e,this.tab="room",this.draft=null,this.guess=void 0,await this.api?.updateUser({last_room:e,manual:!0}),await this.loadRoom()}showToast(e){this.toast=e,window.clearTimeout(this.toastTimer),this.toastTimer=window.setTimeout(()=>this.toast="",3500)}handlers(){return{learnMode:this.learnMode,flash:this.flash,down:(e,t)=>this.pointerDown(e,t),move:e=>this.pointerMove(e),up:e=>this.pointerUp(e),cancel:e=>this.pointerCancel(e),activate:e=>this.fire(e,void 0,!1)}}pointerDown(e,t){if(t.button!==0)return;this.endGesture();let s=t.currentTarget,r={button:e,el:s,pointerId:t.pointerId,x:t.clientX,y:t.clientY,fired:!1};if(this.gesture=r,t.pointerType==="mouse"){r.fired=!0,this.fire(e,s,!0);return}r.holdTimer=window.setTimeout(()=>{this.gesture===r&&(r.fired=!0,this.fire(e,s,!0,!1))},Rt)}pointerMove(e){let t=this.gesture;!t||t.pointerId!==e.pointerId||e.pointerType==="mouse"||Math.hypot(e.clientX-t.x,e.clientY-t.y)>Ct&&this.endGesture()}pointerUp(e){let t=this.gesture;!t||t.pointerId!==e.pointerId||(t.fired||this.fire(t.button,t.el,!1),this.endGesture())}pointerCancel(e){this.gesture?.pointerId===e.pointerId&&this.endGesture()}endGesture(){let e=this.gesture;e&&(window.clearTimeout(e.holdTimer),e.fired&&e.el.classList.remove("pressed")),this.gesture=void 0,this.stopRepeat()}fire(e,t,s,r=!0){if(!this.api||!this.room)return;if(e.action_id){this.api.runAction(this.room.area_id,e.action_id).catch(l=>this.showToast(l.message)),this.blink(t);return}if(!e.device_id||!e.command)return;if(this.learnMode){this.dialog={kind:"learn",deviceId:e.device_id,commands:[e.command]};return}if(!e.available)return;let a=()=>this.api.send(e.device_id,e.command).catch(l=>{this.stopRepeat(),this.showToast(l.message)});if(a(),navigator.vibrate?.(10),this.stopRepeat(),!s||!t){this.blink(t);return}t.classList.add("pressed");let p=()=>this.repeatTimer=window.setInterval(()=>{a()},At);r?this.repeatTimer=window.setTimeout(p,Tt):p()}blink(e){e&&(e.classList.add("pressed"),window.setTimeout(()=>{this.gesture?.el!==e&&e.classList.remove("pressed")},150))}stopRepeat(){this.repeatTimer!==void 0&&(window.clearTimeout(this.repeatTimer),window.clearInterval(this.repeatTimer),this.repeatTimer=void 0)}get layoutDraft(){return this.draft??structuredClone(this.room?.layout??{sections:[]})}editSection(e,t){let s=this.layoutDraft;t(s.sections[e],s.sections),this.draft={sections:[...s.sections]}}sectionName(e){return e.actions?G("actions"):e.role?G(e.role):this.room?.devices.find(t=>t.id===e.device_id)?.name??e.title??e.id}async saveLayout(){!this.api||!this.room||!this.draft||(await this.api.saveLayout(this.room.area_id,this.draft),this.draft=null,this.showToast(o("layout.saved")),await this.refresh())}async saveTemplate(){if(!(!this.api||!this.room))try{let e=await this.api.saveTemplate({name:this.templateName,kind:this.room.template.kind==="room"?"room":"role",shared:this.templateShared,area_id:this.room.area_id,layout:this.layoutDraft});await this.api.chooseTemplate(this.room.area_id,e.id),this.templateName="",this.draft=null,await this.refresh()}catch(e){this.showToast(e.message)}}renderLayoutEditor(){let e=this.room,t=this.layoutDraft,s=(this.overview?.templates??[]).filter(r=>r.kind!=="room"||r.area_id===e.area_id);return d`
       <label class="field">${o("layout.template")}
-        <select @change=${async r=>{await this.api.chooseTemplate(t.area_id,r.target.value),this.draft=null,await this.loadRoom()}}>
-          ${s.map(r=>d`<option value=${r.id} ?selected=${r.id===t.template.id}>${r.name}${r.owner===null?"":" (mine)"}</option>`)}
+        <select @change=${async r=>{await this.api.chooseTemplate(e.area_id,r.target.value),this.draft=null,await this.loadRoom()}}>
+          ${s.map(r=>d`<option value=${r.id} ?selected=${r.id===e.template.id}>${r.name}${r.owner===null?"":" (mine)"}</option>`)}
         </select>
       </label>
-      <div class="note">${t.template.shared?o("layout.following"):o("layout.mine")}</div>
+      <div class="note">${e.template.shared?o("layout.following"):o("layout.mine")}</div>
       <div class="list">
-        ${i.sections.map((r,a)=>d`<div class="row" data-layout-row=${r.id}>
+        ${t.sections.map((r,a)=>d`<div class="row" data-layout-row=${r.id}>
           <div class="grow" style=${r.hidden?"opacity:.45":""}>${this.sectionName(r)}${r.hidden?d` <span class="pill">${o("layout.hidden")}</span>`:u}</div>
-          <button class="icon-btn" title=${o("layout.up")} ?disabled=${a===0} @click=${()=>this.editSection(a,(p,c)=>c.splice(a-1,0,...c.splice(a,1)))}>${b("mdi:arrow-up")}</button>
-          <button class="icon-btn" title=${o("layout.down")} ?disabled=${a===i.sections.length-1} @click=${()=>this.editSection(a,(p,c)=>c.splice(a+1,0,...c.splice(a,1)))}>${b("mdi:arrow-down")}</button>
+          <button class="icon-btn" title=${o("layout.up")} ?disabled=${a===0} @click=${()=>this.editSection(a,(p,l)=>l.splice(a-1,0,...l.splice(a,1)))}>${b("mdi:arrow-up")}</button>
+          <button class="icon-btn" title=${o("layout.down")} ?disabled=${a===t.sections.length-1} @click=${()=>this.editSection(a,(p,l)=>l.splice(a+1,0,...l.splice(a,1)))}>${b("mdi:arrow-down")}</button>
           <button class="icon-btn" title=${r.hidden?o("layout.show"):o("layout.hide")} @click=${()=>this.editSection(a,p=>p.hidden=!p.hidden)}>${b(r.hidden?"mdi:eye-off":"mdi:eye")}</button>
         </div>`)}
       </div>
@@ -601,60 +658,60 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
       </div>
       <h3>${o("layout.save_template")}</h3>
       <label class="field">${o("device.name")}<input .value=${this.templateName} @input=${r=>this.templateName=r.target.value} /></label>
-      ${t.permissions.edit?d`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.templateShared} @change=${r=>this.templateShared=r.target.checked} />${o("layout.shared")}</label>`:u}
+      ${e.permissions.edit?d`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.templateShared} @change=${r=>this.templateShared=r.target.checked} />${o("layout.shared")}</label>`:u}
       <div class="actions-row"><button class="action" ?disabled=${!this.templateName} @click=${this.saveTemplate}>${o("save")}</button></div>
-      ${this.renderMe()}`}async updateMe(t){await this.api?.updateUser(t),this.overview=await this.api.overview()}renderMe(){let t=this.overview.user,i=this.room,s=this.guess,r=s?.area_sensors??[];return d`<h3>${o("me.title")}</h3>
+      ${this.renderMe()}`}async updateMe(e){await this.api?.updateUser(e),this.overview=await this.api.overview()}renderMe(){let e=this.overview.user,t=this.room,s=this.guess,r=s?.area_sensors??[];return d`<h3>${o("me.title")}</h3>
       ${s?.room?d`<div class="note">${o("me.now",{room:s.room,level:s.guess.level})}</div>`:u}
       <label class="field">${o("me.hold")}
         <select data-field="hold" @change=${a=>this.updateMe({hold:a.target.value})}>
-          ${["guess_on_open","guess_after","sticky"].map(a=>d`<option value=${a} ?selected=${a===t.hold}>${o(`hold.${a}`)}</option>`)}
+          ${["guess_on_open","guess_after","sticky"].map(a=>d`<option value=${a} ?selected=${a===e.hold}>${o(`hold.${a}`)}</option>`)}
         </select></label>
-      ${t.hold==="guess_after"?d`<label class="field">${o("me.minutes")}<input type="number" min="1" .value=${String(t.hold_minutes)}
+      ${e.hold==="guess_after"?d`<label class="field">${o("me.minutes")}<input type="number" min="1" .value=${String(e.hold_minutes)}
             @change=${a=>this.updateMe({hold_minutes:Number(a.target.value)||10})} /></label>`:u}
       ${r.length?d`<label class="field">${o("me.sensor")}
             <select @change=${a=>this.updateMe({area_entity:a.target.value||null})}>
               <option value="">${o("me.sensor_auto")}</option>
-              ${r.map(a=>d`<option value=${a} ?selected=${a===t.area_entity}>${a}</option>`)}
+              ${r.map(a=>d`<option value=${a} ?selected=${a===e.area_entity}>${a}</option>`)}
             </select></label>`:u}
-      ${this.config.room?u:d`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.pinned===i.area_id}
-              @change=${a=>{this.pinned=a.target.checked?i.area_id:null,Ae(this.pinned)}} />${o("me.pin",{room:i.name??""})}</label>
-            <div class="note">${o("me.pin_note")}</div>`}`}renderHeader(){let t=this.overview?.rooms??[],i=this.room,s=c=>c.configured||c.candidates||c.area_id===this.areaId,r=t.filter(s),a=t.filter(c=>!s(c)),p=i&&(i.permissions.edit||i.permissions.learn);return d`<div class="header">
-      ${this.config.room||this.pinned?d`<div class="grow" style="flex:1;font-size:16px">${this.config.title??i?.name??""}${this.pinned&&!this.config.room?d` ${b("mdi:pin")}`:u}</div>`:d`<div class="rooms ${this.guess?.prominent?"prominent":""}" role="tablist" aria-label=${o("room.pick")}>
-            ${r.map(c=>d`<button class="chip ${c.area_id===this.areaId?"on":""} ${c.configured?"":"dim"}"
-              role="tab" aria-selected=${c.area_id===this.areaId} title=${c.name} @click=${()=>this.pickRoom(c.area_id)}>${this.guess?.applied&&c.area_id===this.areaId?b("mdi:map-marker"):u}${c.name}</button>`)}
-            ${a.length?d`<select class="chip more" aria-label=${o("rooms.more")} @change=${c=>{let m=c.target.value;m&&this.pickRoom(m)}}>
+      ${this.config.room?u:d`<label class="row"><input type="checkbox" style="width:auto" .checked=${this.pinned===t.area_id}
+              @change=${a=>{this.pinned=a.target.checked?t.area_id:null,Mt(this.pinned)}} />${o("me.pin",{room:t.name??""})}</label>
+            <div class="note">${o("me.pin_note")}</div>`}`}renderHeader(){let e=this.overview?.rooms??[],t=this.room,s=l=>l.configured||l.candidates||l.area_id===this.areaId,r=e.filter(s),a=e.filter(l=>!s(l)),p=t&&(t.permissions.edit||t.permissions.learn);return d`<div class="header">
+      ${this.config.room||this.pinned?d`<div class="grow" style="flex:1;font-size:16px">${this.config.title??t?.name??""}${this.pinned&&!this.config.room?d` ${b("mdi:pin")}`:u}</div>`:d`<div class="rooms ${this.guess?.prominent?"prominent":""}" role="tablist" aria-label=${o("room.pick")}>
+            ${r.map(l=>d`<button class="chip ${l.area_id===this.areaId?"on":""} ${l.configured?"":"dim"}"
+              role="tab" aria-selected=${l.area_id===this.areaId} title=${l.name} @click=${()=>this.pickRoom(l.area_id)}>${this.guess?.applied&&l.area_id===this.areaId?b("mdi:map-marker"):u}${l.name}</button>`)}
+            ${a.length?d`<select class="chip more" aria-label=${o("rooms.more")} @change=${l=>{let m=l.target.value;m&&this.pickRoom(m)}}>
                   <option value="" selected>${o("rooms.more")}</option>
-                  ${a.map(c=>d`<option value=${c.area_id}>${c.name}</option>`)}
+                  ${a.map(l=>d`<option value=${l.area_id}>${l.name}</option>`)}
                 </select>`:u}
           </div>`}
-      ${p&&i?.permissions.learn?d`<button class="icon-btn ${this.learnMode?"on":""}" title="Learn mode" aria-pressed=${this.learnMode}
+      ${p&&t?.permissions.learn?d`<button class="icon-btn ${this.learnMode?"on":""}" title="Learn mode" aria-pressed=${this.learnMode}
             @click=${()=>this.learnMode=!this.learnMode}>${b("mdi:school")}</button>`:u}
       <button class="icon-btn ${this.editing?"on":""}" title=${this.editing?o("edit.done"):o("edit.open")}
         aria-pressed=${this.editing} @click=${()=>{this.editing=!this.editing,this.draft=null}}>${b(this.editing?"mdi:check":"mdi:pencil")}</button>
-    </div>`}renderRemote(){let t=this.room,i=this.handlers();if(!t.devices.length&&!t.actions.length)return this.found?.length?this.renderFound():d`<div class="empty">${t.permissions.edit?o("room.empty_can_edit"):o("room.empty")}</div>`;let s=d`<div class="tabs">
+    </div>`}renderRemote(){let e=this.room,t=this.handlers();if(!e.devices.length&&!e.actions.length)return this.found?.length?this.renderFound():d`<div class="empty">${e.permissions.edit?o("room.empty_can_edit"):o("room.empty")}</div>`;let s=d`<div class="tabs">
       <button class="tab ${this.tab==="room"?"on":""}" @click=${()=>this.tab="room"}>${b("mdi:sofa")}${o("tab.room")}</button>
-      ${t.devices.map(a=>d`<button class="tab ${this.tab===a.id?"on":""}" @click=${()=>this.tab=a.id}>${b(a.icon)}${a.name}</button>`)}
-    </div>`,r=this.tab==="room"?t.sections:t.devices.find(a=>a.id===this.tab)?.remote??[];return d`${s}${Yt(r,i)}`}renderEdit(){let t=this.room,i=[["layout",o("edit.layout"),!0],["devices",o("edit.devices"),t.permissions.edit||t.permissions.learn],["room",o("edit.room"),t.permissions.edit],["import",o("edit.import"),t.permissions.admin]],s=Object.fromEntries(Object.entries(this.overview?.device_types??{}).map(([r,a])=>[r,a.commands]));return d`<div class="panel">
-      ${this.found?.length&&t.devices.length?this.renderFound():u}
-      <div class="tabs">${i.filter(([,,r])=>r).map(([r,a])=>d`<button class="tab ${this.editTab===r?"on":""}" @click=${()=>this.editTab=r}>${a}</button>`)}</div>
+      ${e.devices.map(a=>d`<button class="tab ${this.tab===a.id?"on":""}" @click=${()=>this.tab=a.id}>${b(a.icon)}${a.name}</button>`)}
+    </div>`,r=this.tab==="room"?e.sections:e.devices.find(a=>a.id===this.tab)?.remote??[];return d`${s}${Je(r,t)}`}renderEdit(){let e=this.room,t=[["layout",o("edit.layout"),!0],["devices",o("edit.devices"),e.permissions.edit||e.permissions.learn],["room",o("edit.room"),e.permissions.edit],["import",o("edit.import"),e.permissions.admin]],s=Object.fromEntries(Object.entries(this.overview?.device_types??{}).map(([r,a])=>[r,a.commands]));return d`<div class="panel">
+      ${this.found?.length&&e.devices.length?this.renderFound():u}
+      <div class="tabs">${t.filter(([,,r])=>r).map(([r,a])=>d`<button class="tab ${this.editTab===r?"on":""}" @click=${()=>this.editTab=r}>${a}</button>`)}</div>
       ${this.editTab==="layout"?this.renderLayoutEditor():u}
-      ${this.editTab==="devices"?d`<ua-devices-panel .api=${this.api} .room=${t} .transmitters=${this.transmitters} .deviceCommands=${s}></ua-devices-panel>`:u}
-      ${this.editTab==="room"?d`<ua-room-panel .api=${this.api} .room=${t} .transmitters=${this.transmitters} .templates=${this.overview?.templates??[]}></ua-room-panel>`:u}
-      ${this.editTab==="import"?d`<ua-import-panel .api=${this.api} .room=${t}></ua-import-panel>`:u}
-    </div>`}renderDialog(){let t=this.dialog,i=this.room;if(!t||!i)return u;let s="deviceId"in t?i.setup?.devices.find(a=>a.id===t.deviceId):void 0,r={api:this.api,room:i,transmitters:this.transmitters};switch(t.kind){case"add":return d`<ua-add-device .api=${r.api} .room=${i} .transmitters=${this.transmitters} .suggestions=${t.suggestions}></ua-add-device>`;case"learn":return s?d`<ua-learn .api=${r.api} .room=${i} .transmitters=${this.transmitters} .device=${s} .commands=${t.commands}></ua-learn>`:u;case"paste":return s?d`<ua-paste .api=${r.api} .room=${i} .device=${s} .command=${t.command}></ua-paste>`:u;case"library":return s?d`<ua-library .api=${r.api} .room=${i} .device=${s}></ua-library>`:u;case"train":return s?d`<ua-train .api=${r.api} .room=${i} .transmitters=${this.transmitters} .device=${s}></ua-train>`:u}}async openAdd(){if(!this.api||!this.room)return;let t=[];try{t=await this.api.suggestions(this.room.area_id)}catch{}this.dialog={kind:"add",suggestions:t}}missingFor(t){return this.room?.devices.find(i=>i.id===t)?.missing??[]}render(){return this.denied?d`<ha-card><div class="empty denied">${b("mdi:lock")}<div>${o("access.denied")}</div></div></ha-card>`:this.room?d`<ha-card
+      ${this.editTab==="devices"?d`<ua-devices-panel .api=${this.api} .room=${e} .transmitters=${this.transmitters} .deviceCommands=${s}></ua-devices-panel>`:u}
+      ${this.editTab==="room"?d`<ua-room-panel .api=${this.api} .room=${e} .transmitters=${this.transmitters} .templates=${this.overview?.templates??[]}></ua-room-panel>`:u}
+      ${this.editTab==="import"?d`<ua-import-panel .api=${this.api} .room=${e}></ua-import-panel>`:u}
+    </div>`}renderDialog(){let e=this.dialog,t=this.room;if(!e||!t)return u;let s="deviceId"in e?t.setup?.devices.find(a=>a.id===e.deviceId):void 0,r={api:this.api,room:t,transmitters:this.transmitters};switch(e.kind){case"add":return d`<ua-add-device .api=${r.api} .room=${t} .transmitters=${this.transmitters} .suggestions=${e.suggestions}></ua-add-device>`;case"learn":return s?d`<ua-learn .api=${r.api} .room=${t} .transmitters=${this.transmitters} .device=${s} .commands=${e.commands}></ua-learn>`:u;case"paste":return s?d`<ua-paste .api=${r.api} .room=${t} .device=${s} .command=${e.command}></ua-paste>`:u;case"library":return s?d`<ua-library .api=${r.api} .room=${t} .device=${s}></ua-library>`:u;case"train":return s?d`<ua-train .api=${r.api} .room=${t} .transmitters=${this.transmitters} .device=${s}></ua-train>`:u}}async openAdd(){if(!this.api||!this.room)return;let e=[];try{e=await this.api.suggestions(this.room.area_id)}catch{}this.dialog={kind:"add",suggestions:e}}missingFor(e){return this.room?.devices.find(t=>t.id===e)?.missing??[]}render(){return this.denied?d`<ha-card><div class="empty denied">${b("mdi:lock")}<div>${o("access.denied")}</div></div></ha-card>`:this.room?d`<ha-card
       @ua-changed=${()=>{this.loadRoom()}}
-      @ua-dialog-closed=${t=>{this.dialog=null,t.detail?.changed&&this.loadRoom()}}
+      @ua-dialog-closed=${e=>{this.dialog=null,e.detail?.changed&&this.loadRoom()}}
       @ua-open-add=${()=>{this.openAdd()}}
-      @ua-open-learn=${t=>this.dialog={kind:"learn",deviceId:t.detail.deviceId,commands:t.detail.commands??this.missingFor(t.detail.deviceId)}}
-      @ua-open-paste=${t=>this.dialog={kind:"paste",deviceId:t.detail.deviceId,command:t.detail.command}}
-      @ua-open-library=${t=>this.dialog={kind:"library",deviceId:t.detail.deviceId}}
-      @ua-open-train=${t=>this.dialog={kind:"train",deviceId:t.detail.deviceId}}
+      @ua-open-learn=${e=>this.dialog={kind:"learn",deviceId:e.detail.deviceId,commands:e.detail.commands??this.missingFor(e.detail.deviceId)}}
+      @ua-open-paste=${e=>this.dialog={kind:"paste",deviceId:e.detail.deviceId,command:e.detail.command}}
+      @ua-open-library=${e=>this.dialog={kind:"library",deviceId:e.detail.deviceId}}
+      @ua-open-train=${e=>this.dialog={kind:"train",deviceId:e.detail.deviceId}}
     >
       ${this.guess?.prominent&&!this.pinned&&!this.config.room?d`<div class="banner unsure">${b("mdi:map-marker-question")}<span class="grow">${o("guess.unsure")}</span></div>
           ${this.guess.area_sensors.length&&!this.guess.signals.bermuda_entity?d`<label class="field phone">${o("guess.phone")}
-                <select @change=${async t=>{let i=t.target.value;i&&(await this.updateMe({area_entity:i}),await this.refresh())}}>
+                <select @change=${async e=>{let t=e.target.value;t&&(await this.updateMe({area_entity:t}),await this.refresh())}}>
                   <option value="">${o("guess.phone_none")}</option>
-                  ${this.guess.area_sensors.map(t=>d`<option value=${t}>${this.hass?.states?.[t]?.attributes?.friendly_name??t}</option>`)}
+                  ${this.guess.area_sensors.map(e=>d`<option value=${e}>${this.hass?.states?.[e]?.attributes?.friendly_name??e}</option>`)}
                 </select></label>`:u}`:u}
       ${this.renderHeader()}
       ${this.heard?d`<div class="banner"><span class="grow">${o("heard.banner",{room:this.heard.room,protocol:this.heard.protocol})}</span>
@@ -664,4 +721,4 @@ var Zt=Object.defineProperty;var Qt=Object.getOwnPropertyDescriptor;var l=(n,e,t
       ${this.editing?this.renderEdit():u}
       ${this.toast?d`<div class="toast" role="status">${this.toast}</div>`:u}
       ${this.renderDialog()}
-    </ha-card>`:d`<ha-card><div class="empty">…</div></ha-card>`}};g.styles=O,l([v({attribute:!1})],g.prototype,"hass",2),l([h()],g.prototype,"config",2),l([h()],g.prototype,"overview",2),l([h()],g.prototype,"room",2),l([h()],g.prototype,"areaId",2),l([h()],g.prototype,"tab",2),l([h()],g.prototype,"editing",2),l([h()],g.prototype,"editTab",2),l([h()],g.prototype,"learnMode",2),l([h()],g.prototype,"dialog",2),l([h()],g.prototype,"transmitters",2),l([h()],g.prototype,"heard",2),l([h()],g.prototype,"toast",2),l([h()],g.prototype,"flash",2),l([h()],g.prototype,"draft",2),l([h()],g.prototype,"templateName",2),l([h()],g.prototype,"templateShared",2),l([h()],g.prototype,"guess",2),l([h()],g.prototype,"pinned",2),l([h()],g.prototype,"denied",2),l([h()],g.prototype,"found",2),g=l([_("remote-ua-card")],g);window.customCards=window.customCards??[];window.customCards.some(n=>n.type==="remote-ua-card")||window.customCards.push({type:"remote-ua-card",name:"Universal Remote",description:"A remote for the room you are in.",preview:!1});console.info(`%c REMOTE-UA-CARD %c ${xe} `,"background:#03a9f4;color:#fff","");export{g as RemoteUaCard};
+    </ha-card>`:d`<ha-card><div class="empty">…</div></ha-card>`}};g.styles=O,c([v({attribute:!1})],g.prototype,"hass",2),c([h()],g.prototype,"config",2),c([h()],g.prototype,"overview",2),c([h()],g.prototype,"room",2),c([h()],g.prototype,"areaId",2),c([h()],g.prototype,"tab",2),c([h()],g.prototype,"editing",2),c([h()],g.prototype,"editTab",2),c([h()],g.prototype,"learnMode",2),c([h()],g.prototype,"dialog",2),c([h()],g.prototype,"transmitters",2),c([h()],g.prototype,"heard",2),c([h()],g.prototype,"toast",2),c([h()],g.prototype,"flash",2),c([h()],g.prototype,"draft",2),c([h()],g.prototype,"templateName",2),c([h()],g.prototype,"templateShared",2),c([h()],g.prototype,"guess",2),c([h()],g.prototype,"pinned",2),c([h()],g.prototype,"denied",2),c([h()],g.prototype,"found",2),g=c([_("remote-ua-card")],g);window.customCards=window.customCards??[];window.customCards.some(n=>n.type==="remote-ua-card")||window.customCards.push({type:"remote-ua-card",name:"Universal Remote",description:"A remote for the room you are in.",preview:!1});console.info(`%c REMOTE-UA-CARD %c ${St} `,"background:#03a9f4;color:#fff","");export{g as RemoteUaCard};
