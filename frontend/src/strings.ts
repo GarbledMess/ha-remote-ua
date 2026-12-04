@@ -36,7 +36,7 @@ const en: Record<string, string> = {
   "device.missing": "missing",
   "device.suggested": "Found in this room",
   "found.title": "Already in Home Assistant",
-  "found.note": "Tap to add one to this room. Learned Broadlink buttons come with it.",
+  "found.note": "Devices in a room are set up there automatically. These have no room in Home Assistant yet, so pick which to add here. Learned Broadlink buttons come with them.",
   "found.learned": "{count} learned on {remote}",
   "found.network": "No IR needed",
   "found.in": "in {room}",

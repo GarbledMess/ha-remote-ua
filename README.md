@@ -32,10 +32,12 @@ else's remote.
   (including returning to the app), after N minutes, or never. A wall tablet
   can be pinned to its room from the card (saved in that browser) or with
   `room:` in the card config.
-- **Finds what you already have**: a room with nothing set up lists the
-  devices already in Home Assistant, from every room: commands you learned
-  on a Broadlink with `remote.learn_command` (still sent by name, exactly as
-  before) and network devices such as a Fire TV. One tap adds one.
+- **Sets up what you already have**: devices already in Home Assistant are
+  added to their room automatically, with their buttons: commands you
+  learned on a Broadlink with `remote.learn_command` (still sent by name,
+  exactly as before) and network devices such as a Fire TV. Each is added
+  once, so one you delete stays deleted. Ones with no room in Home Assistant
+  are listed in the remote so you can add them where they belong.
 - **Device types** (TV, soundbar, AV receiver, streamer, projector, fan, other)
   start as full remotes with sensible buttons and roles.
 - **Sends through** Broadlink `remote` entities (named commands, exactly as

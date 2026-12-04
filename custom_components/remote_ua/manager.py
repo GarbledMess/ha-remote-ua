@@ -105,6 +105,7 @@ class RemoteManager:
         self.options = options
         self.storage = RemoteStorage(hass)
         self.hub = CaptureHub(hass)
+        self._adopt_lock = asyncio.Lock()
         sources: list[LibrarySource] = [HACoreSource(hass)]
         if options.get(CONF_HAIR, True):
             sources.append(HairSource(hass))
@@ -400,6 +401,53 @@ class RemoteManager:
         out.sort(key=lambda i: (not i["here"], i["kind"] != "broadlink", str(i["name"]).lower()))
         return out
 
+    async def async_auto_adopt(self) -> list[str]:
+        """Set up, once, every device Home Assistant already has in a room.
+
+        Network devices (Fire TV and so on) and learned Broadlink devices
+        whose entity or HA device has an area are added to that room with
+        their buttons. Each is adopted only once, so a device someone deletes
+        is not added back. Ones with no area stay as suggestions.
+        """
+        async with self._adopt_lock:
+            adopted: list[str] = self.storage.data.setdefault("adopted", [])
+            added: list[str] = []
+            for item in await self.async_suggestions(""):
+                area = item.get("area_id")
+                if not area or ar.async_get(self.hass).async_get_area(area) is None:
+                    continue
+                if item["kind"] == "broadlink":
+                    key = f"broadlink:{item['remote_entity']}:{item['broadlink_device']}"
+                    data = {
+                        "name": item["name"],
+                        "type": item["type"],
+                        "backend": BACKEND_BROADLINK,
+                        "transmitter": item["remote_entity"],
+                        "broadlink_device": item["broadlink_device"],
+                    }
+                else:
+                    key = f"network:{item['entity_id']}"
+                    data = {
+                        "name": item["name"],
+                        "type": item["type"],
+                        "backend": BACKEND_NETWORK,
+                        "entity_id": item["entity_id"],
+                    }
+                if key in adopted:
+                    continue
+                try:
+                    device = self._create_device(area, data)
+                    if item["kind"] == "broadlink":
+                        await self._async_import_broadlink(device)
+                except HomeAssistantError:
+                    _LOGGER.debug("Could not set up %s", key, exc_info=True)
+                    continue
+                adopted.append(key)
+                added.append(device["id"])
+            if added:
+                self.storage.async_schedule_save()
+            return added
+
     async def async_import_broadlink(self, user: User, device_id: str) -> int:
         """Bind every command already learned on the device's Broadlink.
 
@@ -408,6 +456,9 @@ class RemoteManager:
         """
         device = self.device_or_raise(device_id)
         self.check(user, device["area_id"], PERM_LEARN)
+        return await self._async_import_broadlink(device)
+
+    async def _async_import_broadlink(self, device: dict[str, Any]) -> int:
         remote = device.get("transmitter")
         name = device.get("broadlink_device")
         count = 0
@@ -575,6 +626,9 @@ class RemoteManager:
     def create_device(self, user: User, area_id: str, data: dict[str, Any]) -> dict[str, Any]:
         """Add a device to a room."""
         self.check(user, area_id, PERM_EDIT)
+        return self._create_device(area_id, data)
+
+    def _create_device(self, area_id: str, data: dict[str, Any]) -> dict[str, Any]:
         room = self.room_or_raise(area_id, create=True)
         device_id = new_id()
         device = {

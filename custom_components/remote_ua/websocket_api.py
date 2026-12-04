@@ -110,7 +110,10 @@ async def ws_overview(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Rooms, user settings, templates and device types."""
-    connection.send_result(msg["id"], _manager(hass).overview(connection.user))
+    manager = _manager(hass)
+    # Pick up devices added to Home Assistant since the last look.
+    await manager.async_auto_adopt()
+    connection.send_result(msg["id"], manager.overview(connection.user))
 
 
 @websocket_api.websocket_command(

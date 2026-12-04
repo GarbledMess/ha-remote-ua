@@ -107,3 +107,47 @@ async def test_add_learned_broadlink_device(
         "send_command",
         {"entity_id": remote, "device": "tv", "command": ["power"]},
     )
+
+
+async def test_devices_in_a_room_are_set_up_automatically(
+    hass: HomeAssistant,
+    manager: RemoteManager,
+    hass_storage: dict[str, Any],
+    hass_ws_client,
+    hass_admin_user,
+) -> None:
+    """No tap needed: anything with a room is added there once, with its buttons."""
+    areas = ar.async_get(hass)
+    bedroom = areas.async_create("Jack's Room").id
+    _broadlink(hass, hass_storage, bedroom)
+    fire, _ = add_entities(hass, bedroom, "androidtv", "Fire TV Stick")
+    client = await hass_ws_client(hass)
+    assert (await ws(client, type="remote_ua/overview"))["success"]
+
+    room = manager.storage.rooms[bedroom]
+    devices = {
+        manager.storage.devices[d]["name"]: manager.storage.devices[d] for d in room["device_ids"]
+    }
+    assert set(devices) == {"TV", "Soundbar", "Fire TV Stick"}
+    assert len(devices["TV"]["commands"]) == 3
+    assert devices["Fire TV Stick"]["entity_id"] == fire
+    assert await manager.async_suggestions(bedroom) == []
+
+    # Deleting one is respected: it is not added back on the next open.
+    manager.delete_device(hass_admin_user, devices["Soundbar"]["id"])
+    await ws(client, type="remote_ua/overview")
+    names = {manager.storage.devices[d]["name"] for d in room["device_ids"]}
+    assert names == {"TV", "Fire TV Stick"}
+    assert [s["name"] for s in await manager.async_suggestions(bedroom)] == ["Soundbar"]
+
+
+async def test_devices_with_no_room_wait_as_suggestions(
+    hass: HomeAssistant, manager: RemoteManager, hass_storage: dict[str, Any], hass_ws_client
+) -> None:
+    """A Broadlink with no area cannot be placed, so it is offered instead."""
+    bedroom = ar.async_get(hass).async_create("Jack's Room").id
+    _broadlink(hass, hass_storage, None)
+    client = await hass_ws_client(hass)
+    await ws(client, type="remote_ua/overview")
+    assert not manager.storage.devices
+    assert [s["name"] for s in await manager.async_suggestions(bedroom)] == ["Soundbar", "TV"]
