@@ -51,6 +51,8 @@ def _guard(func: Handler) -> Handler:
         hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
     ) -> None:
         try:
+            # Who may use the remote at all, checked before anything else.
+            perms.require_use(connection.user, _manager(hass).access)
             await func(hass, connection, msg)
         except Unauthorized:
             connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Not allowed")

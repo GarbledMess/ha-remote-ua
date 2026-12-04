@@ -5,8 +5,9 @@ gets one combined remote built from its devices: the TV does navigation, the
 soundbar does volume, a room action does "everything on". Every device keeps
 its own full remote too.
 
-Setup happens in the card itself, in an edit mode shown only to people allowed
-to make changes. Nobody's learn mode, room choice or layout changes anyone
+The remote has its own **Remote** entry in the Home Assistant sidebar, so
+there is nothing to add to a dashboard. Setup happens in the remote itself, in
+an edit mode shown only to people allowed to make changes. Nobody's learn mode, room choice or layout changes anyone
 else's remote.
 
 ## What it does
@@ -62,9 +63,17 @@ else's remote.
 - **Layouts and templates**: hide and reorder sections for yourself; save
   personal templates; people allowed to edit setup can share templates, which
   others follow live until they change their copy.
+- **Who can use the remote**: everyone, admins only, or selected users, set in
+  the integration options. Enforced by the integration on every call (sidebar
+  panel, dashboard cards and the `send_command`/`run_action` actions when a
+  person calls them); automations are not affected. Admins only also hides the
+  sidebar entry from everyone else. Home Assistant's sidebar has no per-user
+  list, so with selected users other people still see the entry but it opens
+  to a no-access message; each person can hide it for themselves under
+  Profile → "Change the order and hide items from the sidebar".
 - **Permissions**: "learn" and "edit setup", each admins / everyone / selected
   users, set globally in the integration options with per-room overrides.
-  Enforced by the integration on every call; the card only hides what you
+  Enforced by the integration on every call; the remote only hides what you
   can't use.
 - **Import the old dashboard**: reads a button-card remote's YAML
   (`variables: remote_entity, device, command, char`) and its `input_text`
@@ -80,17 +89,26 @@ else's remote.
    [release](https://github.com/GarbledMess/ha-remote-ua/releases).
 2. Restart Home Assistant, then Settings → Devices & services → Add
    integration → **Universal Remote**.
-3. Add the card to a dashboard:
+3. Open **Remote** in the sidebar (reload the page or app once if it hasn't
+   appeared). That's it.
 
-   ```yaml
-   type: custom:remote-ua-card
-   ```
+To change who can use it, or the sidebar name and icon, or to turn the sidebar
+entry off: Settings → Devices & services → Universal Remote → Configure
+(the cog).
 
-   To pin a card to one room (a wall tablet), add `room: <area_id>`.
+### Optional: a dashboard card
 
-The card is served by the integration from a versioned URL, so phones pick up a
-new version after an update without clearing caches. There is no separate
-Lovelace resource to add.
+The same remote is also a dashboard card, handy for a wall tablet pinned to
+one room. Add a card to a dashboard in the code (YAML) editor with:
+
+```yaml
+type: custom:remote-ua-card
+room: living_room   # optional: pin to one area id
+```
+
+The remote is served by the integration from a versioned URL, so phones pick
+up a new version after an update without clearing caches. There is no separate
+dashboard resource to add.
 
 Requires Home Assistant 2026.6 or later.
 

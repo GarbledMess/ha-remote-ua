@@ -2,6 +2,7 @@
 
 const en: Record<string, string> = {
   "room.pick": "Room",
+  "access.denied": "You don't have access to the remote. An admin can add you in Settings → Devices & services → Universal Remote → Configure.",
   "room.empty": "Nothing is set up in this room yet.",
   "room.empty_can_edit": "Nothing is set up in this room yet. Tap the pencil to add a device.",
   "tab.room": "Room",

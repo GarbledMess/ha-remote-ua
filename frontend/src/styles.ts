@@ -12,6 +12,7 @@ export const cardStyles = css`
     --ua-warn: var(--error-color, #db4437);
     display: block;
   }
+  .denied { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   ha-card {
     padding: 12px 12px 16px;
     overflow: hidden;

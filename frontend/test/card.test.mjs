@@ -30,7 +30,7 @@ after(async () => {
 
 const FIRE_SUGGESTION = { entity_id: "media_player.living_room_fire_tv", name: "Fire TV", type: "streamer", platform: "androidtv", keymap: true };
 
-async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null } = {}) {
+async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   const data = {
     overview: fixture("overview_admin"),
@@ -40,6 +40,7 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
     identify: fixture("identify"),
     guess: fixture(guess === "low" ? "guess_low" : "guess_high"),
     suggestions,
+    denied,
   };
   if (role !== "admin") {
     data.overview.rooms = data.overview.rooms.map((r) => ({ ...r, permissions: { learn: false, edit: false, admin: false } }));
@@ -61,6 +62,7 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
       callWS: async (msg) => {
         window.__calls.push(msg);
         const t = msg.type.replace("remote_ua/", "");
+        if (data.denied) throw { code: "unauthorized", message: "Unauthorized" };
         if (t === "overview") return data.overview;
         if (t === "room") return data.room;
         if (t === "transmitters") return data.transmitters;
@@ -90,14 +92,27 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
     };
   }, data);
   await page.addScriptTag({ content: cardJs, type: "module" });
-  await page.evaluate(async () => {
+  await page.evaluate(async ({ panel, width }) => {
     await customElements.whenDefined("remote-ua-card");
+    if (panel) {
+      // The sidebar panel, as Home Assistant creates it.
+      const el = document.createElement("remote-ua-panel");
+      el.panel = { config: { title: "Remote" } };
+      el.narrow = width < 870;
+      el.hass = window.__hass;
+      document.getElementById("wrap").replaceWith(el);
+      return;
+    }
     const card = document.createElement("remote-ua-card");
     card.setConfig({ type: "custom:remote-ua-card" });
     card.hass = window.__hass;
     document.getElementById("wrap").appendChild(card);
+  }, { panel, width });
+  await page.waitForFunction(() => {
+    const host = document.querySelector("remote-ua-panel")?.shadowRoot ?? document;
+    const root = host.querySelector("remote-ua-card")?.shadowRoot;
+    return root?.querySelector(".section") || root?.querySelector(".denied");
   });
-  await page.waitForFunction(() => document.querySelector("remote-ua-card")?.shadowRoot?.querySelector(".section"));
   return page;
 }
 
@@ -329,5 +344,27 @@ test("a pinned screen does not guess", async () => {
   const page = await mount({ role: "user", pin: "living_room" });
   const calls = await page.evaluate(() => window.__calls.map((m) => m.type));
   assert.ok(!calls.includes("remote_ua/guess"));
+  await page.close();
+});
+
+test("sidebar panel: the remote full page, with a menu button on phones", async () => {
+  const page = await mount({ role: "user", panel: true });
+  const p = page.locator("remote-ua-panel");
+  await assert.doesNotReject(p.locator(".toolbar", { hasText: "Remote" }).waitFor());
+  await assert.doesNotReject(p.locator("remote-ua-card").getByRole("tab", { name: "Living Room" }).waitFor());
+  // The menu button asks Home Assistant to open the sidebar.
+  await page.evaluate(() => document.addEventListener("hass-toggle-menu", () => (window.__menu = true)));
+  await p.getByRole("button", { name: "Sidebar" }).click();
+  assert.equal(await page.evaluate(() => window.__menu), true);
+  await page.screenshot({ path: join(shots, "16-sidebar-panel-phone.png") });
+  await page.close();
+});
+
+test("no access: the integration refuses the user and the remote says so", async () => {
+  const page = await mount({ role: "user", denied: true });
+  const c = card(page);
+  await assert.doesNotReject(c.getByText("You don't have access to the remote").waitFor());
+  assert.equal(await c.locator(".section").count(), 0);
+  await page.screenshot({ path: join(shots, "17-no-access.png") });
   await page.close();
 });

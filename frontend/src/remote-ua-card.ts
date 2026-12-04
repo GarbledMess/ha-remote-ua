@@ -10,8 +10,9 @@ import { icon, renderSections, type PressHandlers } from "./remote-view";
 import { roleLabel, t } from "./strings";
 import "./dialogs";
 import "./setup-panel";
+import "./panel";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
 const PIN_KEY = "remote_ua.pinned_room";
@@ -65,6 +66,7 @@ export class RemoteUaCard extends LitElement {
   @state() private templateShared = false;
   @state() private guess?: Guess;
   @state() private pinned: string | null = readPin();
+  @state() private denied = false;
 
   private api?: RemoteApi;
   private unsubEvents?: () => Promise<void>;
@@ -132,7 +134,14 @@ export class RemoteUaCard extends LitElement {
     if (!this.api) return;
     try {
       this.overview = await this.api.overview();
+      this.denied = false;
     } catch (err) {
+      // The integration refuses every call from users not allowed to use
+      // the remote (integration options); say so instead of a spinner.
+      if ((err as { code?: string }).code === "unauthorized") {
+        this.denied = true;
+        return;
+      }
       this.showToast((err as Error).message);
       return;
     }
@@ -435,6 +444,9 @@ export class RemoteUaCard extends LitElement {
   }
 
   render(): TemplateResult {
+    if (this.denied) {
+      return html`<ha-card><div class="empty denied">${icon("mdi:lock")}<div>${t("access.denied")}</div></div></ha-card>`;
+    }
     if (!this.room) return html`<ha-card><div class="empty">…</div></ha-card>`;
     return html`<ha-card
       @ua-changed=${() => void this.loadRoom()}
