@@ -10,6 +10,7 @@ export interface Hass {
   user?: { id: string; name: string; is_admin: boolean };
   language?: string;
   themes?: { darkMode?: boolean };
+  states?: Record<string, { state: string; attributes: Record<string, string | undefined> }>;
 }
 
 export interface Perms { learn: boolean; edit: boolean; admin: boolean }
@@ -19,6 +20,7 @@ export interface RoomSummary {
   name: string;
   icon: string | null;
   configured: boolean;
+  candidates?: boolean;
   permissions: Perms;
 }
 
@@ -172,7 +174,20 @@ export interface SetSummary {
   matched_buttons?: string[];
 }
 
-export interface Suggestion { entity_id: string; name: string; type: string; platform: string; keymap: boolean }
+export interface Suggestion {
+  kind?: "network" | "broadlink";
+  entity_id: string | null;
+  remote_entity?: string;
+  broadlink_device?: string;
+  learned?: number;
+  name: string;
+  type: string;
+  platform: string;
+  keymap: boolean;
+  area_id?: string | null;
+  area_name?: string | null;
+  here?: boolean;
+}
 
 export interface Guess {
   area_id: string | null;

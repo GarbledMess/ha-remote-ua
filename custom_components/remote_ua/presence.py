@@ -28,6 +28,9 @@ from homeassistant.helpers import (
 from .const import HOLD_GUESS_AFTER, HOLD_GUESS_ON_OPEN, HOLD_STICKY
 
 PRESENCE_CLASSES = ("occupancy", "presence", "motion")
+#: Sensors whose "off" really means nobody is there. Motion goes off while
+#: someone sits still on the sofa, so it only ever adds confidence.
+EMPTY_CLASSES = ("occupancy", "presence")
 
 #: A guess at or above this is applied; below it the card keeps the last room
 #: and shows the room picker prominently.
@@ -74,25 +77,106 @@ def area_from_state(hass: HomeAssistant, state: State | None) -> str | None:
 
 def person_trackers(hass: HomeAssistant, user_id: str) -> list[str]:
     """Return the device trackers of the person linked to an HA user."""
+    trackers: list[str] = []
     for state in hass.states.async_all("person"):
         if state.attributes.get("user_id") == user_id:
-            return [str(t) for t in state.attributes.get("device_trackers") or []]
-    return []
+            for tracker in state.attributes.get("device_trackers") or []:
+                if str(tracker) not in trackers:
+                    trackers.append(str(tracker))
+    return trackers
 
 
-def _bermuda_area_entity(hass: HomeAssistant, tracker: str) -> str | None:
-    """Return the Bermuda area sensor on the same device as a tracker."""
+def bermuda_area_sensors(hass: HomeAssistant) -> list[str]:
+    """Every Bermuda "Area" sensor (one per tracked phone, tag or watch).
+
+    Bermuda's Area sensor carries ``area_id`` and ``current_mac``; its Floor
+    sensor carries them too, so that one (unique id ending ``_floor``) is left out.
+    """
+    ent_reg = er.async_get(hass)
+    out: list[str] = []
+    for state in hass.states.async_all("sensor"):
+        if "area_id" not in state.attributes or "current_mac" not in state.attributes:
+            continue
+        entry = ent_reg.async_get(state.entity_id)
+        if entry is not None and str(entry.unique_id).endswith("_floor"):
+            continue
+        if entry is None and state.entity_id.endswith("_floor"):
+            continue
+        out.append(state.entity_id)
+    return sorted(out)
+
+
+def _norm(text: str | None) -> str:
+    return "".join(ch for ch in (text or "").casefold() if ch.isalnum())
+
+
+def _device_names(hass: HomeAssistant, entity_id: str) -> set[str]:
+    """Normalised names of an entity's HA device (and the entity itself)."""
+    names: set[str] = set()
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is not None and entry.device_id:
+        device = dr.async_get(hass).async_get(entry.device_id)
+        if device is not None:
+            names.update(_norm(n) for n in (device.name_by_user, device.name) if n)
+    state = hass.states.get(entity_id)
+    if state is not None:
+        names.add(_norm(str(state.attributes.get("friendly_name") or "")))
+    names.discard("")
+    return names
+
+
+def _phone_values(hass: HomeAssistant, device_id: str) -> set[str]:
+    """Every attribute value on a phone's HA device, normalised.
+
+    The companion app's BLE Transmitter sensor carries the iBeacon UUID the
+    phone broadcasts; Bermuda names that beacon ``<uuid>_<major>_<minor>``.
+    """
+    values: set[str] = set()
+    for entry in er.async_entries_for_device(er.async_get(hass), device_id):
+        state = hass.states.get(entry.entity_id)
+        if state is None:
+            continue
+        for value in (state.state, *state.attributes.values()):
+            if isinstance(value, str) and len(value) >= 32:
+                values.add(value.replace("-", "").casefold())
+    return values
+
+
+def _bermuda_area_entity(hass: HomeAssistant, tracker: str, sensors: list[str]) -> str | None:
+    """Find the Bermuda Area sensor for one of a person's trackers.
+
+    Links tried, strongest first:
+
+    1. Same HA device: the tracker is Bermuda's own, or a Private BLE Device
+       tracker (Bermuda's entities join the Private BLE Device's device).
+    2. iBeacon: the phone's companion app broadcasts an iBeacon UUID (its BLE
+       Transmitter sensor); Bermuda's Area sensor for that beacon has a unique
+       id starting with the same UUID.
+    3. Name: exactly one Bermuda device named like the phone's device.
+    """
     ent_reg = er.async_get(hass)
     entry = ent_reg.async_get(tracker)
-    if entry is None or entry.platform != "bermuda" or not entry.device_id:
+    device_id = entry.device_id if entry is not None else None
+    if device_id:
+        for sensor in sensors:
+            other = ent_reg.async_get(sensor)
+            if other is not None and other.device_id == device_id:
+                return sensor
+        values = _phone_values(hass, device_id)
+        for sensor in sensors:
+            other = ent_reg.async_get(sensor)
+            uid = str(other.unique_id).casefold() if other is not None else ""
+            if uid.split("_", 1)[0] in values:
+                return sensor
+    phone = _device_names(hass, tracker)
+    if not phone:
         return None
-    for other in er.async_entries_for_device(ent_reg, entry.device_id):
-        if other.domain != "sensor" or other.platform != "bermuda":
-            continue
-        state = hass.states.get(other.entity_id)
-        if state is not None and "area_id" in state.attributes:
-            return other.entity_id
-    return None
+    matches = []
+    for sensor in sensors:
+        names = {n.removesuffix("area") or n for n in _device_names(hass, sensor)}
+        if names & phone:
+            matches.append(sensor)
+    return matches[0] if len(matches) == 1 else None
 
 
 def _unifi_area(hass: HomeAssistant, tracker: str) -> str | None:
@@ -115,8 +199,9 @@ def gather(hass: HomeAssistant, user_id: str, settings: dict[str, Any]) -> Signa
     sig.trackers = list(settings.get("trackers") or person_trackers(hass, user_id))
     area_entity = settings.get("area_entity")
     if not area_entity:
+        sensors = bermuda_area_sensors(hass)
         for tracker in sig.trackers:
-            if area_entity := _bermuda_area_entity(hass, tracker):
+            if area_entity := _bermuda_area_entity(hass, tracker, sensors):
                 break
     if area_entity:
         sig.bermuda_entity = area_entity
@@ -136,7 +221,8 @@ def gather(hass: HomeAssistant, user_id: str, settings: dict[str, Any]) -> Signa
         area = _entity_area(hass, state.entity_id)
         if area is None:
             continue
-        sig.sensed.add(area)
+        if device_class in EMPTY_CLASSES:
+            sig.sensed.add(area)
         if state.state == STATE_ON:
             sig.occupied.add(area)
     return sig
@@ -158,7 +244,9 @@ def combine(sig: Signals, rooms: set[str]) -> dict[str, Any]:
             score += 0.2
             reasons.append("presence")
         elif area in sig.sensed:
-            score -= 0.3
+            # Bermuda places the phone, which beats an occupancy sensor that
+            # missed someone; it lowers confidence without overruling it.
+            score -= 0.15
             reasons.append("presence_empty")
         if sig.unifi:
             score += 0.1 if sig.unifi == area else -0.1

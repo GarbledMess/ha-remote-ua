@@ -39,6 +39,7 @@ from .const import (
     CONF_FLIPPER,
     CONF_HAIR,
     CONF_PERMISSIONS,
+    DOMAIN,
     EVENT_REMOTE_HEARD,
     FULL_TEMPLATE_ID,
     PERM_EDIT,
@@ -54,6 +55,7 @@ from .const import (
     TEMPLATE_ROOM,
 )
 from .device_types import APP_PREFIX, DEVICE_TYPES, guess_type, slug_command
+from .discovery import async_broadlink_learned, pretty_name, type_from_name
 from .ircodec import IRCode, identity_label, similar
 from .layout import (
     choose_template,
@@ -70,7 +72,7 @@ from .library.hair import HairSource
 from .library.imported import ImportedSource, detect_format, parse_import
 from .migration import parse_dashboard, plan
 from .network import KEYMAP_PLATFORMS, app_sources, network_entries
-from .presence import combine, decide, gather
+from .presence import bermuda_area_sensors, combine, decide, gather
 from .store import RemoteStorage, new_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -103,6 +105,7 @@ class RemoteManager:
         self.options = options
         self.storage = RemoteStorage(hass)
         self.hub = CaptureHub(hass)
+        self._adopt_lock = asyncio.Lock()
         sources: list[LibrarySource] = [HACoreSource(hass)]
         if options.get(CONF_HAIR, True):
             sources.append(HairSource(hass))
@@ -211,6 +214,7 @@ class RemoteManager:
         """Everything the card needs for one user."""
         area_reg = ar.async_get(self.hass)
         rooms = []
+        candidates = self._areas_with_candidates()
         for area in sorted(area_reg.async_list_areas(), key=lambda a: a.name.lower()):
             room = self.storage.rooms.get(area.id)
             rooms.append(
@@ -219,6 +223,9 @@ class RemoteManager:
                     "name": area.name,
                     "icon": area.icon,
                     "configured": bool(room and room.get("device_ids")),
+                    # Something a remote could drive is in this area; the
+                    # card shows other areas only under "More rooms".
+                    "candidates": area.id in candidates,
                     "permissions": perms.summary(user, self.global_permissions, room),
                 }
             )
@@ -243,6 +250,22 @@ class RemoteManager:
                 for key, t in DEVICE_TYPES.items()
             },
         }
+
+    def _areas_with_candidates(self) -> set[str]:
+        """Areas holding a media player, remote or infrared entity."""
+        dev_reg = dr.async_get(self.hass)
+        out: set[str] = set()
+        for entry in er.async_get(self.hass).entities.values():
+            if entry.domain not in ("media_player", "remote", "infrared") or entry.disabled:
+                continue
+            if entry.platform == DOMAIN:
+                continue
+            area = entry.area_id
+            if area is None and entry.device_id and (dev := dev_reg.async_get(entry.device_id)):
+                area = dev.area_id
+            if area:
+                out.add(area)
+        return out
 
     def room_view(self, user: User, area_id: str) -> dict[str, Any]:
         """Return a room's remote for one user."""
@@ -300,13 +323,20 @@ class RemoteManager:
             }
         return view
 
-    def suggestions(self, area_id: str) -> list[dict[str, Any]]:
-        """Auto-detected media_player/remote entities in an area."""
+    async def async_suggestions(self, area_id: str) -> list[dict[str, Any]]:
+        """Devices already in Home Assistant that are not set up here yet.
+
+        Network devices (media_player/remote entities) and Broadlink devices
+        with learned commands, from every room; this room's come first.
+        """
         ent_reg = er.async_get(self.hass)
         dev_reg = dr.async_get(self.hass)
         used: set[str | None] = set()
+        named: set[tuple[str | None, str | None]] = set()
         for d in self.storage.devices.values():
             used.update((d.get("entity_id"), d.get("remote_entity"), d.get("media_entity")))
+            if d.get("backend") == BACKEND_BROADLINK:
+                named.add((d.get("transmitter"), d.get("broadlink_device")))
         out: list[dict[str, Any]] = []
         seen: dict[str, int] = {}
         for entry in ent_reg.entities.values():
@@ -321,8 +351,6 @@ class RemoteManager:
                 and (dev := dev_reg.async_get(entry.device_id))
             ):
                 entry_area = dev.area_id
-            if entry_area != area_id:
-                continue
             state = self.hass.states.get(entry.entity_id)
             device_class = (
                 (state.attributes.get("device_class") if state else None)
@@ -330,6 +358,7 @@ class RemoteManager:
                 or entry.original_device_class
             )
             item = {
+                "kind": "network",
                 "entity_id": entry.entity_id,
                 "name": (state.attributes.get("friendly_name") if state else None)
                 or entry.name
@@ -338,6 +367,7 @@ class RemoteManager:
                 "type": guess_type(entry.domain, device_class, entry.platform),
                 "platform": entry.platform,
                 "keymap": entry.platform in KEYMAP_PLATFORMS,
+                "area_id": entry_area,
             }
             # One suggestion per HA device; prefer its media_player (it has
             # apps and state), the remote is found again when it is added.
@@ -348,7 +378,102 @@ class RemoteManager:
                 continue
             seen[key] = len(out)
             out.append(item)
+        for found in await async_broadlink_learned(self.hass):
+            if (found["remote_entity"], found["broadlink_device"]) in named:
+                continue
+            out.append(
+                {
+                    "kind": "broadlink",
+                    "entity_id": None,
+                    "remote_entity": found["remote_entity"],
+                    "broadlink_device": found["broadlink_device"],
+                    "name": pretty_name(found["broadlink_device"]),
+                    "type": type_from_name(found["broadlink_device"]),
+                    "platform": "broadlink",
+                    "keymap": False,
+                    "learned": len(found["commands"]),
+                    "area_id": found["area_id"],
+                }
+            )
+        for item in out:
+            item["here"] = item["area_id"] == area_id
+            item["area_name"] = self.area_name(item["area_id"]) if item["area_id"] else None
+        out.sort(key=lambda i: (not i["here"], i["kind"] != "broadlink", str(i["name"]).lower()))
         return out
+
+    async def async_auto_adopt(self) -> list[str]:
+        """Set up, once, every device Home Assistant already has in a room.
+
+        Network devices (Fire TV and so on) and learned Broadlink devices
+        whose entity or HA device has an area are added to that room with
+        their buttons. Each is adopted only once, so a device someone deletes
+        is not added back. Ones with no area stay as suggestions.
+        """
+        async with self._adopt_lock:
+            adopted: list[str] = self.storage.data.setdefault("adopted", [])
+            added: list[str] = []
+            for item in await self.async_suggestions(""):
+                area = item.get("area_id")
+                if not area or ar.async_get(self.hass).async_get_area(area) is None:
+                    continue
+                if item["kind"] == "broadlink":
+                    key = f"broadlink:{item['remote_entity']}:{item['broadlink_device']}"
+                    data = {
+                        "name": item["name"],
+                        "type": item["type"],
+                        "backend": BACKEND_BROADLINK,
+                        "transmitter": item["remote_entity"],
+                        "broadlink_device": item["broadlink_device"],
+                    }
+                else:
+                    key = f"network:{item['entity_id']}"
+                    data = {
+                        "name": item["name"],
+                        "type": item["type"],
+                        "backend": BACKEND_NETWORK,
+                        "entity_id": item["entity_id"],
+                    }
+                if key in adopted:
+                    continue
+                try:
+                    device = self._create_device(area, data)
+                    if item["kind"] == "broadlink":
+                        await self._async_import_broadlink(device)
+                except HomeAssistantError:
+                    _LOGGER.debug("Could not set up %s", key, exc_info=True)
+                    continue
+                adopted.append(key)
+                added.append(device["id"])
+            if added:
+                self.storage.async_schedule_save()
+            return added
+
+    async def async_import_broadlink(self, user: User, device_id: str) -> int:
+        """Bind every command already learned on the device's Broadlink.
+
+        The codes stay in the Broadlink store and are sent by name, exactly
+        as before. Returns how many commands were bound.
+        """
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        return await self._async_import_broadlink(device)
+
+    async def _async_import_broadlink(self, device: dict[str, Any]) -> int:
+        remote = device.get("transmitter")
+        name = device.get("broadlink_device")
+        count = 0
+        for found in await async_broadlink_learned(self.hass):
+            if found["remote_entity"] != remote or found["broadlink_device"] != name:
+                continue
+            for command in found["commands"]:
+                if command in device["commands"]:
+                    continue
+                self._set_entry(device, command, SOURCE_BROADLINK_NAMED, named_on=remote)
+                count += 1
+        if count:
+            self.storage.async_schedule_save()
+            self._changed("device", device["area_id"])
+        return count
 
     # ------------------------------------------------------------ user state
 
@@ -373,11 +498,7 @@ class RemoteManager:
         if result["applied"] and result["area_id"] != settings.get("last_room"):
             settings["last_room"] = result["area_id"]
             self.storage.async_schedule_save()
-        area_sensors = [
-            s.entity_id
-            for s in self.hass.states.async_all("sensor")
-            if "area_id" in s.attributes and "current_mac" in s.attributes
-        ]
+        area_sensors = bermuda_area_sensors(self.hass)
         return result | {
             "guess": guess,
             "room": self.area_name(guess["area_id"]) if guess["area_id"] else None,
@@ -505,6 +626,9 @@ class RemoteManager:
     def create_device(self, user: User, area_id: str, data: dict[str, Any]) -> dict[str, Any]:
         """Add a device to a room."""
         self.check(user, area_id, PERM_EDIT)
+        return self._create_device(area_id, data)
+
+    def _create_device(self, area_id: str, data: dict[str, Any]) -> dict[str, Any]:
         room = self.room_or_raise(area_id, create=True)
         device_id = new_id()
         device = {

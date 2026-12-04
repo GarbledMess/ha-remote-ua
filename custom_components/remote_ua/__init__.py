@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, Event, HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 import voluptuous as vol
@@ -100,6 +101,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: RemoteConfigEntry) -> bo
     hass.data[DOMAIN] = manager
     url = await async_register_card(hass)
     entry.runtime_data = RuntimeData(manager=manager, card_url=url)
+
+    async def _adopt(_event: Event | None = None) -> None:
+        await manager.async_auto_adopt()
+
+    if hass.state is CoreState.running:
+        entry.async_create_background_task(hass, _adopt(), "remote_ua adopt devices")
+    else:
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _adopt)
     if panel_enabled(manager.options):
         await async_register_panel(hass, manager.options, url)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))

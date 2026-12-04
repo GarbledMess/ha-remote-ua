@@ -72,6 +72,7 @@ export class UaAddDevice extends UaDialog {
   @state() private busy = false;
   @state() private result = "";
   @state() private network = false;
+  @state() private broadlinkDevice: string | null = null;
   private unsub?: () => Promise<void>;
 
   connectedCallback(): void {
@@ -101,6 +102,18 @@ export class UaAddDevice extends UaDialog {
         this.deviceId = res.device_id;
         this.result = t("net.added", { count: res.commands, name });
         this.network = true;
+        this.step = "done";
+        fire(this, "ua-changed");
+        return;
+      }
+      if (this.broadlinkDevice) {
+        // Already learned on a Broadlink: bind those buttons, sent by name.
+        const res = await this.api.createDevice(this.room.area_id, {
+          name, device_type: this.type, backend: "broadlink", transmitter: this.transmitter,
+          broadlink_device: this.broadlinkDevice, import_learned: true,
+        });
+        this.deviceId = res.device_id;
+        this.result = t("found.added", { name, count: res.commands });
         this.step = "done";
         fire(this, "ua-changed");
         return;
@@ -171,15 +184,23 @@ export class UaAddDevice extends UaDialog {
   private renderBasics(): TemplateResult {
     return html`
       ${this.suggestions.length
-        ? html`<div class="note">${t("device.suggested")}</div>
+        ? html`<div class="note">${t("found.title")}</div>
             <div class="actions-row">
-              ${this.suggestions.map(
-                (s) => html`<button class="chip ${this.entityId === s.entity_id ? "on" : ""}"
+              ${this.suggestions.map((s) => {
+                const on = s.kind === "broadlink"
+                  ? this.broadlinkDevice === s.broadlink_device && this.transmitter === s.remote_entity
+                  : this.entityId === s.entity_id;
+                return html`<button class="chip ${on ? "on" : ""}"
                   @click=${() => {
-                    if (this.entityId === s.entity_id) { this.entityId = null; return; }
-                    this.entityId = s.entity_id; this.name = s.name; this.type = s.type;
-                  }}>${s.name}</button>`,
-              )}
+                    if (on) { this.entityId = null; this.broadlinkDevice = null; return; }
+                    this.name = s.name; this.type = s.type;
+                    if (s.kind === "broadlink") {
+                      this.entityId = null; this.broadlinkDevice = s.broadlink_device ?? null; this.transmitter = s.remote_entity ?? this.transmitter;
+                    } else {
+                      this.broadlinkDevice = null; this.entityId = s.entity_id;
+                    }
+                  }}>${s.name}${s.here || !s.area_name ? "" : ` (${s.area_name})`}</button>`;
+              })}
             </div>`
         : nothing}
       <label class="field">${t("device.name")}
