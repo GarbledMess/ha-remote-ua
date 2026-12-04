@@ -27,7 +27,9 @@ def test_combine_scores() -> None:
         "reasons": ["bermuda", "presence"],
     }
     empty = combine(Signals(bermuda="living", sensed={"living"}), rooms)
-    assert (empty["confidence"], empty["level"]) == (0.4, "low"), "sensors say the room is empty"
+    assert (empty["confidence"], empty["level"]) == (0.55, "medium"), (
+        "an occupancy sensor saying empty lowers Bermuda's guess but does not overrule it"
+    )
     unifi = combine(Signals(unifi="bedroom", occupied={"bedroom"}, sensed={"bedroom"}), rooms)
     assert (unifi["area_id"], unifi["level"]) == ("bedroom", "medium")
     assert combine(Signals(unifi="bedroom"), rooms)["level"] == "low", "UniFi alone is coarse"
@@ -167,3 +169,101 @@ async def test_guess_from_bermuda_presence_and_unifi(
     assert res["success"], res
     out = (await ws(client, type="remote_ua/guess"))["result"]
     assert (out["area_id"], out["applied"]) == (living, False)
+
+
+async def _phone_with_app(hass: HomeAssistant, person_user_id: str) -> tuple[str, str]:
+    """A companion-app phone (mobile_app tracker) linked to a person."""
+    ent_reg = er.async_get(hass)
+    entry, phone = _device(hass, "mobile_app", "pixel")
+    tracker = ent_reg.async_get_or_create(
+        "device_tracker", "mobile_app", "pixel-tracker", device_id=phone, config_entry=entry
+    ).entity_id
+    hass.states.async_set(tracker, "home")
+    hass.states.async_set(
+        "person.jack", "home", {"user_id": person_user_id, "device_trackers": [tracker]}
+    )
+    return entry.entry_id, phone
+
+
+def _bermuda_sensor(hass: HomeAssistant, unique_id: str, area: str, device_id: str | None = None):
+    ent_reg = er.async_get(hass)
+    if device_id is None:
+        _entry, device_id = _device(hass, "bermuda", unique_id)
+    sensor = ent_reg.async_get_or_create(
+        "sensor", "bermuda", unique_id, device_id=device_id
+    ).entity_id
+    floor = ent_reg.async_get_or_create(
+        "sensor", "bermuda", f"{unique_id}_floor", device_id=device_id
+    ).entity_id
+    attrs = {"area_id": area, "area_name": area, "current_mac": "x", "floor_id": None}
+    hass.states.async_set(sensor, area, attrs)
+    hass.states.async_set(floor, "Ground", attrs)
+    return sensor
+
+
+async def test_bermuda_ibeacon_from_companion_app(
+    hass: HomeAssistant, manager: RemoteManager, hass_admin_user, hass_ws_client
+) -> None:
+    """Person -> companion app phone -> its iBeacon UUID -> Bermuda's Area sensor.
+
+    A motion sensor that has gone off (someone sitting still) does not make
+    the guess unsure.
+    """
+    ent_reg = er.async_get(hass)
+    bedroom = ar.async_get(hass).async_create("Jack's Room").id
+    _, phone = await _phone_with_app(hass, hass_admin_user.id)
+    uuid = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+    ble = ent_reg.async_get_or_create(
+        "sensor", "mobile_app", "pixel-ble", device_id=phone
+    ).entity_id
+    hass.states.async_set(ble, "Transmitting", {"id": uuid, "Major": "100", "Minor": "1"})
+    # Another person's beacon, and a tag, also tracked by Bermuda.
+    _bermuda_sensor(hass, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_1_1", "kitchen")
+    _bermuda_sensor(hass, "C0:FF:EE:00:11:22", "kitchen")
+    mine = _bermuda_sensor(hass, f"{uuid.replace('-', '')}_100_1", bedroom)
+    motion = ent_reg.async_get_or_create("binary_sensor", "demo", "room-motion").entity_id
+    ent_reg.async_update_entity(motion, area_id=bedroom)
+    hass.states.async_set(motion, "off", {"device_class": "motion"})
+
+    client = await hass_ws_client(hass)
+    out = (await ws(client, type="remote_ua/guess"))["result"]
+    assert out["signals"]["bermuda_entity"] == mine
+    assert (out["area_id"], out["applied"], out["prominent"]) == (bedroom, True, False)
+    assert mine in out["area_sensors"]
+    assert not any(s.endswith("_floor") for s in out["area_sensors"]), "Floor sensors are not rooms"
+
+
+async def test_bermuda_private_ble_device(
+    hass: HomeAssistant, manager: RemoteManager, hass_admin_user, hass_ws_client
+) -> None:
+    """A Private BLE Device tracker on the person: Bermuda's sensor is on the same device."""
+    ent_reg = er.async_get(hass)
+    room = ar.async_get(hass).async_create("Office").id
+    entry, pble = _device(hass, "private_ble_device", "irk")
+    tracker = ent_reg.async_get_or_create(
+        "device_tracker", "private_ble_device", "irk-tracker", device_id=pble, config_entry=entry
+    ).entity_id
+    hass.states.async_set(tracker, "home")
+    hass.states.async_set(
+        "person.jack", "home", {"user_id": hass_admin_user.id, "device_trackers": [tracker]}
+    )
+    mine = _bermuda_sensor(hass, "0123456789abcdef0123456789abcdef", room, device_id=pble)
+    client = await hass_ws_client(hass)
+    out = (await ws(client, type="remote_ua/guess"))["result"]
+    assert out["signals"]["bermuda_entity"] == mine
+    assert out["area_id"] == room
+
+
+async def test_bermuda_by_device_name(
+    hass: HomeAssistant, manager: RemoteManager, hass_admin_user, hass_ws_client
+) -> None:
+    """No registry link: exactly one Bermuda device named like the phone."""
+    room = ar.async_get(hass).async_create("Office").id
+    _, phone = await _phone_with_app(hass, hass_admin_user.id)
+    dr.async_get(hass).async_update_device(phone, name_by_user="Jack's Pixel")
+    _, bdev = _device(hass, "bermuda", "named")
+    dr.async_get(hass).async_update_device(bdev, name_by_user="Jack's Pixel")
+    mine = _bermuda_sensor(hass, "D0:FF:EE:00:11:22", room, device_id=bdev)
+    client = await hass_ws_client(hass)
+    out = (await ws(client, type="remote_ua/guess"))["result"]
+    assert out["signals"]["bermuda_entity"] == mine

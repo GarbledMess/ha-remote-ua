@@ -15,9 +15,12 @@ else's remote.
 - **Rooms are areas.** The card guesses which room you are in and opens it;
   you can always pick another, and your pick is remembered for you.
 - **Room detection** combines, with a confidence:
-  1. the area of your phone from [Bermuda](https://github.com/agittins/bermuda)
-     (its "Area" sensor on the same device as one of your person's trackers,
-     or a sensor you choose);
+  1. the area of your phone from [Bermuda](https://github.com/agittins/bermuda),
+     found from your person's trackers with no setup: a Bermuda or Private
+     BLE Device tracker on the same device as the Area sensor, or the
+     companion app's BLE Transmitter (iBeacon) that Bermuda tracks, or a
+     Bermuda device named like your phone. If none of those link it, the
+     remote asks once which Bermuda sensor is your phone;
   2. occupancy, presence and motion sensors in each area (they say a room is
      occupied, not by whom);
   3. the UniFi access point your phone is connected to, mapped to that access
@@ -29,6 +32,10 @@ else's remote.
   (including returning to the app), after N minutes, or never. A wall tablet
   can be pinned to its room from the card (saved in that browser) or with
   `room:` in the card config.
+- **Finds what you already have**: a room with nothing set up lists the
+  devices already in Home Assistant, from every room: commands you learned
+  on a Broadlink with `remote.learn_command` (still sent by name, exactly as
+  before) and network devices such as a Fire TV. One tap adds one.
 - **Device types** (TV, soundbar, AV receiver, streamer, projector, fan, other)
   start as full remotes with sensible buttons and roles.
 - **Sends through** Broadlink `remote` entities (named commands, exactly as

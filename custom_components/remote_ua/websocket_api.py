@@ -134,7 +134,7 @@ async def ws_suggestions(
     """Auto-detected devices in a room."""
     manager = _manager(hass)
     manager.check(connection.user, msg["area_id"], PERM_EDIT)
-    connection.send_result(msg["id"], manager.suggestions(msg["area_id"]))
+    connection.send_result(msg["id"], await manager.async_suggestions(msg["area_id"]))
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/transmitters"})
@@ -300,6 +300,7 @@ _DEVICE_FIELDS: dict[Any, Any] = {
         vol.Required("type"): f"{DOMAIN}/device/create",
         vol.Required("area_id"): str,
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
+        vol.Optional("import_learned", default=False): bool,
         **_DEVICE_FIELDS,
     }
 )
@@ -309,9 +310,13 @@ async def ws_device_create(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     """Add a device to a room."""
-    data = {k: v for k, v in msg.items() if k not in ("id", "type", "area_id", "device_type")}
+    skip = ("id", "type", "area_id", "device_type", "import_learned")
+    data = {k: v for k, v in msg.items() if k not in skip}
     data["type"] = msg.get("device_type", "generic")
-    device = _manager(hass).create_device(connection.user, msg["area_id"], data)
+    manager = _manager(hass)
+    device = manager.create_device(connection.user, msg["area_id"], data)
+    if msg.get("import_learned") and device["backend"] == "broadlink":
+        await manager.async_import_broadlink(connection.user, device["id"])
     connection.send_result(
         msg["id"], {"device_id": device["id"], "commands": len(device["commands"])}
     )

@@ -180,6 +180,7 @@
  "rooms": [
   {
    "area_id": "bedroom",
+   "candidates": false,
    "configured": false,
    "icon": null,
    "name": "Bedroom",
@@ -191,6 +192,7 @@
   },
   {
    "area_id": "kitchen",
+   "candidates": false,
    "configured": false,
    "icon": null,
    "name": "Kitchen",
@@ -202,6 +204,7 @@
   },
   {
    "area_id": "living_room",
+   "candidates": true,
    "configured": true,
    "icon": null,
    "name": "Living Room",
@@ -270,7 +273,7 @@
   "default_template": null,
   "hold": "guess_on_open",
   "hold_minutes": 10,
-  "id": "4768ada15db74650ab3d8848968acde8",
+  "id": "b70b57220362434fbc3ba67efbb7f72c",
   "last_room": null
  }
 }

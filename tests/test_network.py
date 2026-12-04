@@ -116,7 +116,7 @@ async def test_fire_tv_over_adb(
     media, remote = add_entities(
         hass, area, "androidtv", "Fire TV", sources=["Netflix", "Prime Video", "YouTube"]
     )
-    suggestions = manager.suggestions(area)
+    suggestions = await manager.async_suggestions(area)
     assert [(s["entity_id"], s["type"], s["keymap"]) for s in suggestions] == [
         (media, "streamer", True)
     ], "one suggestion per device, the media player"

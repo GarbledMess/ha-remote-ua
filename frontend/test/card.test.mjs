@@ -30,7 +30,7 @@ after(async () => {
 
 const FIRE_SUGGESTION = { entity_id: "media_player.living_room_fire_tv", name: "Fire TV", type: "streamer", platform: "androidtv", keymap: true };
 
-async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false } = {}) {
+async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false, emptyRoom = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
   const data = {
     overview: fixture("overview_admin"),
@@ -42,6 +42,7 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
     suggestions,
     denied,
   };
+  if (emptyRoom) data.room = { ...data.room, devices: [], actions: [], sections: [] };
   if (role !== "admin") {
     data.overview.rooms = data.overview.rooms.map((r) => ({ ...r, permissions: { learn: false, edit: false, admin: false } }));
   }
@@ -111,7 +112,7 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
   await page.waitForFunction(() => {
     const host = document.querySelector("remote-ua-panel")?.shadowRoot ?? document;
     const root = host.querySelector("remote-ua-card")?.shadowRoot;
-    return root?.querySelector(".section") || root?.querySelector(".denied");
+    return root?.querySelector(".section") || root?.querySelector(".denied") || root?.querySelector(".found");
   });
   return page;
 }
@@ -318,7 +319,9 @@ test("room guess: unsure keeps the last room and puts the picker up front", asyn
   await c.getByText("Not sure which room you're in. Pick one:").waitFor();
   assert.equal(await c.locator(".rooms.prominent").count(), 1);
   await page.screenshot({ path: join(shots, "14-room-unsure.png") });
-  await c.locator(".chip", { hasText: "Bedroom" }).click();
+  // Areas with nothing a remote could drive wait under "More rooms".
+  assert.equal(await c.locator("button.chip", { hasText: "Bedroom" }).count(), 0);
+  await c.locator("select.more").selectOption({ label: "Bedroom" });
   const upd = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/user/update"));
   assert.equal(upd.manual, true, "a tap is a manual pick");
   assert.equal(await c.locator(".banner.unsure").count(), 0);
@@ -366,5 +369,27 @@ test("no access: the integration refuses the user and the remote says so", async
   await assert.doesNotReject(c.getByText("You don't have access to the remote").waitFor());
   assert.equal(await c.locator(".section").count(), 0);
   await page.screenshot({ path: join(shots, "17-no-access.png") });
+  await page.close();
+});
+
+test("an empty room offers what is already in Home Assistant, one tap to add", async () => {
+  const suggestions = [
+    { kind: "broadlink", entity_id: null, remote_entity: "remote.bedroom_remote", broadlink_device: "tv", learned: 24, name: "TV", type: "tv", platform: "broadlink", keymap: false, area_id: "living_room", area_name: "Living Room", here: true },
+    { kind: "broadlink", entity_id: null, remote_entity: "remote.bedroom_remote", broadlink_device: "soundbar", learned: 8, name: "Soundbar", type: "soundbar", platform: "broadlink", keymap: false, area_id: "living_room", area_name: "Living Room", here: true },
+    { ...FIRE_SUGGESTION, kind: "network", area_id: "living_room", area_name: "Living Room", here: true },
+    { kind: "network", entity_id: "media_player.lounge_tv", name: "Lounge TV", type: "tv", platform: "androidtv_remote", keymap: true, area_id: "lounge", area_name: "Lounge", here: false },
+  ];
+  const page = await mount({ emptyRoom: true, suggestions });
+  const c = card(page);
+  await c.getByText("Already in Home Assistant").waitFor();
+  await assert.doesNotReject(c.getByText("24 learned on remote.bedroom_remote").waitFor());
+  await assert.doesNotReject(c.getByText("in Lounge", { exact: false }).waitFor());
+  await page.screenshot({ path: join(shots, "18-found-devices.png"), fullPage: true });
+  await c.locator('[data-found="remote.bedroom_remote:tv"] button').click();
+  const create = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/device/create"));
+  assert.deepEqual(
+    { backend: create.backend, transmitter: create.transmitter, broadlink_device: create.broadlink_device, import_learned: create.import_learned },
+    { backend: "broadlink", transmitter: "remote.bedroom_remote", broadlink_device: "tv", import_learned: true },
+  );
   await page.close();
 });
