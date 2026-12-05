@@ -151,7 +151,7 @@ test("pressing a button sends that device's command, with hold-to-repeat", async
   const vol = c.locator('.section[data-section="volume"] button[title="Vol +"]');
   await vol.hover();
   await page.mouse.down();
-  await page.waitForTimeout(1100);
+  await page.waitForTimeout(1800);
   await page.mouse.up();
   const sends = await page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send"));
   assert.ok(sends.length >= 3, `expected repeats, got ${sends.length}`);
@@ -382,11 +382,19 @@ test("touch: a tap during a flick's glide stops it; taps after it settles work",
   await p.page.close();
 });
 
-test("touch: holding a repeating button repeats, and scrolling stops it at once", async () => {
+test("touch: holding a repeating button for a second repeats, and scrolling stops it at once", async () => {
   const p = await phone();
   const [x, y] = await p.centre("Vol +");
+  // Under a second is not a hold yet: lifting then counts as one tap.
   await p.touch("touchStart", x, y);
-  await p.page.waitForTimeout(1400);
+  await p.page.waitForTimeout(900);
+  assert.equal(await sendCount(p.page), 0, "nothing at 0.9s");
+  await p.touch("touchEnd");
+  await p.page.waitForTimeout(100);
+  assert.equal(await sendCount(p.page), 1, "lifting before a second is one tap");
+  await p.page.evaluate(() => (window.__calls.length = 0));
+  await p.touch("touchStart", x, y);
+  await p.page.waitForTimeout(2000);
   const held = await sendCount(p.page);
   assert.ok(held >= 3, `a still hold repeats (${held})`);
   for (let i = 1; i <= 10; i++) {
@@ -417,7 +425,7 @@ test("touch: a tap sends once and a still hold repeats", async () => {
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await touchDrag(page, x, y);
   assert.equal(await sendCount(page), 1, "a tap sends once");
-  await touchDrag(page, x, y, { holdMs: 1100 });
+  await touchDrag(page, x, y, { holdMs: 2100 });
   assert.ok((await sendCount(page)) >= 4, "a hold repeats");
   await page.close();
 });

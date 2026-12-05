@@ -20,7 +20,7 @@ import type { ButtonView } from "./api";
 /** A finger that moves further than this (px) is scrolling, not pressing. */
 export const SLOP = 8;
 /** A still touch held this long on a repeating button starts repeating. */
-export const HOLD_DELAY = 500;
+export const HOLD_DELAY = 1000;
 /** A touch this soon after anything scrolled only stops the scroll. */
 export const SCROLL_QUIET = 350;
 
