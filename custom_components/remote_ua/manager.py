@@ -54,6 +54,7 @@ from .const import (
     TEMPLATE_ROLE,
     TEMPLATE_ROOM,
 )
+from .controls import LIGHTS, async_act, control_view, room_lights
 from .device_types import (
     APP_PREFIX,
     DEVICE_TYPES,
@@ -74,6 +75,7 @@ from .layout import (
     resolve_layout,
     role_assignment,
     role_assignments,
+    with_controls,
 )
 from .library import CodeSet, LibraryChain, LibrarySource
 from .library.flipper import FlipperSource
@@ -315,6 +317,8 @@ class RemoteManager:
         focus = settings.get("rooms", {}).get(area_id, {}).get("focus")
         room_devices = [devices[d] for d in room.get("device_ids", []) if d in devices]
         permissions = perms.summary(user, self.global_permissions, room)
+        lights = room_lights(self.hass, room, area_id)
+        controls = [control_view(self.hass, e) for e in room.get("entities", [])]
         view: dict[str, Any] = {
             "area_id": area_id,
             "name": self.area_name(area_id),
@@ -325,8 +329,15 @@ class RemoteManager:
                 "owner": template.get("owner"),
                 "shared": template.get("owner") is None,
             },
-            "layout": template.get("layout"),
-            "sections": resolve_layout(template, room, devices, focus),
+            "layout": with_controls(template.get("layout")),
+            "sections": resolve_layout(
+                template,
+                room,
+                devices,
+                focus,
+                lights["entity_ids"] if lights["enabled"] else None,
+                controls,
+            ),
             "devices": [
                 {
                     "id": d["id"],
@@ -359,6 +370,12 @@ class RemoteManager:
                 "default_template": room.get("default_template"),
                 "room_permissions": room.get("permissions", {}),
                 "devices": [self._setup_device(d) for d in room_devices],
+                "lights": {
+                    "enabled": lights["enabled"],
+                    "found": [control_view(self.hass, e) for e in lights["found"]],
+                    "exclude": (room.get("lights") or {}).get("exclude", []),
+                },
+                "entities": room.get("entities", []),
             }
         return view
 
@@ -694,7 +711,15 @@ class RemoteManager:
         if "permissions" in changes:
             perms.require_admin(user)
             room["permissions"] = changes["permissions"]
-        for key in ("roles", "transmitters", "receivers", "default_template", "actions"):
+        for key in (
+            "roles",
+            "transmitters",
+            "receivers",
+            "default_template",
+            "actions",
+            "lights",
+            "entities",
+        ):
             if key in changes:
                 value = changes[key]
                 if key == "actions":
@@ -984,6 +1009,33 @@ class RemoteManager:
         if action is None:
             raise NotFound(action_id)
         await async_run_steps(self.hass, action.get("steps", []), self.storage.devices, context)
+
+    async def async_control(
+        self,
+        area_id: str,
+        target: str,
+        action: str,
+        value: int | None,
+        context: Context | None,
+    ) -> None:
+        """Act on the room's lights, or on an entity added to the room.
+
+        Only what the room's remote shows can be acted on, so the remote never
+        becomes a way to call any service on any entity.
+        """
+        room = self.storage.rooms.get(area_id) or {}
+        if target == LIGHTS:
+            lights = room_lights(self.hass, room, area_id)
+            if not lights["enabled"] or not lights["entity_ids"]:
+                raise NotFound("no lights in this room")
+            await async_act(self.hass, lights["entity_ids"], action, value, context, group=True)
+            return
+        if (
+            target not in room.get("entities", [])
+            and target not in room_lights(self.hass, room, area_id)["entity_ids"]
+        ):
+            raise NotFound(target)
+        await async_act(self.hass, [target], action, value, context)
 
     async def _send_and_listen(
         self, area_id: str, send: Callable[[], Any], expected: IRCode

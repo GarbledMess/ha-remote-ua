@@ -234,7 +234,7 @@ async def test_shared_template_follow_and_fork(
 
     # The user edits: a personal copy, no longer following.
     layout = view["layout"]
-    layout["sections"] = layout["sections"][:2]
+    layout["sections"] = [s for s in layout["sections"] if s.get("role") != "navigation"]
     await ws(user, type="remote_ua/layout/save", area_id=area, layout=layout)
     await ws(
         admin,

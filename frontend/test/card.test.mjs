@@ -30,7 +30,7 @@ after(async () => {
 
 const FIRE_SUGGESTION = { entity_id: "media_player.living_room_fire_tv", name: "Fire TV", type: "streamer", platform: "androidtv", keymap: true };
 
-async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false, emptyRoom = false, touch = false } = {}) {
+async function mount({ role = "admin", dark = false, width = 390, height = 844, guess = "high", suggestions = [], pin = null, denied = false, panel = false, emptyRoom = false, lightsOnly = false, touch = false } = {}) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: touch, isMobile: touch });
   const data = {
     overview: fixture("overview_admin"),
@@ -43,6 +43,8 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
     denied,
   };
   if (emptyRoom) data.room = { ...data.room, devices: [], actions: [], sections: [] };
+  // A room with nothing set up yet, but lights in its Home Assistant area.
+  if (lightsOnly) data.room = { ...data.room, devices: [], actions: [], sections: data.room.sections.filter((s) => s.kind === "lights") };
   if (role !== "admin") {
     data.overview.rooms = data.overview.rooms.map((r) => ({ ...r, permissions: { learn: false, edit: false, admin: false } }));
   }
@@ -60,6 +62,15 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
     let nextSub = 1;
     window.__hass = {
       user: { id: "u1", name: "Jack", is_admin: true },
+      // The same entities the backend fixture put in the living room.
+      states: {
+        "light.ceiling": { state: "on", attributes: { friendly_name: "Ceiling", brightness: 153 } },
+        "light.floor_lamp": { state: "off", attributes: { friendly_name: "Floor lamp" } },
+        "light.tv_backlight": { state: "on", attributes: { friendly_name: "TV backlight", brightness: 51 } },
+        "fan.living_room": { state: "on", attributes: { friendly_name: "Ceiling fan" } },
+        "scene.movie_lights": { state: "unknown", attributes: { friendly_name: "Movie lights" } },
+        "switch.kettle": { state: "off", attributes: { friendly_name: "Kettle" } },
+      },
       callWS: async (msg) => {
         window.__calls.push(msg);
         const t = msg.type.replace("remote_ua/", "");
@@ -133,7 +144,8 @@ test("combined room remote for an everyday user", async () => {
   await assert.doesNotReject(c.getByRole("tab", { name: "Living Room" }).waitFor());
   const sections = await c.locator(".section").evaluateAll((els) => els.map((e) => e.dataset.section));
   // Actions, power and input share one row at the top; volume and channels sit side by side.
-  assert.deepEqual(sections.slice(0, 3), ["quick", "navigation", "volume"]);
+  // The room's lights sit straight under that row.
+  assert.deepEqual(sections.slice(0, 4), ["quick", "lights", "navigation", "volume"]);
   assert.ok(!sections.includes("channels") && sections.includes("numbers"));
   const quick = await c.locator('[data-section="quick"] button').evaluateAll((els) => els.map((e) => e.title));
   assert.deepEqual(quick, ["Movie night", "Power", "Input"]);
@@ -242,7 +254,8 @@ test("touch: a tap that stops a scroll, or lands mid-scroll, sends nothing", asy
 // scrolling (CDP), on a phone-sized page in the sidebar panel.
 
 async function phone() {
-  const page = await mount({ role: "user", panel: true, touch: true });
+  // Tall enough that the volume rocker is on screen under the room's lights.
+  const page = await mount({ role: "user", panel: true, touch: true, height: 960 });
   const cdp = await page.context().newCDPSession(page);
   const scroller = page.locator("remote-ua-panel .scroller");
   const centre = async (title) => {
@@ -728,5 +741,137 @@ test("arrows and menus all go to one device, and you choose which", async () => 
   await group.getByRole("radio", { name: "TV", exact: true }).click();
   const call = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/focus"));
   assert.deepEqual({ area_id: call.area_id, device_id: call.device_id }, { area_id: room.area_id, device_id: tv });
+  await page.close();
+});
+
+// ---- Home Assistant entities on the remote: the room's lights and added controls.
+
+const controlCalls = (page) => page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/control").map(({ id, type, area_id, ...rest }) => rest));
+
+test("room lights: found from the area, one switch for all, a dimmer, and each light", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  const lights = c.locator('.section[data-section="lights"]');
+  // Found by the backend from the Living Room area; state comes live from Home Assistant.
+  await assert.doesNotReject(lights.getByText("2 of 3 on").waitFor());
+  assert.equal(await lights.locator(".pct").textContent(), "40%", "average brightness of the lights that are on");
+  assert.deepEqual(await lights.locator(".light-list button").evaluateAll((els) => els.map((e) => e.title)), ["Ceiling", "Floor lamp", "TV backlight"]);
+  await lights.screenshot({ path: join(shots, "20-room-lights.png") });
+  await lights.locator('button[title="Lights"]').click();
+  await lights.locator('button[title="Floor lamp"]').click();
+  const track = await lights.locator(".dimmer .track").boundingBox();
+  await page.mouse.click(track.x + track.width * 0.75, track.y + track.height / 2);
+  assert.deepEqual(await controlCalls(page), [
+    { target: "lights", action: "press" },
+    { target: "light.floor_lamp", action: "press" },
+    { target: "lights", action: "brightness", value: 75 },
+  ]);
+  // Switching all of them off shows at once, from Home Assistant's state.
+  await page.evaluate(() => {
+    const card = document.querySelector("remote-ua-card");
+    const states = { ...window.__hass.states };
+    for (const id of ["light.ceiling", "light.tv_backlight"]) states[id] = { state: "off", attributes: { friendly_name: states[id].attributes.friendly_name } };
+    card.hass = { ...window.__hass, states };
+  });
+  await assert.doesNotReject(lights.getByText("0 of 3 on").waitFor());
+  await page.close();
+});
+
+test("touch: flicks that start on the lights or their dimmer never switch or dim them", async () => {
+  const page = await mount({ role: "user", panel: true, touch: true });
+  const scroller = page.locator("remote-ua-panel .scroller");
+  for (const sel of ['button[title="Lights"]', 'button[title="Ceiling"]', '.dimmer']) {
+    await scroller.evaluate((el) => el.scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    const box = await page.locator(`remote-ua-card .section[data-section="lights"] ${sel}`).boundingBox();
+    await touchDrag(page, box.x + box.width / 2, box.y + box.height / 2, { dy: 240, settleMs: 500 });
+    assert.ok((await scroller.evaluate((el) => el.scrollTop)) > 50, `the page scrolled from ${sel}`);
+  }
+  assert.deepEqual(await controlCalls(page), [], "nothing switched or dimmed");
+  // A plain tap still switches them.
+  await scroller.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  const box = await page.locator('remote-ua-card button[title="Lights"]').boundingBox();
+  await touchDrag(page, box.x + box.width / 2, box.y + box.height / 2);
+  assert.deepEqual(await controlCalls(page), [{ target: "lights", action: "press" }]);
+  // Sliding sideways along the dimmer sets the brightness, once, on lift.
+  const track = await page.locator('remote-ua-card .dimmer .track').boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const y = track.y + track.height / 2;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: track.x + 10, y, id: 1 }] });
+  for (let i = 1; i <= 10; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: track.x + 10 + ((track.width * 0.9 - 10) * i) / 10, y, id: 1 }] });
+    await page.waitForTimeout(16);
+  }
+  assert.equal((await controlCalls(page)).length, 1, "nothing sent while sliding");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(100);
+  const calls = await controlCalls(page);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].action, "brightness");
+  assert.ok(Math.abs(calls[1].value - 90) <= 2, `about 90% (${calls[1].value})`);
+  await page.close();
+});
+
+test("entity controls added to the room show their state and press", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  const section = c.locator('.section[data-section="entities"]');
+  await assert.doesNotReject(section.getByText("Controls").waitFor());
+  assert.equal(await section.locator('button[title="Ceiling fan"] .state').textContent(), "On");
+  assert.equal(await section.locator('button[title="Movie lights"] .state').count(), 0, "a scene has no state to show");
+  await section.screenshot({ path: join(shots, "21-entity-controls.png") });
+  await section.locator('button[title="Ceiling fan"]').click();
+  await section.locator('button[title="Movie lights"]').click();
+  assert.deepEqual(await controlCalls(page), [
+    { target: "fan.living_room", action: "press" },
+    { target: "scene.movie_lights", action: "press" },
+  ]);
+  await page.close();
+});
+
+test("a room with lights but no remote set up yet still shows them", async () => {
+  const page = await mount({ lightsOnly: true, suggestions: [{ ...FIRE_SUGGESTION, kind: "network", here: true }] });
+  const c = card(page);
+  await assert.doesNotReject(c.locator('.section[data-section="lights"]').waitFor());
+  await assert.doesNotReject(c.getByText("Already in Home Assistant").waitFor());
+  await page.screenshot({ path: join(shots, "22-lights-only-room.png"), fullPage: true });
+  await page.close();
+});
+
+test("room setup: choose the room's lights and add entity controls", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Room setup" }).click();
+  const lights = c.locator('ua-room-panel [data-setup="lights"]');
+  const controls = c.locator('ua-room-panel [data-setup="controls"]');
+  await lights.waitFor();
+  await c.locator("ua-room-panel h3", { hasText: "Room lights" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shots, "23-setup-lights-controls.png") });
+  await controls.screenshot({ path: join(shots, "24-setup-controls-list.png") });
+  // Leave the TV backlight out of the group.
+  await lights.locator(".row", { hasText: "TV backlight" }).locator("input").uncheck();
+  let update = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/update"));
+  assert.deepEqual(update.lights, { enabled: true, exclude: ["light.tv_backlight"] });
+  // Add the kettle switch as a control.
+  await controls.locator("input").fill("switch.kettle");
+  await controls.getByRole("button", { name: "Add" }).click();
+  update = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/update"));
+  assert.deepEqual(update.entities, ["fan.living_room", "scene.movie_lights", "switch.kettle"]);
+  await page.close();
+});
+
+test("layout: lights and controls can be moved or hidden like any section", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  const row = c.locator('[data-layout-row="lights"]');
+  await assert.doesNotReject(row.getByText("Lights").waitFor());
+  await assert.doesNotReject(c.locator('[data-layout-row="entities"]').getByText("Controls").waitFor());
+  await row.locator('button[title="Hide"]').click();
+  await c.getByRole("button", { name: "Save my layout" }).click();
+  const save = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/layout/save"));
+  assert.equal(save.layout.sections.find((s) => s.id === "lights").hidden, true);
   await page.close();
 });

@@ -305,6 +305,11 @@ async def ws_template_delete(
         vol.Optional("receivers"): [str],
         vol.Optional("default_template"): vol.Any(str, None),
         vol.Optional("actions"): [_ACTION],
+        vol.Optional("lights"): {
+            vol.Optional("enabled", default=True): bool,
+            vol.Optional("exclude", default=list): [str],
+        },
+        vol.Optional("entities"): [vol.All(str, vol.Match(r"^[a-z0-9_]+\.[a-z0-9_]+$"))],
         vol.Optional("permissions"): {vol.In((PERM_LEARN, PERM_EDIT)): _PERM_RULE},
     }
 )
@@ -463,6 +468,27 @@ async def ws_action_run(
 ) -> None:
     """Run a room action."""
     await _manager(hass).async_run_action(msg["area_id"], msg["action_id"], connection.context(msg))
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/control",
+        vol.Required("area_id"): str,
+        vol.Required("target"): str,
+        vol.Optional("action", default="press"): vol.In(("press", "brightness")),
+        vol.Optional("value"): vol.All(int, vol.Range(min=0, max=100)),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_control(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Press an entity control, or switch or dim the room's lights."""
+    await _manager(hass).async_control(
+        msg["area_id"], msg["target"], msg["action"], msg.get("value"), connection.context(msg)
+    )
     connection.send_result(msg["id"])
 
 
@@ -840,6 +866,7 @@ COMMANDS = (
     ws_device_delete,
     ws_send,
     ws_action_run,
+    ws_control,
     ws_code_paste,
     ws_code_store,
     ws_code_clear,

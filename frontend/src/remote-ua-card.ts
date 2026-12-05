@@ -13,7 +13,7 @@ import "./setup-panel";
 import "./panel";
 import { PressTracker } from "./press";
 
-const VERSION = "0.2.7";
+const VERSION = "0.2.8";
 const REPEAT_DELAY = 1000;
 const REPEAT_EVERY = 300;
 const PIN_KEY = "remote_ua.pinned_room";
@@ -243,6 +243,11 @@ export class RemoteUaCard extends LitElement {
     return {
       learnMode: this.learnMode,
       flash: this.flash,
+      states: this.hass?.states,
+      dim: (target, value) => {
+        if (!this.api || !this.room) return;
+        void this.api.control(this.room.area_id, target, "brightness", value).catch((err) => this.showToast((err as Error).message));
+      },
       down: (b, ev) => this.presses.down(b, ev),
       move: (ev) => this.presses.move(ev),
       up: (ev) => this.presses.up(ev),
@@ -262,6 +267,14 @@ export class RemoteUaCard extends LitElement {
   /** Run a button. With repeat, keep sending until the gesture ends. */
   private fire(b: ButtonView, el: HTMLElement | undefined, repeat: boolean, delayRepeat = true): void {
     if (!this.api || !this.room) return;
+    if (b.target) {
+      // A Home Assistant entity, or the room's lights: one press, never repeated.
+      if (b.available === false) return;
+      void this.api.control(this.room.area_id, b.target).catch((err) => this.showToast((err as Error).message));
+      navigator.vibrate?.(10);
+      this.blink(el);
+      return;
+    }
     if (b.action_id) {
       void this.api.runAction(this.room.area_id, b.action_id).catch((err) => this.showToast((err as Error).message));
       this.blink(el);
@@ -330,6 +343,8 @@ export class RemoteUaCard extends LitElement {
 
   private sectionName(s: LayoutSection): string {
     if (s.actions) return roleLabel("actions");
+    if (s.lights) return t("lights.title");
+    if (s.entities) return t("controls.title");
     if (s.role) return roleLabel(s.role);
     return this.room?.devices.find((d) => d.id === s.device_id)?.name ?? s.title ?? s.id;
   }
@@ -486,7 +501,10 @@ export class RemoteUaCard extends LitElement {
     const room = this.room!;
     const h = this.handlers();
     if (!room.devices.length && !room.actions.length) {
-      if (this.found?.length) return this.renderFound();
+      // No remote set up yet; the room's lights and entity controls still work.
+      const found = this.found?.length ? this.renderFound() : nothing;
+      if (room.sections.length) return html`${renderSections(room.sections, h)}${found}`;
+      if (found !== nothing) return found;
       return html`<div class="empty">${room.permissions.edit ? t("room.empty_can_edit") : t("room.empty")}</div>`;
     }
     const tabs = html`<div class="tabs">
@@ -527,14 +545,14 @@ export class RemoteUaCard extends LitElement {
     ];
     const deviceCommands = Object.fromEntries(Object.entries(this.overview?.device_types ?? {}).map(([k, v]) => [k, v.commands]));
     return html`<div class="panel">
-      ${this.found?.length && room.devices.length ? this.renderFound() : nothing}
+      ${this.found?.length && (room.devices.length || room.actions.length) ? this.renderFound() : nothing}
       <div class="tabs">${tabs.filter(([, , ok]) => ok).map(([k, label]) => html`<button class="tab ${this.editTab === k ? "on" : ""}" @click=${() => (this.editTab = k)}>${label}</button>`)}</div>
       ${this.editTab === "layout" ? this.renderLayoutEditor() : nothing}
       ${this.editTab === "devices"
         ? html`<ua-devices-panel .api=${this.api} .room=${room} .transmitters=${this.transmitters} .deviceCommands=${deviceCommands}></ua-devices-panel>`
         : nothing}
       ${this.editTab === "room"
-        ? html`<ua-room-panel .api=${this.api} .room=${room} .transmitters=${this.transmitters} .templates=${this.overview?.templates ?? []}></ua-room-panel>`
+        ? html`<ua-room-panel .api=${this.api} .hass=${this.hass} .room=${room} .transmitters=${this.transmitters} .templates=${this.overview?.templates ?? []}></ua-room-panel>`
         : nothing}
       ${this.editTab === "import" ? html`<ua-import-panel .api=${this.api} .room=${room}></ua-import-panel>` : nothing}
     </div>`;

@@ -18,6 +18,7 @@ from homeassistant.helpers import area_registry as ar
 from custom_components.remote_ua.ircodec import code_from_identity, flipper_identity
 from custom_components.remote_ua.manager import RemoteManager
 
+from .test_controls import add_light
 from .test_network import add_entities
 
 FIXTURES = Path(__file__).parent.parent / "frontend" / "test" / "fixtures"
@@ -93,6 +94,15 @@ async def test_card_fixtures(
                 }
             ]
         },
+    )
+    # The room's lights, found by area, and two entities added by hand.
+    add_light(hass, living, "Ceiling", "on", attrs={"brightness": 153})
+    add_light(hass, living, "Floor lamp", on_device=True)
+    add_light(hass, living, "TV backlight", "on", attrs={"brightness": 51})
+    hass.states.async_set("fan.living_room", "on", {"friendly_name": "Ceiling fan"})
+    hass.states.async_set("scene.movie_lights", "unknown", {"friendly_name": "Movie lights"})
+    manager.update_room(
+        hass_admin_user, living, {"entities": ["fan.living_room", "scene.movie_lights"]}
     )
     data = {
         "overview_admin": manager.overview(hass_admin_user),

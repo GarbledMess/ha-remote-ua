@@ -160,11 +160,40 @@ def full_template() -> dict[str, Any]:
         "kind": TEMPLATE_ROLE,
         "owner": None,
         "builtin": True,
-        "layout": {
-            "sections": [{"id": "actions", "actions": True}]
-            + [{"id": role, "role": role} for role in ROLES]
-        },
+        "layout": with_controls(
+            {
+                "sections": [{"id": "actions", "actions": True}]
+                + [{"id": role, "role": role} for role in ROLES]
+            }
+        ),
     }
+
+
+#: Sections for Home Assistant entities rather than a device's commands.
+LIGHTS_SECTION: Final = {"id": "lights", "lights": True}
+ENTITIES_SECTION: Final = {"id": "entities", "entities": True}
+#: Small sections at the top that the room lights sit straight after.
+_TOP = ("actions", "power", "input")
+
+
+def with_controls(layout: dict[str, Any] | None) -> dict[str, Any]:
+    """Add the lights and entity sections to a layout saved before they existed.
+
+    Lights go under the top row (actions, power, input), entities at the end.
+    A layout that has them, shown or hidden, is left alone.
+    """
+    sections = list((layout or {}).get("sections", []))
+    if not any(s.get("lights") for s in sections):
+        at = 0
+        for i, s in enumerate(sections):
+            if s.get("actions") or s.get("role") in _TOP:
+                at = i + 1
+            else:
+                break
+        sections.insert(at, dict(LIGHTS_SECTION))
+    if not any(s.get("entities") for s in sections):
+        sections.append(dict(ENTITIES_SECTION))
+    return {**(layout or {}), "sections": sections}
 
 
 def template_fits(template: dict[str, Any], area_id: str) -> bool:
@@ -231,19 +260,38 @@ def resolve_layout(
     room: dict[str, Any],
     devices: dict[str, dict[str, Any]],
     focus: str | None = None,
+    lights: list[str] | None = None,
+    controls: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Turn a template into concrete sections for a room.
 
-    A role slot whose role nothing in the room serves is hidden.
+    A role slot whose role nothing in the room serves is hidden, and so are
+    the lights and entity sections when the room has none.
     """
     out: list[dict[str, Any]] = []
     roles = role_assignments(room, devices, focus)
     room_devices = {d: devices[d] for d in room.get("device_ids", []) if d in devices}
     actions = {a["id"]: a for a in room.get("actions", [])}
-    for section in template.get("layout", {}).get("sections", []):
+    for section in with_controls(template.get("layout"))["sections"]:
         if section.get("hidden"):
             continue
         sid = section.get("id") or section.get("role") or section.get("device_id")
+        if section.get("lights"):
+            if lights:
+                out.append({"id": sid, "kind": "lights", "entity_ids": list(lights), "buttons": []})
+            continue
+        if section.get("entities"):
+            if controls:
+                out.append(
+                    {
+                        "id": sid,
+                        "kind": "entities",
+                        "title": section.get("title"),
+                        "controls": list(controls),
+                        "buttons": [],
+                    }
+                )
+            continue
         if section.get("actions"):
             ids = section.get("action_ids") or list(actions)
             items = [

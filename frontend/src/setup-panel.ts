@@ -1,7 +1,7 @@
 // Edit mode: devices and codes, room setup, permissions, migration import.
 import { LitElement, html, nothing, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { CommandEntry, DeviceSetup, MigrationPreview, RemoteApi, RoomAction, RoomView, TemplateInfo, Transmitter } from "./api";
+import type { CommandEntry, DeviceSetup, Hass, MigrationPreview, RemoteApi, RoomAction, RoomView, TemplateInfo, Transmitter } from "./api";
 import { cardStyles } from "./styles";
 import { commandLabel, roleLabel, t, typeLabel } from "./strings";
 import { icon } from "./remote-view";
@@ -186,7 +186,9 @@ export class UaRoomPanel extends LitElement {
   @property({ attribute: false }) room!: RoomView;
   @property({ attribute: false }) transmitters: Transmitter[] = [];
   @property({ attribute: false }) templates: TemplateInfo[] = [];
+  @property({ attribute: false }) hass?: Hass;
   @state() private actions: RoomAction[] = [];
+  @state() private newEntity = "";
   @state() private dirtyActions = false;
 
   willUpdate(changed: Map<string, unknown>): void {
@@ -213,6 +215,57 @@ export class UaRoomPanel extends LitElement {
             ${role === "power" ? this.room.actions.map((a) => html`<option value=${"action:" + a.id} ?selected=${setup.role_overrides[role] === "action:" + a.id}>${a.name}</option>`) : nothing}
           </select>
         </div>`)}
+      </div>`;
+  }
+
+  private renderLights(): TemplateResult {
+    const lights = this.room.setup!.lights;
+    const exclude = new Set(lights.exclude);
+    const save = (enabled: boolean, excluded: Set<string>) => this.save({ lights: { enabled, exclude: [...excluded] } });
+    return html`<h3>${t("lights.setup")}</h3>
+      <div class="note">${t("lights.setup_note")}</div>
+      <div class="list" data-setup="lights">
+        <label class="row"><div class="grow">${t("lights.show")}</div>
+          <input type="checkbox" style="width:auto" .checked=${lights.enabled} @change=${(e: Event) => save((e.target as HTMLInputElement).checked, exclude)} /></label>
+        ${lights.found.length
+          ? lights.found.map((l) => html`<label class="row" style=${lights.enabled ? "" : "opacity:.45"}>
+              ${icon(l.icon)}<div class="grow">${l.name}<div class="sub">${l.entity_id}</div></div>
+              <input type="checkbox" style="width:auto" ?disabled=${!lights.enabled} .checked=${!exclude.has(l.entity_id)} @change=${(e: Event) => {
+                const next = new Set(exclude);
+                if ((e.target as HTMLInputElement).checked) next.delete(l.entity_id);
+                else next.add(l.entity_id);
+                void save(lights.enabled, next);
+              }} /></label>`)
+          : html`<div class="row"><div class="grow note">${t("lights.none")}</div></div>`}
+      </div>`;
+  }
+
+  private renderControls(): TemplateResult {
+    const current = this.room.setup!.entities;
+    const states = this.hass?.states ?? {};
+    const name = (id: string) => String(states[id]?.attributes?.friendly_name ?? id);
+    const add = () => {
+      const id = this.newEntity.trim();
+      if (!/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id) || current.includes(id)) return;
+      this.newEntity = "";
+      void this.save({ entities: [...current, id] });
+    };
+    const options = Object.keys(states).filter((id) => !current.includes(id)).sort();
+    return html`<h3>${t("controls.setup")}</h3>
+      <div class="note">${t("controls.setup_note")}</div>
+      <div class="list" data-setup="controls">
+        ${current.map((id, i) => html`<div class="row">
+          <div class="grow">${name(id)}<div class="sub">${id}</div></div>
+          <button class="icon-btn" title=${t("layout.up")} ?disabled=${i === 0} @click=${() => { const n = [...current]; n.splice(i - 1, 0, ...n.splice(i, 1)); void this.save({ entities: n }); }}>${icon("mdi:arrow-up")}</button>
+          <button class="icon-btn" title=${t("delete")} @click=${() => this.save({ entities: current.filter((x) => x !== id) })}>${icon("mdi:close")}</button>
+        </div>`)}
+        <div class="row">
+          <input list="ua-entities" placeholder="switch.kettle" aria-label=${t("controls.pick")} .value=${this.newEntity}
+            @input=${(e: InputEvent) => (this.newEntity = (e.target as HTMLInputElement).value)}
+            @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter") add(); }} />
+          <datalist id="ua-entities">${options.map((id) => html`<option value=${id}>${name(id)}</option>`)}</datalist>
+          <button class="action primary" ?disabled=${!this.newEntity.trim()} @click=${add}>${t("controls.add")}</button>
+        </div>
       </div>`;
   }
 
@@ -277,7 +330,7 @@ export class UaRoomPanel extends LitElement {
 
   render(): TemplateResult {
     if (!this.room.setup || !this.room.permissions.edit) return html``;
-    return html`${this.renderRoles()}${this.renderActions()}${this.renderReceivers()}
+    return html`${this.renderRoles()}${this.renderLights()}${this.renderControls()}${this.renderActions()}${this.renderReceivers()}
       <h3>${t("layout.template")}</h3>
       <div class="list"><div class="row"><div class="grow">Room default</div>
         <select style="max-width:55%" @change=${(e: Event) => this.save({ default_template: (e.target as HTMLSelectElement).value || null })}>
