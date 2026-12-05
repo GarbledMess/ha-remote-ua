@@ -142,7 +142,9 @@ async def test_fire_tv_over_adb(
     await manager.async_send(hass_admin_user, device["id"], "app_netflix", ctx)
     await manager.async_send(hass_admin_user, device["id"], "power_on", ctx)
     await hass.async_block_till_done()
-    assert calls.calls == [
+    # Opening the setup also looks for installed apps, which isn't a key press.
+    sent = [c for c in calls.calls if "pm list packages" not in c[1].get("command", "")]
+    assert sent == [
         ("remote.send_command", {"entity_id": remote, "command": ["input keyevent 19"]}),
         ("remote.send_command", {"entity_id": remote, "command": ["input keyevent 7"]}),
         ("media_player.select_source", {"entity_id": media, "source": "Netflix"}),

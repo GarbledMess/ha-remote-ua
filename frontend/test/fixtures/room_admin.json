@@ -7,12 +7,12 @@
    "steps": [
     {
      "command": "power",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "type": "command"
     },
     {
      "command": "power",
-     "device_id": "45b874de24d8",
+     "device_id": "e29a73eb24a5",
      "type": "command"
     }
    ]
@@ -23,7 +23,7 @@
   {
    "backend": "broadlink",
    "icon": "mdi:television",
-   "id": "6d3e46d547f5",
+   "id": "db10bbe28768",
    "missing": [
     "menu",
     "guide",
@@ -37,15 +37,15 @@
       {
        "available": true,
        "command": "power",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:power",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:power",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:power",
      "kind": "device",
      "role": "power"
     },
@@ -54,15 +54,15 @@
       {
        "available": true,
        "command": "input",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:import",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:input",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:input",
      "kind": "device",
      "role": "input"
     },
@@ -71,7 +71,7 @@
       {
        "available": true,
        "command": "up",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-up",
        "label": null,
        "source": "library",
@@ -80,7 +80,7 @@
       {
        "available": true,
        "command": "down",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-down",
        "label": null,
        "source": "library",
@@ -89,7 +89,7 @@
       {
        "available": true,
        "command": "left",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-left",
        "label": null,
        "source": "library",
@@ -98,7 +98,7 @@
       {
        "available": true,
        "command": "right",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-right",
        "label": null,
        "source": "library",
@@ -107,7 +107,7 @@
       {
        "available": true,
        "command": "ok",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:circle-medium",
        "label": null,
        "source": "library",
@@ -116,7 +116,7 @@
       {
        "available": true,
        "command": "back",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:arrow-left",
        "label": null,
        "source": "library",
@@ -125,15 +125,15 @@
       {
        "available": true,
        "command": "home",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:home",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:navigation",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:navigation",
      "kind": "device",
      "role": "navigation"
     },
@@ -142,7 +142,7 @@
       {
        "available": true,
        "command": "volume_up",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:volume-plus",
        "label": null,
        "source": "library",
@@ -151,7 +151,7 @@
       {
        "available": true,
        "command": "volume_down",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:volume-minus",
        "label": null,
        "source": "library",
@@ -160,15 +160,15 @@
       {
        "available": true,
        "command": "mute",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:volume-mute",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:volume",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:volume",
      "kind": "device",
      "role": "volume"
     },
@@ -177,7 +177,7 @@
       {
        "available": true,
        "command": "channel_up",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-double-up",
        "label": null,
        "source": "library",
@@ -186,15 +186,15 @@
       {
        "available": true,
        "command": "channel_down",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:chevron-double-down",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:channels",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:channels",
      "kind": "device",
      "role": "channels"
     },
@@ -203,7 +203,7 @@
       {
        "available": true,
        "command": "play_pause",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:play-pause",
        "label": null,
        "source": "library",
@@ -212,7 +212,7 @@
       {
        "available": true,
        "command": "stop",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:stop",
        "label": null,
        "source": "library",
@@ -221,7 +221,7 @@
       {
        "available": true,
        "command": "rewind",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:rewind",
        "label": null,
        "source": "library",
@@ -230,7 +230,7 @@
       {
        "available": true,
        "command": "fast_forward",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:fast-forward",
        "label": null,
        "source": "library",
@@ -239,15 +239,15 @@
       {
        "available": false,
        "command": "record",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:record",
        "label": null,
        "source": null,
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:playback",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:playback",
      "kind": "device",
      "role": "playback"
     },
@@ -256,7 +256,7 @@
       {
        "available": false,
        "command": "menu",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:menu",
        "label": null,
        "source": null,
@@ -265,7 +265,7 @@
       {
        "available": true,
        "command": "exit",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:exit-to-app",
        "label": null,
        "source": "library",
@@ -274,7 +274,7 @@
       {
        "available": true,
        "command": "info",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:information-outline",
        "label": null,
        "source": "library",
@@ -283,7 +283,7 @@
       {
        "available": false,
        "command": "guide",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:television-guide",
        "label": null,
        "source": null,
@@ -292,15 +292,15 @@
       {
        "available": true,
        "command": "settings",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:cog",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:menu",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:menu",
      "kind": "device",
      "role": "menu"
     },
@@ -309,7 +309,7 @@
       {
        "available": false,
        "command": "num_0",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-0",
        "label": null,
        "source": null,
@@ -318,7 +318,7 @@
       {
        "available": true,
        "command": "num_1",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-1",
        "label": null,
        "source": "library",
@@ -327,7 +327,7 @@
       {
        "available": true,
        "command": "num_2",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-2",
        "label": null,
        "source": "library",
@@ -336,7 +336,7 @@
       {
        "available": true,
        "command": "num_3",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-3",
        "label": null,
        "source": "library",
@@ -345,7 +345,7 @@
       {
        "available": true,
        "command": "num_4",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-4",
        "label": null,
        "source": "library",
@@ -354,7 +354,7 @@
       {
        "available": true,
        "command": "num_5",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-5",
        "label": null,
        "source": "library",
@@ -363,7 +363,7 @@
       {
        "available": true,
        "command": "num_6",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-6",
        "label": null,
        "source": "library",
@@ -372,7 +372,7 @@
       {
        "available": true,
        "command": "num_7",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-7",
        "label": null,
        "source": "library",
@@ -381,7 +381,7 @@
       {
        "available": true,
        "command": "num_8",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-8",
        "label": null,
        "source": "library",
@@ -390,15 +390,15 @@
       {
        "available": true,
        "command": "num_9",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:numeric-9",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:numbers",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:numbers",
      "kind": "device",
      "role": "numbers"
     },
@@ -407,7 +407,7 @@
       {
        "available": true,
        "command": "power_off",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:power-off",
        "label": null,
        "source": "library",
@@ -416,7 +416,7 @@
       {
        "available": true,
        "command": "power_on",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:power-on",
        "label": null,
        "source": "library",
@@ -425,7 +425,7 @@
       {
        "available": true,
        "command": "red",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -434,7 +434,7 @@
       {
        "available": true,
        "command": "green",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -443,7 +443,7 @@
       {
        "available": true,
        "command": "yellow",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -452,7 +452,7 @@
       {
        "available": true,
        "command": "blue",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -461,7 +461,7 @@
       {
        "available": true,
        "command": "previous_channel",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -470,7 +470,7 @@
       {
        "available": true,
        "command": "hdmi_1",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -479,7 +479,7 @@
       {
        "available": true,
        "command": "hdmi_2",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -488,7 +488,7 @@
       {
        "available": true,
        "command": "hdmi_3",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -497,7 +497,7 @@
       {
        "available": true,
        "command": "hdmi_4",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -506,7 +506,7 @@
       {
        "available": true,
        "command": "browser",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -515,7 +515,7 @@
       {
        "available": true,
        "command": "tv",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -524,7 +524,7 @@
       {
        "available": true,
        "command": "ad_subtitle",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
@@ -533,15 +533,15 @@
       {
        "available": true,
        "command": "e_manual",
-       "device_id": "6d3e46d547f5",
+       "device_id": "db10bbe28768",
        "icon": "mdi:remote",
        "label": null,
        "source": "library",
        "wide": false
       }
      ],
-     "device_id": "6d3e46d547f5",
-     "id": "6d3e46d547f5:more",
+     "device_id": "db10bbe28768",
+     "id": "db10bbe28768:more",
      "kind": "device",
      "role": "more"
     }
@@ -551,7 +551,7 @@
   {
    "backend": "broadlink",
    "icon": "mdi:soundbar",
-   "id": "45b874de24d8",
+   "id": "e29a73eb24a5",
    "missing": [
     "sound_mode",
     "bass_up",
@@ -564,15 +564,15 @@
       {
        "available": true,
        "command": "power",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:power",
        "label": null,
        "source": "pasted",
        "wide": false
       }
      ],
-     "device_id": "45b874de24d8",
-     "id": "45b874de24d8:power",
+     "device_id": "e29a73eb24a5",
+     "id": "e29a73eb24a5:power",
      "kind": "device",
      "role": "power"
     },
@@ -581,15 +581,15 @@
       {
        "available": true,
        "command": "input",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:import",
        "label": null,
        "source": "pasted",
        "wide": false
       }
      ],
-     "device_id": "45b874de24d8",
-     "id": "45b874de24d8:input",
+     "device_id": "e29a73eb24a5",
+     "id": "e29a73eb24a5:input",
      "kind": "device",
      "role": "input"
     },
@@ -598,7 +598,7 @@
       {
        "available": true,
        "command": "volume_up",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:volume-plus",
        "label": null,
        "source": "pasted",
@@ -607,7 +607,7 @@
       {
        "available": true,
        "command": "volume_down",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:volume-minus",
        "label": null,
        "source": "pasted",
@@ -616,7 +616,7 @@
       {
        "available": true,
        "command": "mute",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:volume-mute",
        "label": null,
        "source": "pasted",
@@ -625,7 +625,7 @@
       {
        "available": false,
        "command": "sound_mode",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:surround-sound",
        "label": null,
        "source": null,
@@ -634,7 +634,7 @@
       {
        "available": false,
        "command": "bass_up",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:plus-circle-outline",
        "label": null,
        "source": null,
@@ -643,15 +643,15 @@
       {
        "available": false,
        "command": "bass_down",
-       "device_id": "45b874de24d8",
+       "device_id": "e29a73eb24a5",
        "icon": "mdi:minus-circle-outline",
        "label": null,
        "source": null,
        "wide": false
       }
      ],
-     "device_id": "45b874de24d8",
-     "id": "45b874de24d8:volume",
+     "device_id": "e29a73eb24a5",
+     "id": "e29a73eb24a5:volume",
      "kind": "device",
      "role": "volume"
     }
@@ -661,7 +661,7 @@
   {
    "backend": "network",
    "icon": "mdi:cast",
-   "id": "2cd21f6dc348",
+   "id": "1dd7a7d6d12f",
    "missing": [],
    "name": "Fire TV",
    "remote": [
@@ -670,15 +670,15 @@
       {
        "available": true,
        "command": "power",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:power",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:power",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:power",
      "kind": "device",
      "role": "power"
     },
@@ -687,15 +687,15 @@
       {
        "available": true,
        "command": "input",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:import",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:input",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:input",
      "kind": "device",
      "role": "input"
     },
@@ -704,7 +704,7 @@
       {
        "available": true,
        "command": "up",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-up",
        "label": null,
        "source": "network",
@@ -713,7 +713,7 @@
       {
        "available": true,
        "command": "down",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-down",
        "label": null,
        "source": "network",
@@ -722,7 +722,7 @@
       {
        "available": true,
        "command": "left",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-left",
        "label": null,
        "source": "network",
@@ -731,7 +731,7 @@
       {
        "available": true,
        "command": "right",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-right",
        "label": null,
        "source": "network",
@@ -740,7 +740,7 @@
       {
        "available": true,
        "command": "ok",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:circle-medium",
        "label": null,
        "source": "network",
@@ -749,7 +749,7 @@
       {
        "available": true,
        "command": "back",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:arrow-left",
        "label": null,
        "source": "network",
@@ -758,15 +758,15 @@
       {
        "available": true,
        "command": "home",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:home",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:navigation",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:navigation",
      "kind": "device",
      "role": "navigation"
     },
@@ -775,7 +775,7 @@
       {
        "available": true,
        "command": "volume_up",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:volume-plus",
        "label": null,
        "source": "network",
@@ -784,7 +784,7 @@
       {
        "available": true,
        "command": "volume_down",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:volume-minus",
        "label": null,
        "source": "network",
@@ -793,15 +793,15 @@
       {
        "available": true,
        "command": "mute",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:volume-mute",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:volume",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:volume",
      "kind": "device",
      "role": "volume"
     },
@@ -810,7 +810,7 @@
       {
        "available": true,
        "command": "channel_up",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-double-up",
        "label": null,
        "source": "network",
@@ -819,15 +819,15 @@
       {
        "available": true,
        "command": "channel_down",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:chevron-double-down",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:channels",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:channels",
      "kind": "device",
      "role": "channels"
     },
@@ -836,7 +836,7 @@
       {
        "available": true,
        "command": "play_pause",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:play-pause",
        "label": null,
        "source": "network",
@@ -845,7 +845,7 @@
       {
        "available": true,
        "command": "stop",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:stop",
        "label": null,
        "source": "network",
@@ -854,7 +854,7 @@
       {
        "available": true,
        "command": "rewind",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:rewind",
        "label": null,
        "source": "network",
@@ -863,7 +863,7 @@
       {
        "available": true,
        "command": "fast_forward",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:fast-forward",
        "label": null,
        "source": "network",
@@ -872,7 +872,7 @@
       {
        "available": true,
        "command": "previous",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:skip-previous",
        "label": null,
        "source": "network",
@@ -881,7 +881,7 @@
       {
        "available": true,
        "command": "next",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:skip-next",
        "label": null,
        "source": "network",
@@ -890,15 +890,15 @@
       {
        "available": true,
        "command": "record",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:record",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:playback",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:playback",
      "kind": "device",
      "role": "playback"
     },
@@ -907,7 +907,7 @@
       {
        "available": true,
        "command": "menu",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:menu",
        "label": null,
        "source": "network",
@@ -916,7 +916,7 @@
       {
        "available": true,
        "command": "exit",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:exit-to-app",
        "label": null,
        "source": "network",
@@ -925,7 +925,7 @@
       {
        "available": true,
        "command": "info",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:information-outline",
        "label": null,
        "source": "network",
@@ -934,7 +934,7 @@
       {
        "available": true,
        "command": "guide",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:television-guide",
        "label": null,
        "source": "network",
@@ -943,15 +943,15 @@
       {
        "available": true,
        "command": "settings",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:cog",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:menu",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:menu",
      "kind": "device",
      "role": "menu"
     },
@@ -960,7 +960,7 @@
       {
        "available": true,
        "command": "num_0",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-0",
        "label": null,
        "source": "network",
@@ -969,7 +969,7 @@
       {
        "available": true,
        "command": "num_1",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-1",
        "label": null,
        "source": "network",
@@ -978,7 +978,7 @@
       {
        "available": true,
        "command": "num_2",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-2",
        "label": null,
        "source": "network",
@@ -987,7 +987,7 @@
       {
        "available": true,
        "command": "num_3",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-3",
        "label": null,
        "source": "network",
@@ -996,7 +996,7 @@
       {
        "available": true,
        "command": "num_4",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-4",
        "label": null,
        "source": "network",
@@ -1005,7 +1005,7 @@
       {
        "available": true,
        "command": "num_5",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-5",
        "label": null,
        "source": "network",
@@ -1014,7 +1014,7 @@
       {
        "available": true,
        "command": "num_6",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-6",
        "label": null,
        "source": "network",
@@ -1023,7 +1023,7 @@
       {
        "available": true,
        "command": "num_7",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-7",
        "label": null,
        "source": "network",
@@ -1032,7 +1032,7 @@
       {
        "available": true,
        "command": "num_8",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-8",
        "label": null,
        "source": "network",
@@ -1041,15 +1041,15 @@
       {
        "available": true,
        "command": "num_9",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:numeric-9",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:numbers",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:numbers",
      "kind": "device",
      "role": "numbers"
     },
@@ -1058,35 +1058,35 @@
       {
        "available": true,
        "command": "app_netflix",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:netflix",
        "label": "Netflix",
        "source": "network",
        "wide": false
       },
       {
        "available": true,
-       "command": "app_prime_video",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "command": "app_amazon_video",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:play-box-outline",
        "label": "Prime Video",
        "source": "network",
        "wide": false
       },
       {
        "available": true,
-       "command": "app_youtube",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "command": "app_com_amazon_firetv_youtube",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:youtube",
        "label": "YouTube",
        "source": "network",
        "wide": false
       },
       {
        "available": true,
-       "command": "app_disney",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "command": "app_com_disney_disneyplus",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:castle",
        "label": "Disney+",
        "source": "network",
        "wide": false
@@ -1094,24 +1094,24 @@
       {
        "available": true,
        "command": "app_plex",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:plex",
        "label": "Plex",
        "source": "network",
        "wide": false
       },
       {
        "available": true,
-       "command": "app_bbc_iplayer",
-       "device_id": "2cd21f6dc348",
-       "icon": "mdi:application-outline",
+       "command": "app_bbc_iplayer_android",
+       "device_id": "1dd7a7d6d12f",
+       "icon": "mdi:television-classic",
        "label": "BBC iPlayer",
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:apps",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:apps",
      "kind": "device",
      "role": "apps"
     },
@@ -1120,7 +1120,7 @@
       {
        "available": true,
        "command": "power_on",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:power-on",
        "label": null,
        "source": "network",
@@ -1129,15 +1129,15 @@
       {
        "available": true,
        "command": "power_off",
-       "device_id": "2cd21f6dc348",
+       "device_id": "1dd7a7d6d12f",
        "icon": "mdi:power-off",
        "label": null,
        "source": "network",
        "wide": false
       }
      ],
-     "device_id": "2cd21f6dc348",
-     "id": "2cd21f6dc348:more",
+     "device_id": "1dd7a7d6d12f",
+     "id": "1dd7a7d6d12f:more",
      "kind": "device",
      "role": "more"
     }
@@ -1146,10 +1146,10 @@
   }
  ],
  "focus": {
-  "device_id": "2cd21f6dc348",
+  "device_id": "1dd7a7d6d12f",
   "options": [
-   "6d3e46d547f5",
-   "2cd21f6dc348"
+   "db10bbe28768",
+   "1dd7a7d6d12f"
   ]
  },
  "layout": {
@@ -1211,15 +1211,15 @@
   "learn": true
  },
  "roles": {
-  "apps": "2cd21f6dc348",
-  "channels": "6d3e46d547f5",
-  "input": "6d3e46d547f5",
-  "menu": "2cd21f6dc348",
-  "navigation": "2cd21f6dc348",
-  "numbers": "6d3e46d547f5",
-  "playback": "2cd21f6dc348",
-  "power": "6d3e46d547f5",
-  "volume": "6d3e46d547f5"
+  "apps": "1dd7a7d6d12f",
+  "channels": "db10bbe28768",
+  "input": "db10bbe28768",
+  "menu": "1dd7a7d6d12f",
+  "navigation": "1dd7a7d6d12f",
+  "numbers": "db10bbe28768",
+  "playback": "1dd7a7d6d12f",
+  "power": "db10bbe28768",
+  "volume": "db10bbe28768"
  },
  "sections": [
   {
@@ -1239,14 +1239,14 @@
     {
      "available": true,
      "command": "power",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:power",
      "label": null,
      "source": "library",
      "wide": false
     }
    ],
-   "device_id": "6d3e46d547f5",
+   "device_id": "db10bbe28768",
    "id": "power",
    "kind": "role",
    "role": "power",
@@ -1257,14 +1257,14 @@
     {
      "available": true,
      "command": "input",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:import",
      "label": null,
      "source": "library",
      "wide": false
     }
    ],
-   "device_id": "6d3e46d547f5",
+   "device_id": "db10bbe28768",
    "id": "input",
    "kind": "role",
    "role": "input",
@@ -1285,7 +1285,7 @@
     {
      "available": true,
      "command": "up",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:chevron-up",
      "label": null,
      "source": "network",
@@ -1294,7 +1294,7 @@
     {
      "available": true,
      "command": "down",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:chevron-down",
      "label": null,
      "source": "network",
@@ -1303,7 +1303,7 @@
     {
      "available": true,
      "command": "left",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:chevron-left",
      "label": null,
      "source": "network",
@@ -1312,7 +1312,7 @@
     {
      "available": true,
      "command": "right",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:chevron-right",
      "label": null,
      "source": "network",
@@ -1321,7 +1321,7 @@
     {
      "available": true,
      "command": "ok",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:circle-medium",
      "label": null,
      "source": "network",
@@ -1330,7 +1330,7 @@
     {
      "available": true,
      "command": "back",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:arrow-left",
      "label": null,
      "source": "network",
@@ -1339,14 +1339,14 @@
     {
      "available": true,
      "command": "home",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:home",
      "label": null,
      "source": "network",
      "wide": false
     }
    ],
-   "device_id": "2cd21f6dc348",
+   "device_id": "1dd7a7d6d12f",
    "id": "navigation",
    "kind": "role",
    "role": "navigation",
@@ -1357,7 +1357,7 @@
     {
      "available": true,
      "command": "volume_up",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:volume-plus",
      "label": null,
      "source": "library",
@@ -1366,7 +1366,7 @@
     {
      "available": true,
      "command": "volume_down",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:volume-minus",
      "label": null,
      "source": "library",
@@ -1375,14 +1375,14 @@
     {
      "available": true,
      "command": "mute",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:volume-mute",
      "label": null,
      "source": "library",
      "wide": false
     }
    ],
-   "device_id": "6d3e46d547f5",
+   "device_id": "db10bbe28768",
    "id": "volume",
    "kind": "role",
    "role": "volume",
@@ -1393,7 +1393,7 @@
     {
      "available": true,
      "command": "channel_up",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:chevron-double-up",
      "label": null,
      "source": "library",
@@ -1402,14 +1402,14 @@
     {
      "available": true,
      "command": "channel_down",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:chevron-double-down",
      "label": null,
      "source": "library",
      "wide": false
     }
    ],
-   "device_id": "6d3e46d547f5",
+   "device_id": "db10bbe28768",
    "id": "channels",
    "kind": "role",
    "role": "channels",
@@ -1420,7 +1420,7 @@
     {
      "available": true,
      "command": "play_pause",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:play-pause",
      "label": null,
      "source": "network",
@@ -1429,7 +1429,7 @@
     {
      "available": true,
      "command": "stop",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:stop",
      "label": null,
      "source": "network",
@@ -1438,7 +1438,7 @@
     {
      "available": true,
      "command": "rewind",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:rewind",
      "label": null,
      "source": "network",
@@ -1447,7 +1447,7 @@
     {
      "available": true,
      "command": "fast_forward",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:fast-forward",
      "label": null,
      "source": "network",
@@ -1456,7 +1456,7 @@
     {
      "available": true,
      "command": "previous",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:skip-previous",
      "label": null,
      "source": "network",
@@ -1465,7 +1465,7 @@
     {
      "available": true,
      "command": "next",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:skip-next",
      "label": null,
      "source": "network",
@@ -1474,14 +1474,14 @@
     {
      "available": true,
      "command": "record",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:record",
      "label": null,
      "source": "network",
      "wide": false
     }
    ],
-   "device_id": "2cd21f6dc348",
+   "device_id": "1dd7a7d6d12f",
    "id": "playback",
    "kind": "role",
    "role": "playback",
@@ -1492,7 +1492,7 @@
     {
      "available": true,
      "command": "menu",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:menu",
      "label": null,
      "source": "network",
@@ -1501,7 +1501,7 @@
     {
      "available": true,
      "command": "exit",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:exit-to-app",
      "label": null,
      "source": "network",
@@ -1510,7 +1510,7 @@
     {
      "available": true,
      "command": "info",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:information-outline",
      "label": null,
      "source": "network",
@@ -1519,7 +1519,7 @@
     {
      "available": true,
      "command": "guide",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:television-guide",
      "label": null,
      "source": "network",
@@ -1528,14 +1528,14 @@
     {
      "available": true,
      "command": "settings",
-     "device_id": "2cd21f6dc348",
+     "device_id": "1dd7a7d6d12f",
      "icon": "mdi:cog",
      "label": null,
      "source": "network",
      "wide": false
     }
    ],
-   "device_id": "2cd21f6dc348",
+   "device_id": "1dd7a7d6d12f",
    "id": "menu",
    "kind": "role",
    "role": "menu",
@@ -1546,7 +1546,7 @@
     {
      "available": false,
      "command": "num_0",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-0",
      "label": null,
      "source": null,
@@ -1555,7 +1555,7 @@
     {
      "available": true,
      "command": "num_1",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-1",
      "label": null,
      "source": "library",
@@ -1564,7 +1564,7 @@
     {
      "available": true,
      "command": "num_2",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-2",
      "label": null,
      "source": "library",
@@ -1573,7 +1573,7 @@
     {
      "available": true,
      "command": "num_3",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-3",
      "label": null,
      "source": "library",
@@ -1582,7 +1582,7 @@
     {
      "available": true,
      "command": "num_4",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-4",
      "label": null,
      "source": "library",
@@ -1591,7 +1591,7 @@
     {
      "available": true,
      "command": "num_5",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-5",
      "label": null,
      "source": "library",
@@ -1600,7 +1600,7 @@
     {
      "available": true,
      "command": "num_6",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-6",
      "label": null,
      "source": "library",
@@ -1609,7 +1609,7 @@
     {
      "available": true,
      "command": "num_7",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-7",
      "label": null,
      "source": "library",
@@ -1618,7 +1618,7 @@
     {
      "available": true,
      "command": "num_8",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-8",
      "label": null,
      "source": "library",
@@ -1627,14 +1627,14 @@
     {
      "available": true,
      "command": "num_9",
-     "device_id": "6d3e46d547f5",
+     "device_id": "db10bbe28768",
      "icon": "mdi:numeric-9",
      "label": null,
      "source": "library",
      "wide": false
     }
    ],
-   "device_id": "6d3e46d547f5",
+   "device_id": "db10bbe28768",
    "id": "numbers",
    "kind": "role",
    "role": "numbers",
@@ -1645,35 +1645,35 @@
     {
      "available": true,
      "command": "app_netflix",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:netflix",
      "label": "Netflix",
      "source": "network",
      "wide": false
     },
     {
      "available": true,
-     "command": "app_prime_video",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "command": "app_amazon_video",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:play-box-outline",
      "label": "Prime Video",
      "source": "network",
      "wide": false
     },
     {
      "available": true,
-     "command": "app_youtube",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "command": "app_com_amazon_firetv_youtube",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:youtube",
      "label": "YouTube",
      "source": "network",
      "wide": false
     },
     {
      "available": true,
-     "command": "app_disney",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "command": "app_com_disney_disneyplus",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:castle",
      "label": "Disney+",
      "source": "network",
      "wide": false
@@ -1681,23 +1681,23 @@
     {
      "available": true,
      "command": "app_plex",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:plex",
      "label": "Plex",
      "source": "network",
      "wide": false
     },
     {
      "available": true,
-     "command": "app_bbc_iplayer",
-     "device_id": "2cd21f6dc348",
-     "icon": "mdi:application-outline",
+     "command": "app_bbc_iplayer_android",
+     "device_id": "1dd7a7d6d12f",
+     "icon": "mdi:television-classic",
      "label": "BBC iPlayer",
      "source": "network",
      "wide": false
     }
    ],
-   "device_id": "2cd21f6dc348",
+   "device_id": "1dd7a7d6d12f",
    "id": "apps",
    "kind": "role",
    "role": "apps",
@@ -1748,7 +1748,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138742+00:00"
+      "updated": "2026-12-05T19:32:56.770250+00:00"
      },
      "back": {
       "label": "Samsung32 0x07 / 0x58",
@@ -1758,7 +1758,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138439+00:00"
+      "updated": "2026-12-05T19:32:56.769885+00:00"
      },
      "blue": {
       "label": "Samsung32 0x07 / 0x16",
@@ -1768,7 +1768,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138474+00:00"
+      "updated": "2026-12-05T19:32:56.769922+00:00"
      },
      "browser": {
       "label": "Samsung32 0x07 / 0x37",
@@ -1778,7 +1778,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138721+00:00"
+      "updated": "2026-12-05T19:32:56.770226+00:00"
      },
      "channel_down": {
       "label": "Samsung32 0x07 / 0x10",
@@ -1788,7 +1788,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138531+00:00"
+      "updated": "2026-12-05T19:32:56.769989+00:00"
      },
      "channel_up": {
       "label": "Samsung32 0x07 / 0x12",
@@ -1798,7 +1798,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138524+00:00"
+      "updated": "2026-12-05T19:32:56.769982+00:00"
      },
      "down": {
       "label": "Samsung32 0x07 / 0x61",
@@ -1808,7 +1808,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138485+00:00"
+      "updated": "2026-12-05T19:32:56.769936+00:00"
      },
      "e_manual": {
       "label": "Samsung32 0x07 / 0x3F",
@@ -1818,7 +1818,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138753+00:00"
+      "updated": "2026-12-05T19:32:56.770262+00:00"
      },
      "exit": {
       "label": "Samsung32 0x07 / 0x2D",
@@ -1828,7 +1828,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138434+00:00"
+      "updated": "2026-12-05T19:32:56.769879+00:00"
      },
      "fast_forward": {
       "label": "Samsung32 0x07 / 0x48",
@@ -1838,7 +1838,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138691+00:00"
+      "updated": "2026-12-05T19:32:56.770188+00:00"
      },
      "green": {
       "label": "Samsung32 0x07 / 0x14",
@@ -1848,7 +1848,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138463+00:00"
+      "updated": "2026-12-05T19:32:56.769900+00:00"
      },
      "hdmi_1": {
       "label": "Samsung32 0x07 / 0xE9",
@@ -1858,7 +1858,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138544+00:00"
+      "updated": "2026-12-05T19:32:56.770003+00:00"
      },
      "hdmi_2": {
       "label": "Samsung32 0x07 / 0xBE",
@@ -1868,7 +1868,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138551+00:00"
+      "updated": "2026-12-05T19:32:56.770011+00:00"
      },
      "hdmi_3": {
       "label": "Samsung32 0x07 / 0xC2",
@@ -1878,7 +1878,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138558+00:00"
+      "updated": "2026-12-05T19:32:56.770019+00:00"
      },
      "hdmi_4": {
       "label": "Samsung32 0x07 / 0xC5",
@@ -1888,7 +1888,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138565+00:00"
+      "updated": "2026-12-05T19:32:56.770031+00:00"
      },
      "home": {
       "label": "Samsung32 0x07 / 0x79",
@@ -1898,7 +1898,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138443+00:00"
+      "updated": "2026-12-05T19:32:56.769890+00:00"
      },
      "info": {
       "label": "Samsung32 0x07 / 0x1F",
@@ -1908,7 +1908,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138429+00:00"
+      "updated": "2026-12-05T19:32:56.769873+00:00"
      },
      "input": {
       "label": "Samsung32 0x07 / 0x01",
@@ -1918,7 +1918,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138419+00:00"
+      "updated": "2026-12-05T19:32:56.769862+00:00"
      },
      "left": {
       "label": "Samsung32 0x07 / 0x65",
@@ -1928,7 +1928,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138490+00:00"
+      "updated": "2026-12-05T19:32:56.769942+00:00"
      },
      "mute": {
       "label": "Samsung32 0x07 / 0x0F",
@@ -1938,7 +1938,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138508+00:00"
+      "updated": "2026-12-05T19:32:56.769960+00:00"
      },
      "num_1": {
       "label": "Samsung32 0x07 / 0x04",
@@ -1948,7 +1948,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138579+00:00"
+      "updated": "2026-12-05T19:32:56.770048+00:00"
      },
      "num_2": {
       "label": "Samsung32 0x07 / 0x05",
@@ -1958,7 +1958,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138586+00:00"
+      "updated": "2026-12-05T19:32:56.770056+00:00"
      },
      "num_3": {
       "label": "Samsung32 0x07 / 0x06",
@@ -1968,7 +1968,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138594+00:00"
+      "updated": "2026-12-05T19:32:56.770065+00:00"
      },
      "num_4": {
       "label": "Samsung32 0x07 / 0x08",
@@ -1978,7 +1978,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138604+00:00"
+      "updated": "2026-12-05T19:32:56.770074+00:00"
      },
      "num_5": {
       "label": "Samsung32 0x07 / 0x09",
@@ -1988,7 +1988,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138612+00:00"
+      "updated": "2026-12-05T19:32:56.770083+00:00"
      },
      "num_6": {
       "label": "Samsung32 0x07 / 0x0A",
@@ -1998,7 +1998,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138622+00:00"
+      "updated": "2026-12-05T19:32:56.770092+00:00"
      },
      "num_7": {
       "label": "Samsung32 0x07 / 0x0C",
@@ -2008,7 +2008,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138639+00:00"
+      "updated": "2026-12-05T19:32:56.770103+00:00"
      },
      "num_8": {
       "label": "Samsung32 0x07 / 0x0D",
@@ -2018,7 +2018,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138652+00:00"
+      "updated": "2026-12-05T19:32:56.770112+00:00"
      },
      "num_9": {
       "label": "Samsung32 0x07 / 0x0E",
@@ -2028,7 +2028,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138661+00:00"
+      "updated": "2026-12-05T19:32:56.770122+00:00"
      },
      "ok": {
       "label": "Samsung32 0x07 / 0x68",
@@ -2038,7 +2038,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138503+00:00"
+      "updated": "2026-12-05T19:32:56.769954+00:00"
      },
      "play_pause": {
       "label": "Samsung32 0x07 / 0x47",
@@ -2048,7 +2048,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138670+00:00"
+      "updated": "2026-12-05T19:32:56.770133+00:00"
      },
      "power": {
       "label": "Samsung32 0x07 / 0x02",
@@ -2058,7 +2058,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138361+00:00"
+      "updated": "2026-12-05T19:32:56.769800+00:00"
      },
      "power_off": {
       "label": "Samsung32 0x07 / 0x98",
@@ -2068,7 +2068,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138401+00:00"
+      "updated": "2026-12-05T19:32:56.769832+00:00"
      },
      "power_on": {
       "label": "Samsung32 0x07 / 0x99",
@@ -2078,7 +2078,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138412+00:00"
+      "updated": "2026-12-05T19:32:56.769854+00:00"
      },
      "previous_channel": {
       "label": "Samsung32 0x07 / 0x13",
@@ -2088,7 +2088,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138536+00:00"
+      "updated": "2026-12-05T19:32:56.769995+00:00"
      },
      "red": {
       "label": "Samsung32 0x07 / 0x6C",
@@ -2098,7 +2098,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138456+00:00"
+      "updated": "2026-12-05T19:32:56.769894+00:00"
      },
      "rewind": {
       "label": "Samsung32 0x07 / 0x45",
@@ -2108,7 +2108,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138701+00:00"
+      "updated": "2026-12-05T19:32:56.770200+00:00"
      },
      "right": {
       "label": "Samsung32 0x07 / 0x62",
@@ -2118,7 +2118,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138497+00:00"
+      "updated": "2026-12-05T19:32:56.769948+00:00"
      },
      "settings": {
       "label": "Samsung32 0x07 / 0x1A",
@@ -2128,7 +2128,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138424+00:00"
+      "updated": "2026-12-05T19:32:56.769868+00:00"
      },
      "stop": {
       "label": "Samsung32 0x07 / 0x46",
@@ -2138,7 +2138,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138680+00:00"
+      "updated": "2026-12-05T19:32:56.770171+00:00"
      },
      "tv": {
       "label": "Samsung32 0x07 / 0x1B",
@@ -2148,7 +2148,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138731+00:00"
+      "updated": "2026-12-05T19:32:56.770239+00:00"
      },
      "up": {
       "label": "Samsung32 0x07 / 0x60",
@@ -2158,7 +2158,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138480+00:00"
+      "updated": "2026-12-05T19:32:56.769929+00:00"
      },
      "volume_down": {
       "label": "Samsung32 0x07 / 0x0B",
@@ -2168,7 +2168,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138519+00:00"
+      "updated": "2026-12-05T19:32:56.769976+00:00"
      },
      "volume_up": {
       "label": "Samsung32 0x07 / 0x07",
@@ -2178,7 +2178,7 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138514+00:00"
+      "updated": "2026-12-05T19:32:56.769969+00:00"
      },
      "yellow": {
       "label": "Samsung32 0x07 / 0x15",
@@ -2188,14 +2188,15 @@
        "set_id": "ha_core:samsung.tv.SamsungTVCode"
       },
       "source": "library",
-      "updated": "2026-12-05T17:21:00.138469+00:00"
+      "updated": "2026-12-05T19:32:56.769916+00:00"
      }
     },
-    "created": "2026-12-05T17:21:00.102522+00:00",
+    "created": "2026-12-05T19:32:56.736618+00:00",
     "entity_id": null,
     "extra_commands": [],
     "fallback_transmitter": null,
-    "id": "6d3e46d547f5",
+    "fast_keys": [],
+    "id": "db10bbe28768",
     "name": "TV",
     "transmitter": "remote.living_room",
     "type": "tv"
@@ -2209,64 +2210,95 @@
      "input": {
       "label": "NEC 0x87EE / 0x0014",
       "source": "pasted",
-      "updated": "2026-12-05T17:21:00.138958+00:00"
+      "updated": "2026-12-05T19:32:56.770495+00:00"
      },
      "mute": {
       "label": "NEC 0x87EE / 0x0013",
       "source": "pasted",
-      "updated": "2026-12-05T17:21:00.138941+00:00"
+      "updated": "2026-12-05T19:32:56.770465+00:00"
      },
      "power": {
       "label": "NEC 0x87EE / 0x0010",
       "source": "pasted",
-      "updated": "2026-12-05T17:21:00.138867+00:00"
+      "updated": "2026-12-05T19:32:56.770376+00:00"
      },
      "volume_down": {
       "label": "NEC 0x87EE / 0x0012",
       "source": "pasted",
-      "updated": "2026-12-05T17:21:00.138922+00:00"
+      "updated": "2026-12-05T19:32:56.770442+00:00"
      },
      "volume_up": {
       "label": "NEC 0x87EE / 0x0011",
       "source": "pasted",
-      "updated": "2026-12-05T17:21:00.138900+00:00"
+      "updated": "2026-12-05T19:32:56.770414+00:00"
      }
     },
-    "created": "2026-12-05T17:21:00.102590+00:00",
+    "created": "2026-12-05T19:32:56.736683+00:00",
     "entity_id": null,
     "extra_commands": [],
     "fallback_transmitter": null,
-    "id": "45b874de24d8",
+    "fast_keys": [],
+    "id": "e29a73eb24a5",
     "name": "Soundbar",
     "transmitter": "infrared.living_room_blaster",
     "type": "soundbar"
    },
    {
+    "app_icons": {
+     "Amazon Video": "mdi:play-box-outline",
+     "Netflix": "mdi:netflix",
+     "Plex": "mdi:plex",
+     "bbc.iplayer.android": "mdi:television-classic",
+     "com.amazon.firetv.youtube": "mdi:youtube",
+     "com.amazon.tv.launcher": "mdi:home-outline",
+     "com.disney.disneyplus": "mdi:castle"
+    },
+    "app_names": {
+     "Amazon Video": "Prime Video",
+     "Netflix": "Netflix",
+     "Plex": "Plex",
+     "bbc.iplayer.android": "BBC iPlayer",
+     "com.amazon.firetv.youtube": "YouTube",
+     "com.amazon.tv.launcher": "Home",
+     "com.disney.disneyplus": "Disney+"
+    },
     "app_sources": [
      "Netflix",
-     "Prime Video",
-     "YouTube",
-     "Disney+",
+     "Amazon Video",
+     "com.amazon.firetv.youtube",
+     "com.disney.disneyplus",
      "Plex",
-     "BBC iPlayer"
+     "bbc.iplayer.android",
+     "com.amazon.tv.launcher"
     ],
     "apps": [
      "Netflix",
-     "Prime Video",
-     "YouTube",
-     "Disney+",
+     "Amazon Video",
+     "com.amazon.firetv.youtube",
+     "com.disney.disneyplus",
      "Plex",
-     "BBC iPlayer"
+     "bbc.iplayer.android"
     ],
     "area_id": "living_room",
     "backend": "network",
     "broadlink_device": "fire_tv",
     "code_set": null,
     "commands": {
-     "app_bbc_iplayer": {
+     "app_amazon_video": {
       "action": {
        "data": {
-        "source": "BBC iPlayer"
+        "source": "Amazon Video"
+       },
+       "kind": "service",
+       "service": "media_player.select_source"
+      },
+      "label": "Prime Video",
+      "source": "network"
+     },
+     "app_bbc_iplayer_android": {
+      "action": {
+       "data": {
+        "source": "bbc.iplayer.android"
        },
        "kind": "service",
        "service": "media_player.select_source"
@@ -2274,10 +2306,21 @@
       "label": "BBC iPlayer",
       "source": "network"
      },
-     "app_disney": {
+     "app_com_amazon_firetv_youtube": {
       "action": {
        "data": {
-        "source": "Disney+"
+        "source": "com.amazon.firetv.youtube"
+       },
+       "kind": "service",
+       "service": "media_player.select_source"
+      },
+      "label": "YouTube",
+      "source": "network"
+     },
+     "app_com_disney_disneyplus": {
+      "action": {
+       "data": {
+        "source": "com.disney.disneyplus"
        },
        "kind": "service",
        "service": "media_player.select_source"
@@ -2305,28 +2348,6 @@
        "service": "media_player.select_source"
       },
       "label": "Plex",
-      "source": "network"
-     },
-     "app_prime_video": {
-      "action": {
-       "data": {
-        "source": "Prime Video"
-       },
-       "kind": "service",
-       "service": "media_player.select_source"
-      },
-      "label": "Prime Video",
-      "source": "network"
-     },
-     "app_youtube": {
-      "action": {
-       "data": {
-        "source": "YouTube"
-       },
-       "kind": "service",
-       "service": "media_player.select_source"
-      },
-      "label": "YouTube",
       "source": "network"
      },
      "back": {
@@ -2594,11 +2615,25 @@
       "source": "network"
      }
     },
-    "created": "2026-12-05T17:21:00.139802+00:00",
+    "created": "2026-12-05T19:32:56.771455+00:00",
     "entity_id": "media_player.living_room_fire_tv",
     "extra_commands": [],
     "fallback_transmitter": null,
-    "id": "2cd21f6dc348",
+    "fast_commands": [
+     "up",
+     "down",
+     "left",
+     "right",
+     "ok",
+     "back",
+     "home",
+     "menu",
+     "play_pause",
+     "rewind",
+     "fast_forward"
+    ],
+    "fast_keys": [],
+    "id": "1dd7a7d6d12f",
     "media_entity": "media_player.living_room_fire_tv",
     "name": "Fire TV",
     "platform": "androidtv",

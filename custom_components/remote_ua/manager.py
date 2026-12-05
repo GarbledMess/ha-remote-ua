@@ -20,6 +20,7 @@ from homeassistant.helpers import (
 from homeassistant.util import dt as dt_util
 
 from . import permissions as perms
+from .apps import app_display, parse_pm_list, pm_list_command
 from .backends import (
     SendError,
     async_learn_broadlink,
@@ -64,6 +65,7 @@ from .device_types import (
     slug_command,
 )
 from .discovery import async_broadlink_learned, pretty_name, type_from_name
+from .fastkeys import FAST_COMMANDS, async_adb, async_learn
 from .ircodec import IRCode, identity_label, similar
 from .layout import (
     choose_template,
@@ -118,6 +120,9 @@ class RemoteManager:
         self.storage = RemoteStorage(hass)
         self.hub = CaptureHub(hass)
         self._adopt_lock = asyncio.Lock()
+        #: Media player -> known app packages found installed on it.
+        self.installed_apps: dict[str, list[str]] = {}
+        self._scanning: set[str] = set()
         sources: list[LibrarySource] = [HACoreSource(hass)]
         if options.get(CONF_HAIR, True):
             sources.append(HairSource(hass))
@@ -813,7 +818,12 @@ class RemoteManager:
 
         Commands the user set by hand, and codes from any other source, stay.
         """
-        commands, related = network_entries(self.hass, device["entity_id"], apps)
+        commands, related = network_entries(
+            self.hass,
+            device["entity_id"],
+            apps,
+            self.installed_apps.get(device.get("media_entity") or ""),
+        )
         device["remote_entity"] = related["remote"]
         device["media_entity"] = related["media_player"]
         device["platform"] = related["platform"]
@@ -821,9 +831,9 @@ class RemoteManager:
             apps
             if apps is not None
             else [
-                c["label"]
+                c["action"]["data"]["source"]
                 for n, c in commands.items()
-                if n.startswith(APP_PREFIX) and c.get("label")
+                if n.startswith(APP_PREFIX)
             ]
         )
         kept = {
@@ -840,9 +850,62 @@ class RemoteManager:
 
     def _setup_device(self, device: dict[str, Any]) -> dict[str, Any]:
         out = _setup_device(device)
+        out["fast_keys"] = sorted(device.get("fast_keys") or {})
         if device.get("backend") == BACKEND_NETWORK:
-            out["app_sources"] = app_sources(self.hass, device.get("media_entity"))
+            media = device.get("media_entity")
+            sources = app_sources(self.hass, media, self.installed_apps.get(media or ""))
+            out["app_sources"] = sources
+            shown = sources + device.get("apps", [])
+            out["app_names"] = {s: app_display(s)[0] for s in shown}
+            out["app_icons"] = {s: app_display(s)[1] for s in shown}
+            if media and device.get("platform") == "androidtv":
+                out["fast_commands"] = list(FAST_COMMANDS)
+                if media not in self.installed_apps and media not in self._scanning:
+                    self._scanning.add(media)
+                    self.hass.async_create_background_task(
+                        self._async_scan_apps(media, device["area_id"]),
+                        f"{DOMAIN} apps on {media}",
+                    )
         return out
+
+    async def _async_scan_apps(self, media: str, area_id: str) -> None:
+        """Find which known apps an Android TV / Fire TV has installed."""
+        try:
+            output = await async_adb(self.hass, media, pm_list_command())
+        except HomeAssistantError as err:
+            _LOGGER.debug("Listing apps on %s failed: %s", media, err)
+            output = None
+        finally:
+            self._scanning.discard(media)
+        if output is None:
+            return
+        self.installed_apps[media] = parse_pm_list(output)
+        self._changed("device", area_id)
+
+    async def async_learn_fast_key(
+        self, user: User, device_id: str, command: str
+    ) -> dict[str, Any]:
+        """Watch the TV's own remote for one press, and keep it as a fast key."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        media = device.get("media_entity")
+        if device.get("platform") != "androidtv" or not media:
+            raise HomeAssistantError("fast keys need an Android TV / Fire TV media player")
+        if command not in FAST_COMMANDS:
+            raise HomeAssistantError(f"{command} can't be a fast key")
+        learned = await async_learn(self.hass, media)
+        if learned is None:
+            return {"learned": False}
+        device.setdefault("fast_keys", {})[command] = learned
+        self._changed("device", device["area_id"])
+        return {"learned": True, "device": learned["name"]}
+
+    def forget_fast_keys(self, user: User, device_id: str) -> None:
+        """Go back to sending every key with ``input keyevent``."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        device.pop("fast_keys", None)
+        self._changed("device", device["area_id"])
 
     def set_network_command(
         self, user: User, device_id: str, command: str, action: dict[str, Any]
@@ -1338,7 +1401,9 @@ def _setup_device(device: dict[str, Any]) -> dict[str, Any]:
             if identity is not None:
                 out["label"] = identity_label(identity)
         commands[name] = out
-    return {k: v for k, v in device.items() if k != "commands"} | {"commands": commands}
+    return {k: v for k, v in device.items() if k not in ("commands", "fast_keys")} | {
+        "commands": commands
+    }
 
 
 def _codes_match(a: IRCode, b: IRCode) -> bool:

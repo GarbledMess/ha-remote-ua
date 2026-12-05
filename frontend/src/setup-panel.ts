@@ -21,6 +21,8 @@ export class UaDevicesPanel extends LitElement {
   @property({ attribute: false }) deviceCommands: Record<string, string[]> = {};
   @state() private open: string | null = null;
   @state() private editing: { device: string; command: string; value: string } | null = null;
+  /** Learning fast keys: which device, which key, and how each went. */
+  @state() private fast: { device: string; index: number; results: Record<string, boolean>; stopped: boolean; error?: string } | null = null;
 
   private allCommands(d: DeviceSetup): string[] {
     const base = this.deviceCommands[d.type] ?? [];
@@ -71,10 +73,11 @@ export class UaDevicesPanel extends LitElement {
                 ${d.app_sources.map((a) => html`<button class="chip ${apps.has(a) ? "on" : ""}" @click=${() => {
                   const next = d.app_sources!.filter((x) => (x === a ? !apps.has(a) : apps.has(x)));
                   void this.updateDevice(d, { apps: next });
-                }}>${a}</button>`)}
+                }}>${d.app_icons?.[a] ? icon(d.app_icons[a]) : nothing}${d.app_names?.[a] ?? a}</button>`)}
               </div>`
             : nothing}`
         : nothing}
+      ${d.fast_commands?.length ? this.renderFastKeys(d) : nothing}
       <div>
         ${commands.map((c) => {
           const e = d.commands[c];
@@ -98,6 +101,56 @@ export class UaDevicesPanel extends LitElement {
         })}
       </div>
       ${perms.edit ? html`<div class="actions-row"><button class="action danger" @click=${() => this.removeDevice(d)}>${t("device.delete")}</button></div>` : nothing}`;
+  }
+
+  private renderFastKeys(d: DeviceSetup): TemplateResult {
+    const learned = d.fast_keys ?? [];
+    const f = this.fast?.device === d.id ? this.fast : null;
+    const keys = d.fast_commands!;
+    const current = f && f.index < keys.length && !f.stopped ? keys[f.index] : null;
+    return html`<div class="fast-keys" data-fast-keys>
+      <div class="note"><b>${t("fast.title")}</b> · ${learned.length
+        ? t("fast.some", { keys: learned.map((c) => commandLabel(c)).join(", ") })
+        : t("fast.none")}</div>
+      ${f
+        ? html`<div class="actions-row fast-progress">
+            ${keys.map((c, i) => html`<span class="chip ${f.results[c] === true ? "on" : f.results[c] === false ? "missed" : i === f.index && current ? "current" : ""}"
+              title=${f.results[c] === true ? t("fast.got") : f.results[c] === false ? t("fast.missed") : ""}>${commandLabel(c)}</span>`)}
+          </div>
+          ${current
+            ? html`<div class="fast-prompt">${icon("mdi:remote")}<div><b>${t("fast.press", { key: commandLabel(current) })}</b>
+                <div class="sub">${t("fast.wait", { seconds: 6 })}</div></div></div>
+                <div class="actions-row"><button class="action" @click=${() => (this.fast = { ...f, stopped: true })}>${t("fast.stop")}</button></div>`
+            : html`<div class="note">${f.error ?? t("fast.done", { count: Object.values(f.results).filter(Boolean).length })}</div>
+                <div class="actions-row"><button class="action" @click=${() => (this.fast = null)}>${t("close")}</button></div>`}`
+        : this.room.permissions.learn
+          ? html`<div class="actions-row">
+              <button class="action primary" @click=${() => this.learnFast(d)}>${icon("mdi:flash")} ${t("fast.learn")}</button>
+              ${learned.length ? html`<button class="action danger" @click=${async () => { await this.api.forgetFastKeys(d.id); fire(this, "ua-changed"); }}>${t("fast.forget")}</button>` : nothing}
+            </div>`
+          : nothing}
+    </div>`;
+  }
+
+  /** Ask for each key in turn; the backend listens for one press each time. */
+  private async learnFast(d: DeviceSetup): Promise<void> {
+    const keys = d.fast_commands ?? [];
+    this.fast = { device: d.id, index: 0, results: {}, stopped: false };
+    for (let i = 0; i < keys.length; i++) {
+      if (!this.fast || this.fast.stopped) break;
+      this.fast = { ...this.fast, index: i };
+      let ok = false;
+      try {
+        ok = (await this.api.learnFastKey(d.id, keys[i])).learned;
+      } catch (err) {
+        this.fast = { ...this.fast, stopped: true, error: (err as Error).message };
+        return;
+      }
+      if (!this.fast) return;
+      this.fast = { ...this.fast, results: { ...this.fast.results, [keys[i]]: ok } };
+    }
+    if (this.fast) this.fast = { ...this.fast, index: keys.length };
+    fire(this, "ua-changed");
   }
 
   private renderDevice(d: DeviceSetup): TemplateResult {

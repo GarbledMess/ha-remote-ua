@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Final
 
+from .apps import app_display
 from .const import FULL_TEMPLATE_ID, TEMPLATE_ROLE, TEMPLATE_ROOM
 from .device_types import (
     APP_PREFIX,
@@ -244,11 +245,19 @@ def _button(device: dict[str, Any], spec: str | dict[str, Any]) -> dict[str, Any
     command = spec["command"]
     meta = command_meta(device, command)
     entry = device.get("commands", {}).get(command)
+    label = entry.get("label") if entry else None
+    icon = meta["icon"]
+    source = ((entry or {}).get("action") or {}).get("data", {}).get("source")
+    if command.startswith(APP_PREFIX) and source:
+        # Named at view time, so apps added before names existed get them too.
+        name, icon = app_display(str(source))
+        if not label or label == source or not entry or not entry.get("custom"):
+            label = name
     return {
         "device_id": device["id"],
         "command": command,
-        "label": spec.get("label") or (entry.get("label") if entry else None),
-        "icon": spec.get("icon") or meta["icon"],
+        "label": spec.get("label") or label,
+        "icon": spec.get("icon") or icon,
         "wide": bool(spec.get("wide")),
         "available": bool(entry),
         "source": entry.get("source") if entry else None,

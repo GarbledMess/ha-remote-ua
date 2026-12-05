@@ -71,7 +71,18 @@ async def test_card_fixtures(
         living,
         "androidtv",
         "Fire TV",
-        sources=["Netflix", "Prime Video", "YouTube", "Disney+", "Plex", "BBC iPlayer"],
+        # As the androidtv integration lists them: names it knows, raw package
+        # ids for the rest, and background system packages.
+        sources=[
+            "Netflix",
+            "Amazon Video",
+            "com.amazon.firetv.youtube",
+            "com.disney.disneyplus",
+            "Plex",
+            "bbc.iplayer.android",
+            "com.amazon.tv.launcher",
+            "com.amazon.device.sync",
+        ],
     )
     manager.create_device(
         hass_admin_user,

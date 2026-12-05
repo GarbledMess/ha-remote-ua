@@ -99,6 +99,10 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
           return { transmitter: "remote.living_room", heard: null };
         }
         if (t === "layout/save") return { template_id: "mine" };
+        if (t === "fast_keys/learn") {
+          await new Promise((r) => setTimeout(r, 400));
+          return { learned: msg.command !== "menu", device: "Amazon Fire TV Remote" };
+        }
         return null;
       },
       connection: {
@@ -632,7 +636,33 @@ test("edit a network device: apps and hand-set commands", async () => {
   assert.deepEqual([set.command, set.action], ["settings", { kind: "remote", command: "input keyevent 176" }]);
   await c.locator("ua-devices-panel [data-apps] .chip", { hasText: "Plex" }).click();
   const update = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/device/update"));
-  assert.deepEqual(update.apps, ["Netflix", "Prime Video", "YouTube", "Disney+", "BBC iPlayer"]);
+  assert.deepEqual(update.apps, ["Netflix", "Amazon Video", "com.amazon.firetv.youtube", "com.disney.disneyplus", "bbc.iplayer.android"]);
+  // Apps show friendly names and icons, not package ids, and no system packages.
+  const chips = await c.locator("ua-devices-panel [data-apps] .chip").evaluateAll((els) => els.map((e) => e.textContent.trim()));
+  assert.deepEqual(chips, ["Netflix", "Prime Video", "YouTube", "Disney+", "Plex", "BBC iPlayer", "Home"]);
+  const icons = await c.locator("ua-devices-panel [data-apps] .chip ha-icon").evaluateAll((els) => els.map((e) => e.icon));
+  assert.equal(icons[0], "mdi:netflix");
+  await page.close();
+});
+
+test("Fire TV fast keys: learn each key from the TV's own remote", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Devices" }).click();
+  await c.locator("ua-devices-panel .row", { hasText: "Fire TV" }).first().click();
+  const fast = c.locator("ua-devices-panel [data-fast-keys]");
+  await fast.getByText("Teach this remote the TV's own remote buttons").waitFor();
+  await fast.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shots, "25-fast-keys-off.png") });
+  await fast.locator("button", { hasText: "Learn from the TV's remote" }).click();
+  await fast.getByText("Press Down on the TV's own remote now").waitFor();
+  await page.screenshot({ path: join(shots, "26-fast-keys-learning.png") });
+  await fast.getByText("10 fast keys learned.").waitFor({ timeout: 10000 });
+  const asked = await page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/fast_keys/learn").map((m) => m.command));
+  assert.deepEqual(asked, ["up", "down", "left", "right", "ok", "back", "home", "menu", "play_pause", "rewind", "fast_forward"]);
+  assert.equal(await fast.locator(".chip.missed").count(), 1, "the key it didn't hear is marked");
+  await page.screenshot({ path: join(shots, "27-fast-keys-done.png") });
   await page.close();
 });
 

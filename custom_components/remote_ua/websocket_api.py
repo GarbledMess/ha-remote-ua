@@ -579,6 +579,38 @@ async def ws_learn_broadlink(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/fast_keys/learn",
+        vol.Required("device_id"): str,
+        vol.Required("command"): str,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_fast_key_learn(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Learn one fast key from the TV's own remote."""
+    result = await _manager(hass).async_learn_fast_key(
+        connection.user, msg["device_id"], msg["command"]
+    )
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/fast_keys/forget", vol.Required("device_id"): str}
+)
+@websocket_api.async_response
+@_guard
+async def ws_fast_keys_forget(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Forget a device's fast keys."""
+    _manager(hass).forget_fast_keys(connection.user, msg["device_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/capture",
         vol.Required("area_id"): str,
         vol.Required("receivers"): [str],
@@ -872,6 +904,8 @@ COMMANDS = (
     ws_code_clear,
     ws_code_network,
     ws_learn_broadlink,
+    ws_fast_key_learn,
+    ws_fast_keys_forget,
     ws_capture,
     ws_library_search,
     ws_library_get,
