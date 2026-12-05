@@ -12,7 +12,7 @@ import "./dialogs";
 import "./setup-panel";
 import "./panel";
 
-const VERSION = "0.2.2";
+const VERSION = "0.2.4";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
 /** A still touch held this long is a hold: it fires and starts repeating. */
@@ -526,7 +526,27 @@ export class RemoteUaCard extends LitElement {
       ${room.devices.map((d) => html`<button class="tab ${this.tab === d.id ? "on" : ""}" @click=${() => (this.tab = d.id)}>${icon(d.icon)}${d.name}</button>`)}
     </div>`;
     const sections = this.tab === "room" ? room.sections : room.devices.find((d) => d.id === this.tab)?.remote ?? [];
-    return html`${tabs}${renderSections(sections, h)}`;
+    return html`${tabs}${this.tab === "room" ? this.renderFocus() : nothing}${renderSections(sections, h)}`;
+  }
+
+  /** Which device the arrows, OK, Back, Menu and play/pause go to (all together). */
+  private renderFocus(): TemplateResult | typeof nothing {
+    const room = this.room!;
+    const focus = room.focus;
+    if (!focus || focus.options.length < 2) return nothing;
+    return html`<div class="focus" role="radiogroup" aria-label=${t("focus.label")}>
+      <span class="focus-label">${t("focus.label")}</span>
+      ${focus.options.map((id) => {
+        const d = room.devices.find((x) => x.id === id);
+        const on = id === focus.device_id;
+        return html`<button class="chip ${on ? "on" : ""}" role="radio" aria-checked=${on}
+          @click=${async () => {
+            if (on || !this.api) return;
+            await this.api.setFocus(room.area_id, id);
+            await this.loadRoom();
+          }}>${icon(d?.icon ?? "mdi:television")}${d?.name ?? id}</button>`;
+      })}
+    </div>`;
   }
 
   private renderEdit(): TemplateResult {

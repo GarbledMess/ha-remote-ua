@@ -175,6 +175,23 @@ async def ws_user_update(
     connection.send_result(msg["id"])
 
 
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/room/focus",
+        vol.Required("area_id"): str,
+        vol.Required("device_id"): vol.Any(str, None),
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_room_focus(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Pick which device the on-screen controls drive (for this user)."""
+    _manager(hass).set_focus(connection.user, msg["area_id"], msg["device_id"])
+    connection.send_result(msg["id"])
+
+
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/guess"})
 @websocket_api.async_response
 @_guard
@@ -794,6 +811,7 @@ COMMANDS = (
     ws_transmitters,
     ws_user_update,
     ws_guess,
+    ws_room_focus,
     ws_layout_choose,
     ws_layout_save,
     ws_template_save,

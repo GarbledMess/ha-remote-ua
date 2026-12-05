@@ -2,6 +2,7 @@
 
 const en: Record<string, string> = {
   "room.pick": "Room",
+  "focus.label": "Arrows and menus control",
   "access.denied": "You don't have access to the remote. An admin can add you in Settings → Devices & services → Universal Remote → Configure.",
   "room.empty": "Nothing is set up in this room yet.",
   "room.empty_can_edit": "Nothing is set up in this room yet. Tap the pencil to add a device.",
@@ -88,7 +89,9 @@ const en: Record<string, string> = {
   "train.not_heard": "not heard",
   "train.failed": "failed",
   "roles.title": "Who does what",
-  "roles.auto": "Automatic",
+  "roles.note": "Pick which device each part of the Room remote uses. Best guess is what it picks on its own: power and volume from the TV, arrows and menus from a streamer such as a Fire TV.",
+  "roles.auto": "Best guess",
+  "roles.off": "Off (hide it)",
   "actions.title": "Room actions",
   "actions.add": "Add action",
   "actions.name": "Action name",

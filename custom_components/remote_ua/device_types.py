@@ -53,7 +53,7 @@ class DeviceType:
     commands: tuple[CommandDef, ...]
     roles: tuple[str, ...]
     # Roles this type is preferred for when several devices in a room could
-    # serve them (a soundbar wins volume over a TV).
+    # serve them (a TV wins power and volume over a soundbar).
     preferred_roles: tuple[str, ...] = field(default=())
 
     def command_names(self) -> list[str]:
@@ -127,7 +127,17 @@ DEVICE_TYPES: Final[dict[str, DeviceType]] = {
                 ROLE_MENU,
                 ROLE_NUMBERS,
             ),
-            preferred_roles=(ROLE_NAVIGATION, ROLE_CHANNELS, ROLE_NUMBERS, ROLE_MENU),
+            # The TV is the usual guess for power and volume (a soundbar on
+            # HDMI ARC follows the TV's volume); change it per room if not.
+            preferred_roles=(
+                ROLE_POWER,
+                ROLE_INPUT,
+                ROLE_VOLUME,
+                ROLE_NAVIGATION,
+                ROLE_CHANNELS,
+                ROLE_NUMBERS,
+                ROLE_MENU,
+            ),
         ),
         DeviceType(
             key="soundbar",
@@ -141,7 +151,6 @@ DEVICE_TYPES: Final[dict[str, DeviceType]] = {
                 _c("bass_down", ROLE_VOLUME, "mdi:minus-circle-outline"),
             ),
             roles=(ROLE_POWER, ROLE_VOLUME, ROLE_INPUT),
-            preferred_roles=(ROLE_VOLUME,),
         ),
         DeviceType(
             key="av_receiver",
@@ -341,14 +350,21 @@ def slug_command(name: str) -> str:
     return "".join(out).strip("_") or "button"
 
 
+STREAMER_PLATFORMS: Final = ("androidtv", "androidtv_remote", "apple_tv", "roku", "cast")
+
+
 def guess_type(domain: str, device_class: str | None, platform: str | None) -> str:
-    """Guess a device type for an auto-detected entity."""
+    """Guess a device type for an auto-detected entity.
+
+    The platform goes first: a Fire TV or other Android TV box reports
+    ``device_class: tv`` but is a streamer plugged into the TV.
+    """
+    if platform in STREAMER_PLATFORMS:
+        return "streamer"
     if device_class in ("tv",):
         return "tv"
     if device_class in ("speaker", "receiver"):
         return "soundbar" if device_class == "speaker" else "av_receiver"
-    if platform in ("androidtv", "androidtv_remote", "apple_tv", "roku", "cast"):
-        return "streamer"
     if platform in ("samsungtv", "webostv", "bravia", "braviatv", "vizio", "philips_js"):
         return "tv"
     if platform in ("denonavr", "yamaha", "yamaha_musiccast", "onkyo", "sonos"):

@@ -220,10 +220,10 @@ async def test_shared_template_follow_and_fork(
     assert view["template"]["name"] == "Simple (mine)"
 
 
-async def test_roles_prefer_soundbar_for_volume(
+async def test_roles_guess_tv_for_power_and_volume(
     hass: HomeAssistant, manager: RemoteManager, area: str, hass_ws_client
 ) -> None:
-    """The combined remote takes volume from the soundbar, navigation from the TV."""
+    """The guess takes power and volume from the TV; the room setup can move them."""
     admin = await hass_ws_client(hass)
     tv = await make_device(admin, area)
     res = await ws(
@@ -236,13 +236,13 @@ async def test_roles_prefer_soundbar_for_volume(
     )
     bar = res["result"]["device_id"]
     view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
-    assert view["roles"]["volume"] == bar
-    assert view["roles"]["navigation"] == tv
-    assert view["roles"]["power"] in (tv, bar)
-    # An explicit assignment wins.
-    await ws(admin, type="remote_ua/room/update", area_id=area, roles={"volume": tv})
-    view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
     assert view["roles"]["volume"] == tv
+    assert view["roles"]["navigation"] == tv
+    assert view["roles"]["power"] == tv
+    # An explicit assignment wins.
+    await ws(admin, type="remote_ua/room/update", area_id=area, roles={"volume": bar})
+    view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
+    assert view["roles"]["volume"] == bar
     # Room actions can serve power.
     await ws(
         admin,

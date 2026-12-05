@@ -2,12 +2,23 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
 
 from .const import FULL_TEMPLATE_ID, TEMPLATE_ROLE, TEMPLATE_ROOM
-from .device_types import APP_PREFIX, DEVICE_TYPES, EXTRA_COMMANDS, ROLE_APPS, ROLES
+from .device_types import (
+    APP_PREFIX,
+    DEVICE_TYPES,
+    EXTRA_COMMANDS,
+    ROLE_APPS,
+    ROLE_MENU,
+    ROLE_NAVIGATION,
+    ROLE_PLAYBACK,
+    ROLES,
+)
 
 ACTION_PREFIX = "action:"
+#: A room-setup choice that leaves a role (and its section) off the room remote.
+ROLE_OFF: Final = "off"
 
 
 def device_commands(device: dict[str, Any]) -> list[str]:
@@ -51,6 +62,8 @@ def role_assignment(
 ) -> str | None:
     """Return the device id (or ``action:<id>``) serving a role in a room."""
     explicit = room.get("roles", {}).get(role)
+    if explicit == ROLE_OFF:
+        return None
     if explicit:
         if explicit.startswith(ACTION_PREFIX):
             action_id = explicit.removeprefix(ACTION_PREFIX)
@@ -74,11 +87,69 @@ def role_assignment(
     return (preferred or serving)[0]["id"]
 
 
+#: Roles that steer what is on screen. They all follow one device (the
+#: "focus"), so the arrows, OK, Back, Menu and play/pause never end up split
+#: between the TV and the streamer plugged into it.
+FOCUS_ROLES = (ROLE_NAVIGATION, ROLE_MENU, ROLE_PLAYBACK, ROLE_APPS)
+
+
+def _serves(device: dict[str, Any], role: str) -> bool:
+    return role in DEVICE_TYPES.get(device.get("type", ""), DEVICE_TYPES["generic"]).roles
+
+
+def focus_options(room: dict[str, Any], devices: dict[str, dict[str, Any]]) -> list[str]:
+    """Devices in a room that can take the on-screen controls."""
+    return [
+        d
+        for d in room.get("device_ids", [])
+        if d in devices and _serves(devices[d], ROLE_NAVIGATION)
+    ]
+
+
+def focus_device(
+    room: dict[str, Any], devices: dict[str, dict[str, Any]], chosen: str | None = None
+) -> str | None:
+    """Return the device the on-screen controls go to.
+
+    The room's navigation role if one was set in the room setup, else the
+    user's choice for this room, else a streamer (that is where things are watched), else a
+    network device, else the first device that navigates.
+    """
+    options = focus_options(room, devices)
+    explicit = room.get("roles", {}).get(ROLE_NAVIGATION)
+    if explicit in options:
+        return str(explicit)
+    if chosen in options:
+        return chosen
+    for d in options:
+        if devices[d].get("type") == "streamer":
+            return d
+    for d in options:
+        if devices[d].get("backend") == "network":
+            return d
+    return options[0] if options else None
+
+
 def role_assignments(
-    room: dict[str, Any], devices: dict[str, dict[str, Any]]
+    room: dict[str, Any], devices: dict[str, dict[str, Any]], focus: str | None = None
 ) -> dict[str, str | None]:
-    """Resolve every role."""
-    return {role: role_assignment(room, devices, role) for role in ROLES}
+    """Resolve every role.
+
+    Roles set in the room setup stay where they were put. The on-screen roles
+    left on Automatic follow the focus device.
+    """
+    out = {role: role_assignment(room, devices, role) for role in ROLES}
+    explicit = room.get("roles", {})
+    target = focus_device(room, devices, focus)
+    if target is not None:
+        for role in FOCUS_ROLES:
+            if explicit.get(role) == ROLE_OFF or (
+                explicit.get(role) and out[role] == explicit[role]
+            ):
+                continue
+            if _serves(devices[target], role):
+                out[role] = target
+    return out
 
 
 def full_template() -> dict[str, Any]:
@@ -159,13 +230,14 @@ def resolve_layout(
     template: dict[str, Any],
     room: dict[str, Any],
     devices: dict[str, dict[str, Any]],
+    focus: str | None = None,
 ) -> list[dict[str, Any]]:
     """Turn a template into concrete sections for a room.
 
     A role slot whose role nothing in the room serves is hidden.
     """
     out: list[dict[str, Any]] = []
-    roles = role_assignments(room, devices)
+    roles = role_assignments(room, devices, focus)
     room_devices = {d: devices[d] for d in room.get("device_ids", []) if d in devices}
     actions = {a["id"]: a for a in room.get("actions", [])}
     for section in template.get("layout", {}).get("sections", []):
