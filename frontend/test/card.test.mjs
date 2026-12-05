@@ -79,7 +79,14 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
         if (t === "device/create") return { device_id: "new_device", commands: 33 };
         if (t === "candidate/send") return { sent: true, heard: true };
         if (t === "bind") return { bound: ["power"], kept: [], missing: ["record", "guide"] };
-        if (t === "send") return { transmitter: "remote.living_room", heard: null };
+        if (t === "send") {
+          // window.__sendDelay makes sends slow, like a Fire TV over ADB.
+          window.__inFlight = (window.__inFlight ?? 0) + 1;
+          window.__maxInFlight = Math.max(window.__maxInFlight ?? 0, window.__inFlight);
+          await new Promise((r) => setTimeout(r, window.__sendDelay ?? 0));
+          window.__inFlight--;
+          return { transmitter: "remote.living_room", heard: null };
+        }
         if (t === "layout/save") return { template_id: "mine" };
         return null;
       },
@@ -154,6 +161,25 @@ test("pressing a button sends that device's command, with hold-to-repeat", async
   await page.close();
 });
 
+const sendCount = (page) => page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send").length);
+
+test("holding a button on a slow device never queues up repeats", async () => {
+  const page = await mount({ role: "user" });
+  await page.evaluate(() => (window.__sendDelay = 700));
+  const vol = card(page).locator('.section[data-section="volume"] button[title="Vol +"]');
+  await vol.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(2000);
+  await page.mouse.up();
+  const atRelease = await sendCount(page);
+  assert.ok(atRelease >= 2, `a hold still repeats, got ${atRelease}`);
+  assert.ok(atRelease <= 4, `repeats wait for the last send, got ${atRelease} in 2s at 700ms each`);
+  await page.waitForTimeout(1000);
+  assert.equal(await sendCount(page), atRelease, "nothing more is sent after letting go");
+  assert.equal(await page.evaluate(() => window.__maxInFlight), 1, "one send at a time");
+  await page.close();
+});
+
 // Real touch input through the browser, so scrolling behaves as on a phone.
 async function touchDrag(page, x, y, { dy = 0, holdMs = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
@@ -168,7 +194,6 @@ async function touchDrag(page, x, y, { dy = 0, holdMs = 0 } = {}) {
   await page.waitForTimeout(100);
 }
 
-const sendCount = (page) => page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send").length);
 
 test("touch: a drag that starts on a button scrolls the page and sends nothing", async () => {
   const page = await mount({ role: "user", panel: true, touch: true });

@@ -9,13 +9,15 @@ entity says it supports.
 
 from __future__ import annotations
 
+import asyncio
+import re
 from typing import Any
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from .const import SOURCE_NETWORK
+from .const import DOMAIN, SOURCE_NETWORK
 from .device_types import slug_command
 
 #: Android key codes (from the androidtv library's constants and the
@@ -268,6 +270,75 @@ class NetworkError(Exception):
     """A network command is malformed."""
 
 
+_KEYEVENT = re.compile(r"^input keyevent (\d+)$")
+
+#: Most key presses merged into one ``input keyevent`` call.
+MAX_KEYS_PER_CALL = 10
+
+_KEY_QUEUES = f"{DOMAIN}_adb_key_queues"
+
+
+class AdbKeyQueue:
+    """Send one Android TV / Fire TV's key presses in as few ADB calls as it can.
+
+    Every ``input keyevent`` call starts a new Java process on the device
+    (``input`` runs through ``app_process`` before Android 12, which Fire OS
+    is built on), and the androidtv integration runs one ADB command at a
+    time. So presses that arrive while one is being sent wait here, and go
+    out together as ``input keyevent a b c``, which Android's ``input``
+    command sends in order.
+    """
+
+    def __init__(self, hass: HomeAssistant, remote: str) -> None:
+        self.hass = hass
+        self.remote = remote
+        self._waiting: list[tuple[str, Context | None, asyncio.Future[None]]] = []
+        self._running = False
+
+    async def async_press(self, keycode: str, context: Context | None) -> None:
+        """Queue one key press and wait until it has been sent."""
+        future: asyncio.Future[None] = self.hass.loop.create_future()
+        self._waiting.append((keycode, context, future))
+        if not self._running:
+            self._running = True
+            self.hass.async_create_background_task(
+                self._async_drain(), f"{DOMAIN} keys for {self.remote}"
+            )
+        await future
+
+    async def _async_drain(self) -> None:
+        try:
+            while self._waiting:
+                batch = self._waiting[:MAX_KEYS_PER_CALL]
+                del self._waiting[:MAX_KEYS_PER_CALL]
+                keys = " ".join(code for code, _, _ in batch)
+                try:
+                    await self.hass.services.async_call(
+                        "remote",
+                        "send_command",
+                        {"entity_id": self.remote, "command": [f"input keyevent {keys}"]},
+                        blocking=True,
+                        context=batch[0][1],
+                    )
+                except Exception as err:  # handed to each waiting press
+                    for _, _, future in batch:
+                        if not future.done():
+                            future.set_exception(err)
+                else:
+                    for _, _, future in batch:
+                        if not future.done():
+                            future.set_result(None)
+        finally:
+            self._running = False
+
+
+def _key_queue(hass: HomeAssistant, remote: str) -> AdbKeyQueue:
+    queues: dict[str, AdbKeyQueue] = hass.data.setdefault(_KEY_QUEUES, {})
+    if remote not in queues:
+        queues[remote] = AdbKeyQueue(hass, remote)
+    return queues[remote]
+
+
 async def async_send_network(
     hass: HomeAssistant,
     device: dict[str, Any],
@@ -282,7 +353,10 @@ async def async_send_network(
     if kind in ("remote", "remote_on", "remote_off"):
         if not remote:
             raise NetworkError("no remote entity")
-        if kind == "remote":
+        keyevent = _KEYEVENT.match(str(action.get("command", "")))
+        if kind == "remote" and keyevent and device.get("platform") == "androidtv":
+            await _key_queue(hass, remote).async_press(keyevent.group(1), context)
+        elif kind == "remote":
             await hass.services.async_call(
                 "remote",
                 "send_command",
