@@ -94,6 +94,21 @@ const en: Record<string, string> = {
   "roles.note": "Pick which device each part of the Room remote uses. Default: power and volume from the TV, arrows and menus from a streamer such as a Fire TV.",
   "roles.auto": "Default",
   "roles.off": "Off (hide it)",
+  "lights.title": "Lights",
+  "lights.on": "On",
+  "lights.off": "Off",
+  "lights.count": "{on} of {all} on",
+  "lights.brightness": "Brightness",
+  "lights.setup": "Room lights",
+  "lights.setup_note": "Lights in this room's Home Assistant area show on the Room remote as one switch and dimmer. Untick any you don't want in the group.",
+  "lights.show": "Show the room's lights",
+  "lights.none": "No lights are in this area in Home Assistant yet.",
+  "controls.title": "Controls",
+  "controls.setup": "Entity controls",
+  "controls.setup_note": "Add any Home Assistant entity to the Room remote. Switches, fans and lights toggle, scenes and scripts run, buttons press, and anything else shows its state.",
+  "controls.add": "Add",
+  "controls.pick": "Entity",
+  "controls.missing": "Not found",
   "actions.title": "Room actions",
   "actions.add": "Add action",
   "actions.name": "Action name",
@@ -169,6 +184,21 @@ const COMMAND_LABELS: Record<string, string> = {
   oscillate: "Oscillate", timer: "Timer", mode: "Mode", light: "Light", focus_in: "Focus +",
   focus_out: "Focus −", keystone_up: "Keystone +", keystone_down: "Keystone −", blank: "Blank",
 };
+
+const STATE_WORDS: Record<string, string> = {
+  on: "On", off: "Off", open: "Open", closed: "Closed", opening: "Opening", closing: "Closing",
+  locked: "Locked", unlocked: "Unlocked", unavailable: "Unavailable", unknown: "", playing: "Playing",
+  paused: "Paused", idle: "Idle", standby: "Standby", heat: "Heat", cool: "Cool", heat_cool: "Heat/Cool",
+};
+
+/** A short state for a control tile; nothing for things that are only run. */
+export function stateLabel(domain: string, state: string, attrs: Record<string, unknown> = {}): string {
+  if (["scene", "button", "input_button"].includes(domain)) return state === "unavailable" ? STATE_WORDS.unavailable : "";
+  if (domain === "script") return state === "on" ? "Running" : "";
+  if (state in STATE_WORDS) return STATE_WORDS[state];
+  const unit = attrs.unit_of_measurement;
+  return unit ? `${state} ${String(unit)}` : state.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+}
 
 export function commandLabel(command: string): string {
   if (COMMAND_LABELS[command]) return COMMAND_LABELS[command];

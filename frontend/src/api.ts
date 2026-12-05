@@ -10,7 +10,7 @@ export interface Hass {
   user?: { id: string; name: string; is_admin: boolean };
   language?: string;
   themes?: { darkMode?: boolean };
-  states?: Record<string, { state: string; attributes: Record<string, string | undefined> }>;
+  states?: Record<string, { state: string; attributes: Record<string, unknown> }>;
 }
 
 export interface Perms { learn: boolean; edit: boolean; admin: boolean }
@@ -46,6 +46,8 @@ export interface Overview {
 }
 
 export interface ButtonView {
+  /** A Home Assistant entity (or "lights", the room's lights) instead of a device command. */
+  target?: string;
   device_id?: string;
   command?: string;
   action_id?: string;
@@ -56,9 +58,19 @@ export interface ButtonView {
   source?: string | null;
 }
 
+export interface ControlView {
+  entity_id: string;
+  name: string;
+  domain: string;
+  icon: string;
+  actionable: boolean;
+}
+
 export interface SectionView {
   id: string;
-  kind: "role" | "device" | "actions";
+  kind: "role" | "device" | "actions" | "lights" | "entities";
+  entity_ids?: string[];
+  controls?: ControlView[];
   role?: string;
   device_id?: string;
   title?: string | null;
@@ -70,6 +82,8 @@ export interface LayoutSection {
   role?: string;
   device_id?: string;
   actions?: boolean;
+  lights?: boolean;
+  entities?: boolean;
   hidden?: boolean;
   title?: string;
   buttons?: (string | { command: string; label?: string; icon?: string; wide?: boolean })[] | null;
@@ -142,6 +156,8 @@ export interface RoomView {
     default_template: string | null;
     room_permissions: Record<string, { mode: string; users: string[] }>;
     devices: DeviceSetup[];
+    lights: { enabled: boolean; found: ControlView[]; exclude: string[] };
+    entities: string[];
   };
 }
 
@@ -248,6 +264,8 @@ export class RemoteApi {
   deleteDevice = (device_id: string) => this.ws<void>("device/delete", { device_id });
   send = (device_id: string, command: string, confirm = false) =>
     this.ws<{ transmitter: string | null; heard: boolean | null }>("send", { device_id, command, confirm });
+  control = (area_id: string, target: string, action: "press" | "brightness" = "press", value?: number) =>
+    this.ws<void>("control", { area_id, target, action, ...(value === undefined ? {} : { value }) });
   runAction = (area_id: string, action_id: string) => this.ws<void>("action/run", { area_id, action_id });
   pasteCode = (device_id: string, command: string, code: string, format = "auto") =>
     this.ws<IRCodeData>("code/paste", { device_id, command, code, format });

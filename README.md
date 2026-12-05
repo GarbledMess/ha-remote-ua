@@ -48,6 +48,14 @@ else's remote.
   menus, playback and apps left on the default always go to the same device, so
   they never jump between the TV and the streamer; people can switch that
   device for themselves with the "Arrows and menus control" buttons.
+- **The room's lights** are found from the Home Assistant area (the light's
+  own area, or its device's) and sit on the Room remote as one switch, a
+  dimmer and a chip per light. Untick any you don't want, or turn them off, in
+  Room setup.
+- **Entity controls**: add any Home Assistant entity to a room in Room setup.
+  Switches, fans and lights toggle, scenes and scripts run, buttons press,
+  covers and locks open and close, and anything else shows its state. Only
+  entities on a room's remote can be pressed through it.
 - **Layouts per person, with a room default.** Anyone can hide or reorder
   sections for themselves (edit mode, Layout, "Save my layout"). Someone who
   can edit the room can use "Set default" to make it the room's default.

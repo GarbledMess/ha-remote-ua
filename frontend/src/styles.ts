@@ -155,6 +155,38 @@ export const cardStyles = css`
   }
   .btn.pressed { background: var(--ua-btn-pressed); transition: none; }
   .btn.wide { grid-column: span 2; }
+  .btn .state { font-size: 12px; color: var(--ua-muted); }
+  .btn.on ha-icon { color: var(--state-light-active-color, var(--state-active-color, #ffb300)); }
+  .btn.control.on ha-icon { color: var(--state-active-color, var(--ua-accent)); }
+  .btn.readonly { cursor: default; }
+  .lights-row { display: grid; grid-template-columns: minmax(96px, 1fr) 2fr; gap: var(--ua-gap); }
+  .dimmer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background: var(--ua-btn-bg);
+    border-radius: var(--ua-radius);
+    color: var(--ua-muted);
+    min-width: 0;
+  }
+  .dimmer { touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .dimmer .track { position: relative; flex: 1; min-width: 0; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ua-muted) 35%, transparent); }
+  .dimmer .fill { position: absolute; inset: 0 auto 0 0; width: var(--level); border-radius: 3px; background: var(--ua-accent); }
+  .dimmer .thumb {
+    position: absolute; top: 50%; left: var(--level); width: 18px; height: 18px; margin: -9px 0 0 -9px;
+    border-radius: 50%; background: var(--ua-accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+  .dimmer .pct { font-size: 13px; min-width: 3ch; text-align: right; }
+  .light-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: var(--ua-gap); }
+  .btn.light-chip {
+    flex-direction: row;
+    min-height: 36px;
+    padding: 0 12px 0 8px;
+    gap: 6px;
+  }
+  .btn.light-chip ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
+  .btn.light-chip.gone { opacity: 0.45; }
   .btn.missing { opacity: 0.35; filter: grayscale(1); cursor: default; }
   .btn.missing:hover { background: var(--ua-btn-bg); }
   .btn.learnable { opacity: 1; filter: none; outline: 2px dashed var(--ua-warn); outline-offset: -2px; cursor: pointer; }
