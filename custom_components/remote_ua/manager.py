@@ -66,6 +66,7 @@ from .device_types import (
 )
 from .discovery import async_broadlink_learned, pretty_name, type_from_name
 from .fastkeys import FAST_COMMANDS, async_adb, async_learn
+from .firetv_api import FireTvApi, firetv_host
 from .ircodec import IRCode, identity_label, similar
 from .layout import (
     choose_template,
@@ -860,6 +861,12 @@ class RemoteManager:
             out["app_icons"] = {s: app_display(s)[1] for s in shown}
             if media and device.get("platform") == "androidtv":
                 out["fast_commands"] = list(FAST_COMMANDS)
+                paired = device.get("firetv") or {}
+                out["firetv"] = {
+                    "available": firetv_host(self.hass, media) is not None,
+                    "paired": bool(paired.get("token")),
+                    "refused": bool(paired.get("refused")),
+                }
                 if media not in self.installed_apps and media not in self._scanning:
                     self._scanning.add(media)
                     self.hass.async_create_background_task(
@@ -899,6 +906,33 @@ class RemoteManager:
         device.setdefault("fast_keys", {})[command] = learned
         self._changed("device", device["area_id"])
         return {"learned": True, "device": learned["name"]}
+
+    def _firetv_device(self, user: User, device_id: str) -> tuple[dict[str, Any], FireTvApi]:
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        host = firetv_host(self.hass, device.get("media_entity"))
+        if device.get("platform") != "androidtv" or not host:
+            raise HomeAssistantError("pairing needs a Fire TV set up in the androidtv integration")
+        return device, FireTvApi(self.hass, host)
+
+    async def async_firetv_show_pin(self, user: User, device_id: str) -> None:
+        """Show a pairing PIN on the Fire TV."""
+        _, api = self._firetv_device(user, device_id)
+        await api.async_show_pin()
+
+    async def async_firetv_pair(self, user: User, device_id: str, pin: str) -> None:
+        """Pair with the Fire TV's own API using the PIN it showed."""
+        device, api = self._firetv_device(user, device_id)
+        token = await api.async_verify_pin(pin.strip())
+        device["firetv"] = {"host": api.host, "token": token}
+        self._changed("device", device["area_id"])
+
+    def firetv_unpair(self, user: User, device_id: str) -> None:
+        """Stop using the Fire TV's own API."""
+        device = self.device_or_raise(device_id)
+        self.check(user, device["area_id"], PERM_LEARN)
+        device.pop("firetv", None)
+        self._changed("device", device["area_id"])
 
     def forget_fast_keys(self, user: User, device_id: str) -> None:
         """Go back to sending every key with ``input keyevent``."""
@@ -1401,7 +1435,7 @@ def _setup_device(device: dict[str, Any]) -> dict[str, Any]:
             if identity is not None:
                 out["label"] = identity_label(identity)
         commands[name] = out
-    return {k: v for k, v in device.items() if k not in ("commands", "fast_keys")} | {
+    return {k: v for k, v in device.items() if k not in ("commands", "fast_keys", "firetv")} | {
         "commands": commands
     }
 

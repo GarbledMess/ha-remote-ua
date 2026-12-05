@@ -5,8 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+import aiohttp
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.helpers import entity_registry as er
 import pytest
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
 from custom_components.remote_ua.apps import app_display, is_system_app, parse_pm_list
 from custom_components.remote_ua.fastkeys import parse_devices, parse_press
@@ -229,3 +232,94 @@ async def test_apps_get_names_icons_and_installed_ones(
         "com.amazon.firebat",
     ]
     assert setup["app_names"]["com.amazon.firebat"] == "Prime Video"
+
+
+# ------------------------------------------------- Fire TV's own API (no remote)
+
+HOST = "192.0.2.5"
+API = f"https://{HOST}:8080"
+
+
+def set_host(hass: HomeAssistant, media: str) -> None:
+    entry_id = er.async_get(hass).async_get(media).config_entry_id
+    entry = hass.config_entries.async_get_entry(entry_id)
+    hass.config_entries.async_update_entry(entry, data={"host": HOST, "port": 5555})
+
+
+async def test_pair_with_the_fire_tv_api_and_press_keys(
+    hass: HomeAssistant, manager: RemoteManager, area: str, hass_admin_user, fire_tv, aioclient_mock
+) -> None:
+    device, adb = fire_tv
+    set_host(hass, device["media_entity"])
+    setup = manager.room_view(hass_admin_user, area)["setup"]["devices"][0]
+    assert setup["firetv"] == {"available": True, "paired": False, "refused": False}
+
+    aioclient_mock.post(f"{API}/v1/FireTV/pin/display", json={})
+    aioclient_mock.post(f"{API}/v1/FireTV/pin/verify", json={"description": "Wj9PP8I"})
+    await manager.async_firetv_show_pin(hass_admin_user, device["id"])
+    await manager.async_firetv_pair(hass_admin_user, device["id"], " 1234 ")
+    assert aioclient_mock.mock_calls[-1][2] == {"pin": "1234"}
+    setup = manager.room_view(hass_admin_user, area)["setup"]["devices"][0]
+    assert setup["firetv"]["paired"] is True
+    assert "token" not in str(setup), "the token stays on the server"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{API}/v1/FireTV", json={})
+    aioclient_mock.post(f"{API}/v1/media", json={})
+    aioclient_mock.post(f"{API}/v1/FireTV/app/com.netflix.ninja", json={})
+    adb.shell.clear()
+    for command in ("up", "ok", "rewind", "power"):
+        await manager.async_send(hass_admin_user, device["id"], command, None)
+    calls = [(str(url), data, headers) for _, url, data, headers in aioclient_mock.mock_calls]
+    assert [c[0] for c in calls] == [
+        f"{API}/v1/FireTV?action=dpad_up",
+        f"{API}/v1/FireTV?action=select",
+        f"{API}/v1/media?action=scan",
+    ]
+    assert calls[2][1] == {"direction": "back", "keyAction": {"keyActionType": "keyDown"}}
+    assert calls[0][2]["X-Client-Token"] == "Wj9PP8I"
+    assert calls[0][2]["X-Api-Key"] == "0987654321"
+    assert adb.remote == ["input keyevent 26"], "keys the API doesn't have still go over ADB"
+    assert [c for c in adb.shell if "pm list" not in c] == []
+
+    # Apps open through the API too.
+    manager.update_device(hass_admin_user, device["id"], {"apps": ["com.netflix.ninja"]})
+    await manager.async_send(hass_admin_user, device["id"], "app_com_netflix_ninja", None)
+    assert str(aioclient_mock.mock_calls[-1][1]) == f"{API}/v1/FireTV/app/com.netflix.ninja"
+
+
+async def test_fire_tv_api_is_woken_then_falls_back(
+    hass: HomeAssistant, manager: RemoteManager, area: str, hass_admin_user, fire_tv, aioclient_mock
+) -> None:
+    device, adb = fire_tv
+    set_host(hass, device["media_entity"])
+    manager.storage.devices[device["id"]]["firetv"] = {"host": HOST, "token": "tok"}
+    tries = []
+
+    async def asleep_once(method, url, data):
+        tries.append(url)
+        if len(tries) == 1:
+            return AiohttpClientMockResponse(method, url, exc=aiohttp.ClientConnectionError())
+        return AiohttpClientMockResponse(method, url, json={})
+
+    aioclient_mock.post(f"http://{HOST}:8009/apps/FireTVRemote", text="")
+    aioclient_mock.post(f"{API}/v1/FireTV", side_effect=asleep_once)
+    await manager.async_send(hass_admin_user, device["id"], "down", None)
+    urls = [str(u) for _, u, _, _ in aioclient_mock.mock_calls]
+    assert urls == [
+        f"{API}/v1/FireTV?action=dpad_down",
+        f"http://{HOST}:8009/apps/FireTVRemote",
+        f"{API}/v1/FireTV?action=dpad_down",
+    ], "a sleeping API server is started, then the key goes through"
+    assert adb.remote == []
+
+    # A refused token: the press goes over ADB, and setup asks to pair again.
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(f"{API}/v1/FireTV", status=403)
+    await manager.async_send(hass_admin_user, device["id"], "left", None)
+    assert adb.remote == ["input keyevent 21"]
+    setup = manager.room_view(hass_admin_user, area)["setup"]["devices"][0]
+    assert setup["firetv"]["refused"] is True
+    aioclient_mock.clear_requests()
+    await manager.async_send(hass_admin_user, device["id"], "left", None)
+    assert aioclient_mock.mock_calls == [], "no more tries until it's paired again"

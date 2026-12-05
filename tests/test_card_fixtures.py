@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from custom_components.remote_ua.ircodec import code_from_identity, flipper_identity
 from custom_components.remote_ua.manager import RemoteManager
@@ -84,6 +84,10 @@ async def test_card_fixtures(
             "com.amazon.device.sync",
         ],
     )
+    fire_entry = hass.config_entries.async_get_entry(
+        er.async_get(hass).async_get(fire_media).config_entry_id
+    )
+    hass.config_entries.async_update_entry(fire_entry, data={"host": "192.0.2.5", "port": 5555})
     manager.create_device(
         hass_admin_user,
         living,

@@ -23,6 +23,13 @@ from .apps import KNOWN_APPS, app_display, is_package, is_system_app
 from .const import DOMAIN, SOURCE_NETWORK
 from .device_types import slug_command
 from .fastkeys import async_adb, async_find_path, press_script
+from .firetv_api import (
+    ACTIONS as API_ACTIONS,
+    FireTvApi,
+    FireTvApiError,
+    FireTvAuthError,
+    firetv_host,
+)
 
 #: Android key codes (from the androidtv library's constants and the
 #: androidtvremote2 key code enum, which agree).
@@ -380,6 +387,10 @@ class AdbKeyQueue:
             self._running = False
 
     async def _async_send(self, keys: list[str], context: Context | None) -> str:
+        done = await self._async_send_api(keys, context)
+        if done == len(keys):
+            return "with the Fire TV app's API"
+        keys = keys[done:]
         media = self.device.get("media_entity")
         fast = self.device.get("fast_keys") or {}
         if media and any(_COMMAND_BY_KEYCODE.get(k) in fast for k in keys):
@@ -391,6 +402,36 @@ class AdbKeyQueue:
                 return "with sendevent, after finding the remote again"
         await self._async_send_plain(keys, context)
         return "with input keyevent"
+
+    async def _async_send_api(self, keys: list[str], context: Context | None) -> int:
+        """Send keys through the Fire TV's own API, if paired. Returns how many went."""
+        api = firetv_api_for(self.hass, self.device)
+        if api is None:
+            return 0
+        done = 0
+        plain: list[str] = []
+        try:
+            for key in keys:
+                command = _COMMAND_BY_KEYCODE.get(key, "")
+                if command in API_ACTIONS:
+                    if plain:
+                        await self._async_send_plain(plain, context)
+                        done += len(plain)
+                        plain = []
+                    await api.async_press(command)
+                    done += 1
+                else:
+                    plain.append(key)
+            if plain:
+                await self._async_send_plain(plain, context)
+                done += len(plain)
+        except FireTvAuthError as err:
+            _LOGGER.warning("%s: %s. Pair it again in the remote's setup", self.device["name"], err)
+            self.device["firetv"]["refused"] = True
+            _save(self.hass)
+        except FireTvApiError as err:
+            _LOGGER.debug("Fire TV API failed for %s: %s", self.device["name"], err)
+        return done
 
     async def _async_send_fast(
         self, media: str, keys: list[str], fast: dict[str, Any], context: Context | None
@@ -425,9 +466,7 @@ class AdbKeyQueue:
                     learned["path"] = path
                     moved = True
         if moved:
-            manager = self.hass.data.get(DOMAIN)
-            if manager is not None:
-                manager.storage.async_schedule_save()
+            _save(self.hass)
         return moved
 
     async def _async_send_plain(self, keys: list[str], context: Context | None) -> None:
@@ -448,6 +487,22 @@ class AdbKeyQueue:
                 blocking=True,
                 context=context,
             )
+
+
+def _save(hass: HomeAssistant) -> None:
+    manager = hass.data.get(DOMAIN)
+    if manager is not None:
+        manager.storage.async_schedule_save()
+
+
+def firetv_api_for(hass: HomeAssistant, device: dict[str, Any]) -> FireTvApi | None:
+    """Return the Fire TV API for a paired device, unless the pairing was refused."""
+    paired = device.get("firetv") or {}
+    if not paired.get("token") or paired.get("refused"):
+        return None
+    host = firetv_host(hass, device.get("media_entity") or device.get("entity_id"))
+    host = host or paired.get("host")
+    return FireTvApi(hass, host, paired["token"]) if host else None
 
 
 def _key_queue(hass: HomeAssistant, device: dict[str, Any]) -> AdbKeyQueue:
@@ -512,6 +567,14 @@ async def async_send_network(
             blocking=True,
             context=context,
         )
+    elif (
+        kind == "service"
+        and action.get("service") == "media_player.select_source"
+        and is_package(source := str((action.get("data") or {}).get("source", "")))
+        and (api := firetv_api_for(hass, device)) is not None
+        and await _async_try_launch(api, source)
+    ):
+        pass
     elif kind == "service":
         domain, _, service = str(action["service"]).partition(".")
         if domain != "media_player":
@@ -526,3 +589,12 @@ async def async_send_network(
     else:
         raise NetworkError(f"unknown network action {kind}")
     return media
+
+
+async def _async_try_launch(api: FireTvApi, package: str) -> bool:
+    try:
+        await api.async_launch(package)
+    except FireTvApiError as err:
+        _LOGGER.debug("Opening %s through the Fire TV API failed: %s", package, err)
+        return False
+    return True

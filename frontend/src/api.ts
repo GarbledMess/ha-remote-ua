@@ -133,6 +133,7 @@ export interface DeviceSetup {
   app_icons?: Record<string, string>;
   fast_keys?: string[];
   fast_commands?: string[];
+  firetv?: { available: boolean; paired: boolean; refused: boolean };
 }
 
 export interface RoomAction {
@@ -278,6 +279,9 @@ export class RemoteApi {
   clearCode = (device_id: string, command: string) => this.ws<void>("code/clear", { device_id, command });
   learnFastKey = (device_id: string, command: string) =>
     this.ws<{ learned: boolean; device?: string | null }>("fast_keys/learn", { device_id, command });
+  firetvPin = (device_id: string) => this.ws<void>("firetv/pin", { device_id });
+  firetvPair = (device_id: string, pin: string) => this.ws<void>("firetv/pair", { device_id, pin });
+  firetvUnpair = (device_id: string) => this.ws<void>("firetv/unpair", { device_id });
   forgetFastKeys = (device_id: string) => this.ws<void>("fast_keys/forget", { device_id });
   learnBroadlink = (device_id: string, command: string) => this.ws<{ source: string }>("learn/broadlink", { device_id, command });
   search = (query: string, category?: string | null) => this.ws<SetSummary[]>("library/search", { query, category });

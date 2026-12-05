@@ -99,6 +99,11 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
           return { transmitter: "remote.living_room", heard: null };
         }
         if (t === "layout/save") return { template_id: "mine" };
+        if (t === "firetv/pin") return null;
+        if (t === "firetv/pair") {
+          if (msg.pin !== "1234") throw { code: "home_assistant_error", message: "That PIN wasn't accepted" };
+          return null;
+        }
         if (t === "fast_keys/learn") {
           await new Promise((r) => setTimeout(r, 400));
           return { learned: msg.command !== "menu", device: "Amazon Fire TV Remote" };
@@ -645,6 +650,30 @@ test("edit a network device: apps and hand-set commands", async () => {
   await page.close();
 });
 
+test("Fire TV fast control: pair with a PIN shown on the TV, no remote needed", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Devices" }).click();
+  await c.locator("ua-devices-panel .row", { hasText: "Fire TV" }).first().click();
+  const ft = c.locator("ua-devices-panel [data-firetv]");
+  await ft.getByText("No remote needed").waitFor();
+  await ft.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: join(shots, "28-firetv-pair-off.png") });
+  await ft.locator("button", { hasText: "Show PIN on the TV" }).click();
+  const pin = ft.locator("input");
+  await pin.fill("9999");
+  await ft.locator("button", { hasText: "Pair" }).click();
+  await ft.getByText("That PIN wasn't accepted").waitFor();
+  await pin.fill("1234");
+  await page.screenshot({ path: join(shots, "29-firetv-pin.png") });
+  await pin.press("Enter");
+  await ft.getByText("Paired. Keys now go straight to the Fire TV.").waitFor();
+  const calls = await page.evaluate(() => window.__calls.filter((m) => m.type.startsWith("remote_ua/firetv/")).map((m) => [m.type, m.pin]));
+  assert.deepEqual(calls, [["remote_ua/firetv/pin", undefined], ["remote_ua/firetv/pair", "9999"], ["remote_ua/firetv/pair", "1234"]]);
+  await page.close();
+});
+
 test("Fire TV fast keys: learn each key from the TV's own remote", async () => {
   const page = await mount({ role: "admin" });
   const c = card(page);
@@ -652,7 +681,7 @@ test("Fire TV fast keys: learn each key from the TV's own remote", async () => {
   await c.locator(".panel .tab", { hasText: "Devices" }).click();
   await c.locator("ua-devices-panel .row", { hasText: "Fire TV" }).first().click();
   const fast = c.locator("ua-devices-panel [data-fast-keys]");
-  await fast.getByText("Teach this remote the TV's own remote buttons").waitFor();
+  await fast.getByText("Have the Fire TV's own remote?").waitFor();
   await fast.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(shots, "25-fast-keys-off.png") });
   await fast.locator("button", { hasText: "Learn from the TV's remote" }).click();

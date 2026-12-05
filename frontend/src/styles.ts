@@ -61,6 +61,7 @@ export const cardStyles = css`
   .chip.missed { opacity: 0.6; text-decoration: line-through; }
   .chip.current { border-color: var(--primary-color, #03a9f4); color: var(--primary-color, #03a9f4); }
   .fast-keys { border-top: 1px solid var(--divider-color, rgba(127, 127, 127, 0.2)); border-bottom: 1px solid var(--divider-color, rgba(127, 127, 127, 0.2)); padding: 8px 0; margin: 8px 0; }
+  .fast-keys + .fast-keys { border-top: none; margin-top: -8px; }
   .fast-prompt { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
   .fast-prompt ha-icon { --mdc-icon-size: 32px; color: var(--primary-color, #03a9f4); }
   .focus { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }

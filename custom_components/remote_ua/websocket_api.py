@@ -597,6 +597,49 @@ async def ws_fast_key_learn(
 
 
 @websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/firetv/pin", vol.Required("device_id"): str}
+)
+@websocket_api.async_response
+@_guard
+async def ws_firetv_pin(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Show a pairing PIN on the Fire TV."""
+    await _manager(hass).async_firetv_show_pin(connection.user, msg["device_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/firetv/pair",
+        vol.Required("device_id"): str,
+        vol.Required("pin"): str,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_firetv_pair(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Pair with the Fire TV's own API."""
+    await _manager(hass).async_firetv_pair(connection.user, msg["device_id"], msg["pin"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): f"{DOMAIN}/firetv/unpair", vol.Required("device_id"): str}
+)
+@websocket_api.async_response
+@_guard
+async def ws_firetv_unpair(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Stop using the Fire TV's own API."""
+    _manager(hass).firetv_unpair(connection.user, msg["device_id"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/fast_keys/forget", vol.Required("device_id"): str}
 )
 @websocket_api.async_response
@@ -906,6 +949,9 @@ COMMANDS = (
     ws_learn_broadlink,
     ws_fast_key_learn,
     ws_fast_keys_forget,
+    ws_firetv_pin,
+    ws_firetv_pair,
+    ws_firetv_unpair,
     ws_capture,
     ws_library_search,
     ws_library_get,
