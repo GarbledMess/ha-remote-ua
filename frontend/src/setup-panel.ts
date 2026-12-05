@@ -21,6 +21,10 @@ export class UaDevicesPanel extends LitElement {
   @property({ attribute: false }) deviceCommands: Record<string, string[]> = {};
   @state() private open: string | null = null;
   @state() private editing: { device: string; command: string; value: string } | null = null;
+  /** Fire TV pairing: the device, whether the PIN is showing, what was typed. */
+  @state() private pairing: { device: string; pin: string; shown: boolean; message?: string } | null = null;
+  /** Learning fast keys: which device, which key, and how each went. */
+  @state() private fast: { device: string; index: number; results: Record<string, boolean>; stopped: boolean; error?: string } | null = null;
 
   private allCommands(d: DeviceSetup): string[] {
     const base = this.deviceCommands[d.type] ?? [];
@@ -71,10 +75,12 @@ export class UaDevicesPanel extends LitElement {
                 ${d.app_sources.map((a) => html`<button class="chip ${apps.has(a) ? "on" : ""}" @click=${() => {
                   const next = d.app_sources!.filter((x) => (x === a ? !apps.has(a) : apps.has(x)));
                   void this.updateDevice(d, { apps: next });
-                }}>${a}</button>`)}
+                }}>${d.app_icons?.[a] ? icon(d.app_icons[a]) : nothing}${d.app_names?.[a] ?? a}</button>`)}
               </div>`
             : nothing}`
         : nothing}
+      ${d.firetv?.available ? this.renderFireTv(d) : nothing}
+      ${d.fast_commands?.length && !d.firetv?.paired ? this.renderFastKeys(d) : nothing}
       <div>
         ${commands.map((c) => {
           const e = d.commands[c];
@@ -98,6 +104,98 @@ export class UaDevicesPanel extends LitElement {
         })}
       </div>
       ${perms.edit ? html`<div class="actions-row"><button class="action danger" @click=${() => this.removeDevice(d)}>${t("device.delete")}</button></div>` : nothing}`;
+  }
+
+  private renderFireTv(d: DeviceSetup): TemplateResult {
+    const ft = d.firetv!;
+    const p = this.pairing?.device === d.id ? this.pairing : null;
+    const canPair = this.room.permissions.learn;
+    const pair = async () => {
+      try {
+        await this.api.firetvPair(d.id, p!.pin);
+        this.pairing = { ...p!, shown: false, message: t("firetv.paired") };
+        fire(this, "ua-changed");
+      } catch (err) {
+        this.pairing = { ...p!, message: (err as Error).message };
+      }
+    };
+    return html`<div class="fast-keys" data-firetv>
+      <div class="note"><b>${t("firetv.title")}</b> · ${ft.paired && !ft.refused ? t("firetv.on") : ft.refused ? t("firetv.refused") : t("firetv.off")}</div>
+      ${p?.shown
+        ? html`<div class="actions-row">
+            <label class="field" style="margin:0">${t("firetv.pin")}
+              <input inputmode="numeric" autocomplete="one-time-code" .value=${p.pin}
+                @input=${(e: InputEvent) => (this.pairing = { ...p, pin: (e.target as HTMLInputElement).value })}
+                @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" && p.pin.trim()) void pair(); }} /></label>
+            <button class="action primary" ?disabled=${!p.pin.trim()} @click=${pair}>${t("firetv.pair")}</button>
+            <button class="action" @click=${() => (this.pairing = null)}>${t("cancel")}</button>
+          </div>`
+        : canPair
+          ? html`<div class="actions-row">
+              ${!ft.paired || ft.refused
+                ? html`<button class="action primary" @click=${async () => {
+                    try {
+                      await this.api.firetvPin(d.id);
+                      this.pairing = { device: d.id, pin: "", shown: true };
+                    } catch (err) {
+                      this.pairing = { device: d.id, pin: "", shown: false, message: (err as Error).message };
+                    }
+                  }}>${icon("mdi:television-play")} ${t("firetv.show_pin")}</button>`
+                : html`<button class="action" @click=${async () => { await this.api.firetvUnpair(d.id); this.pairing = null; fire(this, "ua-changed"); }}>${t("firetv.unpair")}</button>`}
+            </div>`
+          : nothing}
+      ${p?.message ? html`<div class="note">${p.message}</div>` : nothing}
+    </div>`;
+  }
+
+  private renderFastKeys(d: DeviceSetup): TemplateResult {
+    const learned = d.fast_keys ?? [];
+    const f = this.fast?.device === d.id ? this.fast : null;
+    const keys = d.fast_commands!;
+    const current = f && f.index < keys.length && !f.stopped ? keys[f.index] : null;
+    return html`<div class="fast-keys" data-fast-keys>
+      <div class="note"><b>${t("fast.title")}</b> · ${learned.length
+        ? t("fast.some", { keys: learned.map((c) => commandLabel(c)).join(", ") })
+        : d.firetv?.available ? t("fast.or") : t("fast.none")}</div>
+      ${f
+        ? html`<div class="actions-row fast-progress">
+            ${keys.map((c, i) => html`<span class="chip ${f.results[c] === true ? "on" : f.results[c] === false ? "missed" : i === f.index && current ? "current" : ""}"
+              title=${f.results[c] === true ? t("fast.got") : f.results[c] === false ? t("fast.missed") : ""}>${commandLabel(c)}</span>`)}
+          </div>
+          ${current
+            ? html`<div class="fast-prompt">${icon("mdi:remote")}<div><b>${t("fast.press", { key: commandLabel(current) })}</b>
+                <div class="sub">${t("fast.wait", { seconds: 6 })}</div></div></div>
+                <div class="actions-row"><button class="action" @click=${() => (this.fast = { ...f, stopped: true })}>${t("fast.stop")}</button></div>`
+            : html`<div class="note">${f.error ?? t("fast.done", { count: Object.values(f.results).filter(Boolean).length })}</div>
+                <div class="actions-row"><button class="action" @click=${() => (this.fast = null)}>${t("close")}</button></div>`}`
+        : this.room.permissions.learn
+          ? html`<div class="actions-row">
+              <button class="action ${d.firetv?.available ? "" : "primary"}" @click=${() => this.learnFast(d)}>${icon("mdi:flash")} ${t("fast.learn")}</button>
+              ${learned.length ? html`<button class="action danger" @click=${async () => { await this.api.forgetFastKeys(d.id); fire(this, "ua-changed"); }}>${t("fast.forget")}</button>` : nothing}
+            </div>`
+          : nothing}
+    </div>`;
+  }
+
+  /** Ask for each key in turn; the backend listens for one press each time. */
+  private async learnFast(d: DeviceSetup): Promise<void> {
+    const keys = d.fast_commands ?? [];
+    this.fast = { device: d.id, index: 0, results: {}, stopped: false };
+    for (let i = 0; i < keys.length; i++) {
+      if (!this.fast || this.fast.stopped) break;
+      this.fast = { ...this.fast, index: i };
+      let ok = false;
+      try {
+        ok = (await this.api.learnFastKey(d.id, keys[i])).learned;
+      } catch (err) {
+        this.fast = { ...this.fast, stopped: true, error: (err as Error).message };
+        return;
+      }
+      if (!this.fast) return;
+      this.fast = { ...this.fast, results: { ...this.fast.results, [keys[i]]: ok } };
+    }
+    if (this.fast) this.fast = { ...this.fast, index: keys.length };
+    fire(this, "ua-changed");
   }
 
   private renderDevice(d: DeviceSetup): TemplateResult {

@@ -10,15 +10,26 @@ entity says it supports.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
+import time
 from typing import Any
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from .apps import KNOWN_APPS, app_display, is_package, is_system_app
 from .const import DOMAIN, SOURCE_NETWORK
 from .device_types import slug_command
+from .fastkeys import async_adb, async_find_path, press_script
+from .firetv_api import (
+    ACTIONS as API_ACTIONS,
+    FireTvApi,
+    FireTvApiError,
+    FireTvAuthError,
+    firetv_host,
+)
 
 #: Android key codes (from the androidtv library's constants and the
 #: androidtvremote2 key code enum, which agree).
@@ -207,15 +218,46 @@ def _media_actions(hass: HomeAssistant, media: str | None) -> dict[str, dict[str
     return out
 
 
-def app_sources(hass: HomeAssistant, media: str | None) -> list[str]:
-    """Return the sources (apps or inputs) a media_player offers."""
+def app_sources(
+    hass: HomeAssistant, media: str | None, installed: list[str] | None = None
+) -> list[str]:
+    """Return the sources (apps or inputs) a media_player offers.
+
+    For Android TV / Fire TV the media player lists the apps that are
+    running, so the known apps found installed are added, and background
+    system packages are left out. Two sources with the same friendly name
+    (one app under two package ids) are offered once.
+    """
     if not media:
         return []
     f = MediaPlayerEntityFeature(_features(hass, media))
     state = hass.states.get(media)
     if state is None or MediaPlayerEntityFeature.SELECT_SOURCE not in f:
         return []
-    return [str(s) for s in state.attributes.get("source_list") or []]
+    out: list[str] = []
+    seen: set[str] = set()
+    for source in [str(s) for s in state.attributes.get("source_list") or []] + list(
+        installed or []
+    ):
+        name = app_display(source)[0].lower()
+        if is_system_app(source) or name in seen:
+            continue
+        seen.add(name)
+        out.append(source)
+    return out
+
+
+def default_apps(sources: list[str]) -> list[str]:
+    """Pick the apps to put on the remote when nobody has chosen."""
+    picked = [
+        s
+        for s in sources
+        if (not is_package(s) or s in KNOWN_APPS) and app_display(s)[0] not in _NOT_DEFAULT
+    ]
+    return picked[:MAX_APPS]
+
+
+_NOT_DEFAULT = {"Home", "Settings", "Appstore", "Play Store"}
 
 
 def app_command(source: str) -> str:
@@ -224,7 +266,10 @@ def app_command(source: str) -> str:
 
 
 def network_entries(
-    hass: HomeAssistant, entity_id: str, apps: list[str] | None = None
+    hass: HomeAssistant,
+    entity_id: str,
+    apps: list[str] | None = None,
+    installed: list[str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str | None]]:
     """Build command entries for a network device.
 
@@ -247,14 +292,14 @@ def network_entries(
             actions[command] = {"kind": "adb", "command": f"input keyevent {code}"}
     for command, action in _media_actions(hass, media).items():
         actions.setdefault(command, action)
-    sources = app_sources(hass, media)
-    chosen = apps if apps is not None else sources[:MAX_APPS]
+    sources = app_sources(hass, media, installed)
+    chosen = apps if apps is not None else default_apps(sources)
     for source in chosen:
         actions[app_command(source)] = {
             "kind": "service",
             "service": "media_player.select_source",
             "data": {"source": source},
-            "label": source,
+            "label": app_display(source)[0],
         }
     commands = {
         name: {"source": SOURCE_NETWORK, "action": action, "label": action.pop("label", None)}
@@ -272,28 +317,36 @@ class NetworkError(Exception):
 
 _KEYEVENT = re.compile(r"^input keyevent (\d+)$")
 
-#: Most key presses merged into one ``input keyevent`` call.
+#: Most key presses merged into one ADB call.
 MAX_KEYS_PER_CALL = 10
 
+#: Seconds between tries to find a fast-key input device that went away.
+REFIND_EVERY = 30
+
 _KEY_QUEUES = f"{DOMAIN}_adb_key_queues"
+
+_COMMAND_BY_KEYCODE = {str(code): command for command, code in ANDROID_KEYCODES.items()}
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class AdbKeyQueue:
     """Send one Android TV / Fire TV's key presses in as few ADB calls as it can.
 
-    Every ``input keyevent`` call starts a new Java process on the device
-    (``input`` runs through ``app_process`` before Android 12, which Fire OS
-    is built on), and the androidtv integration runs one ADB command at a
-    time. So presses that arrive while one is being sent wait here, and go
-    out together as ``input keyevent a b c``, which Android's ``input``
-    command sends in order.
+    Keys with learned fast events go out as ``sendevent`` (see fastkeys.py).
+    The rest go out as ``input keyevent``, which starts a new Java process
+    on the device for every call. The androidtv integration runs one ADB
+    command at a time, so presses that arrive while one is being sent wait
+    here and go out together in one call (``input keyevent a b c`` sends
+    its keys in order).
     """
 
-    def __init__(self, hass: HomeAssistant, remote: str) -> None:
+    def __init__(self, hass: HomeAssistant, device: dict[str, Any]) -> None:
         self.hass = hass
-        self.remote = remote
+        self.device = device
         self._waiting: list[tuple[str, Context | None, asyncio.Future[None]]] = []
         self._running = False
+        self._refind_after = 0.0
 
     async def async_press(self, keycode: str, context: Context | None) -> None:
         """Queue one key press and wait until it has been sent."""
@@ -302,7 +355,7 @@ class AdbKeyQueue:
         if not self._running:
             self._running = True
             self.hass.async_create_background_task(
-                self._async_drain(), f"{DOMAIN} keys for {self.remote}"
+                self._async_drain(), f"{DOMAIN} keys for {self.device['id']}"
             )
         await future
 
@@ -311,32 +364,154 @@ class AdbKeyQueue:
             while self._waiting:
                 batch = self._waiting[:MAX_KEYS_PER_CALL]
                 del self._waiting[:MAX_KEYS_PER_CALL]
-                keys = " ".join(code for code, _, _ in batch)
+                keys = [code for code, _, _ in batch]
+                started = time.monotonic()
                 try:
-                    await self.hass.services.async_call(
-                        "remote",
-                        "send_command",
-                        {"entity_id": self.remote, "command": [f"input keyevent {keys}"]},
-                        blocking=True,
-                        context=batch[0][1],
-                    )
+                    how = await self._async_send(keys, batch[0][1])
                 except Exception as err:  # handed to each waiting press
                     for _, _, future in batch:
                         if not future.done():
                             future.set_exception(err)
                 else:
+                    _LOGGER.debug(
+                        "Sent keys %s to %s %s in %.0f ms",
+                        keys,
+                        self.device.get("name"),
+                        how,
+                        (time.monotonic() - started) * 1000,
+                    )
                     for _, _, future in batch:
                         if not future.done():
                             future.set_result(None)
         finally:
             self._running = False
 
+    async def _async_send(self, keys: list[str], context: Context | None) -> str:
+        done = await self._async_send_api(keys, context)
+        if done == len(keys):
+            return "with the Fire TV app's API"
+        keys = keys[done:]
+        media = self.device.get("media_entity")
+        fast = self.device.get("fast_keys") or {}
+        if media and any(_COMMAND_BY_KEYCODE.get(k) in fast for k in keys):
+            if await self._async_send_fast(media, keys, fast, context):
+                return "with sendevent"
+            if await self._async_refind(media, fast) and await self._async_send_fast(
+                media, keys, fast, context
+            ):
+                return "with sendevent, after finding the remote again"
+        await self._async_send_plain(keys, context)
+        return "with input keyevent"
 
-def _key_queue(hass: HomeAssistant, remote: str) -> AdbKeyQueue:
+    async def _async_send_api(self, keys: list[str], context: Context | None) -> int:
+        """Send keys through the Fire TV's own API, if paired. Returns how many went."""
+        api = firetv_api_for(self.hass, self.device)
+        if api is None:
+            return 0
+        done = 0
+        plain: list[str] = []
+        try:
+            for key in keys:
+                command = _COMMAND_BY_KEYCODE.get(key, "")
+                if command in API_ACTIONS:
+                    if plain:
+                        await self._async_send_plain(plain, context)
+                        done += len(plain)
+                        plain = []
+                    await api.async_press(command)
+                    done += 1
+                else:
+                    plain.append(key)
+            if plain:
+                await self._async_send_plain(plain, context)
+                done += len(plain)
+        except FireTvAuthError as err:
+            _LOGGER.warning("%s: %s. Pair it again in the remote's setup", self.device["name"], err)
+            self.device["firetv"]["refused"] = True
+            _save(self.hass)
+        except FireTvApiError as err:
+            _LOGGER.debug("Fire TV API failed for %s: %s", self.device["name"], err)
+        return done
+
+    async def _async_send_fast(
+        self, media: str, keys: list[str], fast: dict[str, Any], context: Context | None
+    ) -> bool:
+        parts = []
+        for key in keys:
+            learned = fast.get(_COMMAND_BY_KEYCODE.get(key, ""))
+            parts.append(
+                press_script(learned["path"], learned["events"])
+                if learned
+                else f"input keyevent {key}"
+            )
+        out = await async_adb(self.hass, media, " && ".join(parts) + " && echo rua_ok", context)
+        if out is not None and out.endswith("rua_ok"):
+            return True
+        _LOGGER.debug("Fast keys failed on %s: %s", media, out)
+        return False
+
+    async def _async_refind(self, media: str, fast: dict[str, Any]) -> bool:
+        """Point learned keys at their input device's current path, if it moved."""
+        now = time.monotonic()
+        if now < self._refind_after:
+            return False
+        self._refind_after = now + REFIND_EVERY
+        moved = False
+        for name in {k.get("name") for k in fast.values()}:
+            path = await async_find_path(self.hass, media, name)
+            if not path:
+                continue
+            for learned in fast.values():
+                if learned.get("name") == name and learned["path"] != path:
+                    learned["path"] = path
+                    moved = True
+        if moved:
+            _save(self.hass)
+        return moved
+
+    async def _async_send_plain(self, keys: list[str], context: Context | None) -> None:
+        command = f"input keyevent {' '.join(keys)}"
+        if remote := self.device.get("remote_entity"):
+            await self.hass.services.async_call(
+                "remote",
+                "send_command",
+                {"entity_id": remote, "command": [command]},
+                blocking=True,
+                context=context,
+            )
+        else:
+            await self.hass.services.async_call(
+                "androidtv",
+                "adb_command",
+                {"entity_id": self.device["media_entity"], "command": command},
+                blocking=True,
+                context=context,
+            )
+
+
+def _save(hass: HomeAssistant) -> None:
+    manager = hass.data.get(DOMAIN)
+    if manager is not None:
+        manager.storage.async_schedule_save()
+
+
+def firetv_api_for(hass: HomeAssistant, device: dict[str, Any]) -> FireTvApi | None:
+    """Return the Fire TV API for a paired device, unless the pairing was refused."""
+    paired = device.get("firetv") or {}
+    if not paired.get("token") or paired.get("refused"):
+        return None
+    host = firetv_host(hass, device.get("media_entity") or device.get("entity_id"))
+    host = host or paired.get("host")
+    return FireTvApi(hass, host, paired["token"]) if host else None
+
+
+def _key_queue(hass: HomeAssistant, device: dict[str, Any]) -> AdbKeyQueue:
     queues: dict[str, AdbKeyQueue] = hass.data.setdefault(_KEY_QUEUES, {})
-    if remote not in queues:
-        queues[remote] = AdbKeyQueue(hass, remote)
-    return queues[remote]
+    queue = queues.get(device["id"])
+    if queue is None:
+        queue = queues[device["id"]] = AdbKeyQueue(hass, device)
+    queue.device = device
+    return queue
 
 
 async def async_send_network(
@@ -355,7 +530,7 @@ async def async_send_network(
             raise NetworkError("no remote entity")
         keyevent = _KEYEVENT.match(str(action.get("command", "")))
         if kind == "remote" and keyevent and device.get("platform") == "androidtv":
-            await _key_queue(hass, remote).async_press(keyevent.group(1), context)
+            await _key_queue(hass, device).async_press(keyevent.group(1), context)
         elif kind == "remote":
             await hass.services.async_call(
                 "remote",
@@ -372,7 +547,9 @@ async def async_send_network(
         return remote
     if not media:
         raise NetworkError("no media player entity")
-    if kind == "adb":
+    if kind == "adb" and (keyevent := _KEYEVENT.match(str(action.get("command", "")))):
+        await _key_queue(hass, device).async_press(keyevent.group(1), context)
+    elif kind == "adb":
         await hass.services.async_call(
             "androidtv",
             "adb_command",
@@ -390,6 +567,14 @@ async def async_send_network(
             blocking=True,
             context=context,
         )
+    elif (
+        kind == "service"
+        and action.get("service") == "media_player.select_source"
+        and is_package(source := str((action.get("data") or {}).get("source", "")))
+        and (api := firetv_api_for(hass, device)) is not None
+        and await _async_try_launch(api, source)
+    ):
+        pass
     elif kind == "service":
         domain, _, service = str(action["service"]).partition(".")
         if domain != "media_player":
@@ -404,3 +589,12 @@ async def async_send_network(
     else:
         raise NetworkError(f"unknown network action {kind}")
     return media
+
+
+async def _async_try_launch(api: FireTvApi, package: str) -> bool:
+    try:
+        await api.async_launch(package)
+    except FireTvApiError as err:
+        _LOGGER.debug("Opening %s through the Fire TV API failed: %s", package, err)
+        return False
+    return True

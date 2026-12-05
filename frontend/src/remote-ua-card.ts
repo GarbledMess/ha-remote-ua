@@ -13,7 +13,7 @@ import "./setup-panel";
 import "./panel";
 import { PressTracker } from "./press";
 
-const VERSION = "0.2.8";
+const VERSION = "0.2.9";
 const REPEAT_DELAY = 1000;
 const REPEAT_EVERY = 300;
 const PIN_KEY = "remote_ua.pinned_room";
