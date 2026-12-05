@@ -155,7 +155,7 @@ test("pressing a button sends that device's command, with hold-to-repeat", async
 });
 
 // Real touch input through the browser, so scrolling behaves as on a phone.
-async function touchDrag(page, x, y, { dy = 0, holdMs = 0 } = {}) {
+async function touchDrag(page, x, y, { dy = 0, holdMs = 0, settleMs = 100 } = {}) {
   const cdp = await page.context().newCDPSession(page);
   const at = (yy) => [{ x, y: yy, id: 1 }];
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(y) });
@@ -165,7 +165,7 @@ async function touchDrag(page, x, y, { dy = 0, holdMs = 0 } = {}) {
     await page.waitForTimeout(16);
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await page.waitForTimeout(100);
+  if (settleMs) await page.waitForTimeout(settleMs);
 }
 
 const sendCount = (page) => page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send").length);
@@ -183,6 +183,33 @@ test("touch: a drag that starts on a button scrolls the page and sends nothing",
   const afterHold = await sendCount(page);
   await page.waitForTimeout(700);
   assert.equal(await sendCount(page), afterHold, "repeat stopped when the touch moved");
+  await page.close();
+});
+
+test("touch: a tap that stops a scroll, or lands mid-scroll, sends nothing", async () => {
+  const page = await mount({ role: "user", panel: true, touch: true });
+  const scroller = page.locator("remote-ua-panel .scroller");
+  const target = 'remote-ua-card button[title="Play/Pause"]';
+  // Flick the page, then tap straight away, as you would to stop it.
+  const start = await page.locator('remote-ua-card button[title="Down"]').boundingBox();
+  await touchDrag(page, start.x + start.width / 2, start.y + start.height / 2, { dy: 250, settleMs: 0 });
+  let box = await page.locator(target).boundingBox();
+  await touchDrag(page, box.x + box.width / 2, box.y + box.height / 2, { settleMs: 0 });
+  assert.equal(await sendCount(page), 0, "the tap only stopped the scroll");
+  // A scroll that happens under a resting finger (the browser didn't cancel the touch).
+  box = await page.locator(target).boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  await page.waitForTimeout(400);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + 20, y: box.y + 20, id: 1 }] });
+  await scroller.evaluate((el) => el.scrollBy(0, 60));
+  await page.waitForTimeout(50);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(600);
+  assert.equal(await sendCount(page), 0, "the button moved under the finger, so no press");
+  // Once the page is still, a tap works again.
+  box = await page.locator(target).boundingBox();
+  await touchDrag(page, box.x + box.width / 2, box.y + box.height / 2);
+  assert.equal(await sendCount(page), 1, "a normal tap still sends");
   await page.close();
 });
 
