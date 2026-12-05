@@ -40,6 +40,18 @@ else's remote.
   are listed in the remote so you can add them where they belong.
 - **Device types** (TV, soundbar, AV receiver, streamer, projector, fan, other)
   start as full remotes with sensible buttons and roles.
+- **The Room remote is yours to arrange.** Each part of it (power, input,
+  navigation, volume, channels, playback, menu, numbers, apps) comes from one
+  device. It starts on a default: power and volume from the TV, arrows,
+  menus, playback and apps from a streamer such as a Fire TV. Change any part,
+  or turn it off, in edit mode under Room setup, "Who does what". Arrows,
+  menus, playback and apps left on the default always go to the same device, so
+  they never jump between the TV and the streamer; people can switch that
+  device for themselves with the "Arrows and menus control" buttons.
+- **Layouts per person, with a room default.** Anyone can hide or reorder
+  sections for themselves (edit mode, Layout, "Save my layout"). Someone who
+  can edit the room can use "Set default" to make it the room's default.
+  It applies to everyone who hasn't saved their own layout.
 - **Sends through** Broadlink `remote` entities (named commands, exactly as
   before, or raw codes) and native Home Assistant `infrared` emitters (ESPHome
   IR proxies, and Broadlinks on releases that give them one). Each device has a

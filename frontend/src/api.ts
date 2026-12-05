@@ -133,6 +133,7 @@ export interface RoomView {
   devices: DeviceView[];
   actions: RoomAction[];
   roles: Record<string, string | null>;
+  focus?: { device_id: string | null; options: string[] };
   permissions: Perms;
   setup?: {
     role_overrides: Record<string, string>;
@@ -226,11 +227,14 @@ export class RemoteApi {
   room = (area_id: string) => this.ws<RoomView>("room", { area_id });
   suggestions = (area_id: string) => this.ws<Suggestion[]>("suggestions", { area_id });
   transmitters = () => this.ws<Transmitter[]>("transmitters");
+  setFocus = (area_id: string, device_id: string | null) => this.ws<void>("room/focus", { area_id, device_id });
   updateUser = (data: Record<string, unknown>) => this.ws<void>("user/update", data);
   chooseTemplate = (area_id: string, template_id: string | null) =>
     this.ws<void>("layout/choose", { area_id, template_id });
   saveLayout = (area_id: string, layout: Layout) =>
     this.ws<{ template_id: string }>("layout/save", { area_id, layout });
+  saveDefaultLayout = (area_id: string, layout: Layout) =>
+    this.ws<{ template_id: string }>("layout/save_default", { area_id, layout });
   saveTemplate = (data: { name: string; kind: string; shared: boolean; area_id?: string | null; layout: Layout; template_id?: string }) =>
     this.ws<TemplateInfo>("template/save", data);
   deleteTemplate = (template_id: string) => this.ws<void>("template/delete", { template_id });

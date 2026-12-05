@@ -139,8 +139,8 @@ test("combined room remote for an everyday user", async () => {
   assert.deepEqual(quick, ["Movie night", "Power", "Input"]);
   // Without learn/edit permission there is no learn-mode toggle.
   assert.equal(await c.locator('button[title="Learn mode"]').count(), 0);
-  // Buttons with no code are greyed out (the TV's guide was left unlearned).
-  assert.equal(await c.locator('button.missing[title="Guide"]').count(), 1);
+  // Buttons with no code are greyed out (the TV's 0 was left unlearned).
+  assert.equal(await c.locator('button.missing[title="0"]').count(), 1);
   await page.screenshot({ path: join(shots, "01-room-remote-phone.png"), fullPage: true });
   await page.close();
 });
@@ -265,7 +265,14 @@ test("edit mode: room setup with roles, actions, receivers and permissions", asy
   await c.locator('button[title="Edit"]').click();
   await c.locator(".panel .tab", { hasText: "Room setup" }).click();
   await c.locator("ua-room-panel h3", { hasText: "Permissions in this room" }).waitFor();
+  // Every part of the Room remote starts on the default and can go to any device, or be off.
+  const volume = c.locator("ua-room-panel .row", { hasText: "Volume" }).locator("select");
+  assert.match(await volume.locator("option:checked").textContent(), /^Default \(TV\)/);
+  await c.getByText("Pick which device each part of the Room remote uses.").waitFor();
   await page.screenshot({ path: join(shots, "04-edit-room-setup.png"), fullPage: true });
+  await volume.selectOption("off");
+  const update = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/update"));
+  assert.equal(update.roles.volume, "off");
   await page.close();
 });
 
@@ -280,6 +287,27 @@ test("layout edit hides a section and saves only for this user", async () => {
   await c.locator("button", { hasText: "Save my layout" }).click();
   const saved = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/layout/save"));
   assert.ok(saved.layout.sections.find((s) => s.id === "numbers").hidden);
+  await page.close();
+});
+
+test("an admin saves the layout for everyone in the room", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Layout" }).click();
+  await c.locator('[data-layout-row="numbers"] button[title="Hide"]').click();
+  await page.screenshot({ path: join(shots, "05b-layout-set-default.png"), fullPage: true });
+  await c.locator("button", { hasText: "Set default" }).click();
+  const saved = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/layout/save_default"));
+  assert.ok(saved.layout.sections.find((s) => s.id === "numbers").hidden);
+  await page.close();
+});
+
+test("an everyday user cannot set the default", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  assert.equal(await c.locator("button", { hasText: "Set default" }).count(), 0);
   await page.close();
 });
 
@@ -315,8 +343,8 @@ test("guided learning walks missing buttons", async () => {
   const page = await mount({ role: "admin" });
   const c = card(page);
   await c.locator('button[title="Learn mode"]').click();
-  await c.locator('button.learnable[title="Guide"]').click();
-  await c.getByText("Press Guide on your remote.").waitFor();
+  await c.locator('button.learnable[title="0"]').click();
+  await c.getByText("Press 0 on your remote.").waitFor();
   await page.screenshot({ path: join(shots, "09-learn-mode.png") });
   await page.close();
 });
@@ -390,7 +418,7 @@ test("edit a network device: apps and hand-set commands", async () => {
 test("room guess: a confident guess opens that room, marked as guessed (stage 3)", async () => {
   const page = await mount({ role: "user" });
   const c = card(page);
-  assert.equal(await c.locator(".chip.on ha-icon").count(), 1, "map marker on the guessed room");
+  assert.equal(await c.locator(".rooms .chip.on ha-icon").count(), 1, "map marker on the guessed room");
   assert.equal(await c.locator(".banner.unsure").count(), 0);
   await page.close();
 });
@@ -402,7 +430,7 @@ test("room guess: unsure keeps the last room and puts the picker up front", asyn
   assert.equal(await c.locator(".rooms.prominent").count(), 1);
   await page.screenshot({ path: join(shots, "14-room-unsure.png") });
   // Areas with nothing a remote could drive wait under "More rooms".
-  assert.equal(await c.locator("button.chip", { hasText: "Bedroom" }).count(), 0);
+  assert.equal(await c.locator(".rooms button.chip", { hasText: "Bedroom" }).count(), 0);
   await c.locator("select.more").selectOption({ label: "Bedroom" });
   const upd = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/user/update"));
   assert.equal(upd.manual, true, "a tap is a manual pick");
@@ -473,5 +501,24 @@ test("an empty room offers what is already in Home Assistant, one tap to add", a
     { backend: create.backend, transmitter: create.transmitter, broadlink_device: create.broadlink_device, import_learned: create.import_learned },
     { backend: "broadlink", transmitter: "remote.bedroom_remote", broadlink_device: "tv", import_learned: true },
   );
+  await page.close();
+});
+
+test("arrows and menus all go to one device, and you choose which", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  const room = fixture("room_user");
+  const fire = room.devices.find((d) => d.name === "Fire TV").id;
+  const tv = room.devices.find((d) => d.name === "TV").id;
+  const group = c.getByRole("radiogroup", { name: "Arrows and menus control" });
+  await group.waitFor();
+  assert.equal(await group.getByRole("radio", { name: "Fire TV" }).getAttribute("aria-checked"), "true");
+  // Every on-screen section points at the same device.
+  const owners = room.sections.filter((s) => ["navigation", "menu", "playback", "apps"].includes(s.role)).map((s) => s.device_id);
+  assert.deepEqual([...new Set(owners)], [fire]);
+  await page.screenshot({ path: join(shots, "19-controls-one-device.png") });
+  await group.getByRole("radio", { name: "TV", exact: true }).click();
+  const call = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/focus"));
+  assert.deepEqual({ area_id: call.area_id, device_id: call.device_id }, { area_id: room.area_id, device_id: tv });
   await page.close();
 });

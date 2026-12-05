@@ -202,12 +202,14 @@ export class UaRoomPanel extends LitElement {
     const setup = this.room.setup!;
     const devices = setup.devices;
     return html`<h3>${t("roles.title")}</h3>
+      <div class="note">${t("roles.note")}</div>
       <div class="list">
         ${ROLES.map((role) => html`<div class="row">
           <div class="grow">${roleLabel(role)}</div>
           <select style="max-width:55%" @change=${(e: Event) => this.save({ roles: { ...setup.role_overrides, [role]: (e.target as HTMLSelectElement).value || null } })}>
             <option value="" ?selected=${!setup.role_overrides[role]}>${t("roles.auto")}${this.room.roles[role] ? ` (${devices.find((d) => d.id === this.room.roles[role])?.name ?? "action"})` : ""}</option>
             ${devices.map((d) => html`<option value=${d.id} ?selected=${setup.role_overrides[role] === d.id}>${d.name}</option>`)}
+            <option value="off" ?selected=${setup.role_overrides[role] === "off"}>${t("roles.off")}</option>
             ${role === "power" ? this.room.actions.map((a) => html`<option value=${"action:" + a.id} ?selected=${setup.role_overrides[role] === "action:" + a.id}>${a.name}</option>`) : nothing}
           </select>
         </div>`)}
