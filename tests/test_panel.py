@@ -122,3 +122,27 @@ async def test_services_check_the_calling_user(
         with pytest.raises(Exception) as err:
             await hass.services.async_call(DOMAIN, "run_action", data, blocking=True, context=ctx)
         assert not isinstance(err.value, Unauthorized)
+
+
+async def test_reload_serves_a_new_card_without_a_restart(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After HACS swaps in a new card file, reloading the integration is enough.
+
+    The panel and the dashboard loader both move to the new file's URL, and the
+    old URL is dropped, so browsers fetch the new card on their next refresh.
+    """
+    from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+
+    from custom_components.remote_ua import card
+
+    old = setup_integration.runtime_data.card_url
+    monkeypatch.setattr(card, "file_hash", lambda _path: "0123456789ab")
+    assert await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+    new = setup_integration.runtime_data.card_url
+    assert new != old and new.endswith("?v=0123456789ab")
+    urls = hass.data[DATA_EXTRA_MODULE_URL].urls
+    assert new in urls and old not in urls
+    panel = hass.data[DATA_PANELS][PANEL_URL_PATH]
+    assert panel.config["_panel_custom"]["module_url"] == new
