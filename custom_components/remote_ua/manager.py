@@ -54,15 +54,25 @@ from .const import (
     TEMPLATE_ROLE,
     TEMPLATE_ROOM,
 )
-from .device_types import APP_PREFIX, DEVICE_TYPES, guess_type, slug_command
+from .device_types import (
+    APP_PREFIX,
+    DEVICE_TYPES,
+    ROLE_NAVIGATION,
+    STREAMER_PLATFORMS,
+    guess_type,
+    slug_command,
+)
 from .discovery import async_broadlink_learned, pretty_name, type_from_name
 from .ircodec import IRCode, identity_label, similar
 from .layout import (
     choose_template,
     device_commands,
     device_remote,
+    focus_device,
+    focus_options,
     full_template,
     resolve_layout,
+    role_assignment,
     role_assignments,
 )
 from .library import CodeSet, LibraryChain, LibrarySource
@@ -125,7 +135,27 @@ class RemoteManager:
     async def async_setup(self) -> None:
         """Load storage and start watchers."""
         await self.storage.async_load()
+        self._fix_adopted_streamers()
         self.async_refresh_watchers()
+
+    def _fix_adopted_streamers(self) -> None:
+        """Retype Fire TV and other boxes that 0.2.1 set up automatically as TVs.
+
+        Only devices the integration adopted itself and still typed ``tv``.
+        """
+        adopted = set(self.storage.data.get("adopted", []))
+        ent_reg = er.async_get(self.hass)
+        changed = False
+        for device in self.storage.devices.values():
+            entity_id = device.get("entity_id")
+            if device.get("type") != "tv" or f"network:{entity_id}" not in adopted:
+                continue
+            entry = ent_reg.async_get(entity_id) if entity_id else None
+            if entry is not None and entry.platform in STREAMER_PLATFORMS:
+                device["type"] = "streamer"
+                changed = True
+        if changed:
+            self.storage.async_schedule_save()
 
     async def async_unload(self) -> None:
         """Stop everything and flush storage."""
@@ -282,6 +312,7 @@ class RemoteManager:
         settings = self.storage.user(user.id)
         devices = self.storage.devices
         template = choose_template(self.storage.templates, settings, user.id, room, area_id)
+        focus = settings.get("rooms", {}).get(area_id, {}).get("focus")
         room_devices = [devices[d] for d in room.get("device_ids", []) if d in devices]
         permissions = perms.summary(user, self.global_permissions, room)
         view: dict[str, Any] = {
@@ -295,7 +326,7 @@ class RemoteManager:
                 "shared": template.get("owner") is None,
             },
             "layout": template.get("layout"),
-            "sections": resolve_layout(template, room, devices),
+            "sections": resolve_layout(template, room, devices, focus),
             "devices": [
                 {
                     "id": d["id"],
@@ -309,7 +340,15 @@ class RemoteManager:
                 for d in room_devices
             ],
             "actions": room.get("actions", []),
-            "roles": role_assignments(room, devices),
+            "roles": role_assignments(room, devices, focus),
+            "focus": {
+                "device_id": focus_device(room, devices, focus),
+                # Fixed in the room setup: nothing for a person to switch.
+                "options": []
+                if role_assignment(room, devices, ROLE_NAVIGATION)
+                == room.get("roles", {}).get(ROLE_NAVIGATION)
+                else focus_options(room, devices),
+            },
             "permissions": permissions,
         }
         if permissions[PERM_EDIT] or permissions[PERM_LEARN]:
@@ -488,6 +527,16 @@ class RemoteManager:
             settings["picked_at"] = time.time()
         self.storage.async_schedule_save()
 
+    @callback
+    def set_focus(self, user: User, area_id: str, device_id: str | None) -> None:
+        """Choose, for this user only, which device a room's on-screen controls drive."""
+        room = self.room_or_raise(area_id)
+        if device_id is not None and device_id not in focus_options(room, self.storage.devices):
+            raise NotFound(f"{device_id} cannot navigate in this room")
+        settings = self.storage.user(user.id)
+        settings["rooms"].setdefault(area_id, {})["focus"] = device_id
+        self.storage.async_schedule_save()
+
     def guess_room(self, user: User) -> dict[str, Any]:
         """Guess the user's room and apply their hold setting."""
         settings = self.storage.user(user.id)
@@ -550,6 +599,38 @@ class RemoteManager:
             self.storage.templates[template["id"]] = template
         room_settings["template"] = template["id"]
         self.storage.async_schedule_save()
+        return template
+
+    @callback
+    def save_room_default(self, user: User, area_id: str, layout: dict[str, Any]) -> dict[str, Any]:
+        """Make a layout this room's default for everyone (edit permission).
+
+        People who follow the default see it at once; anyone who saved their
+        own layout keeps it. The caller goes back to following the default.
+        """
+        self.check(user, area_id, PERM_EDIT)
+        room = self.room_or_raise(area_id, create=True)
+        template = self.storage.templates.get(room.get("default_template") or "")
+        if not (
+            template
+            and template.get("owner") is None
+            and template.get("kind") == TEMPLATE_ROOM
+            and template.get("area_id") == area_id
+        ):
+            area = ar.async_get(self.hass).async_get_area(area_id)
+            template = {
+                "id": new_id(),
+                "name": f"{area.name if area else 'Room'} default",
+                "kind": TEMPLATE_ROOM,
+                "owner": None,
+                "area_id": area_id,
+            }
+            self.storage.templates[template["id"]] = template
+        template["layout"] = layout
+        room["default_template"] = template["id"]
+        settings = self.storage.user(user.id)
+        settings["rooms"].setdefault(area_id, {})["template"] = None
+        self._changed("templates", area_id)
         return template
 
     def save_template(

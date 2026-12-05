@@ -53,7 +53,7 @@ async def test_card_fixtures(
     await manager.async_bind_set(
         hass_admin_user, tv["id"], next(s["id"] for s in sets if s["category"] == "tv")
     )
-    for cmd in ("record", "guide"):
+    for cmd in ("record", "guide", "num_0"):
         tv["commands"].pop(cmd, None)
     for i, cmd in enumerate(("power", "volume_up", "volume_down", "mute", "input")):
         manager.set_code(

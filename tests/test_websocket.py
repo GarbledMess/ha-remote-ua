@@ -116,6 +116,36 @@ async def test_selected_users_rule(
     assert view["result"]["permissions"]["edit"] is False
 
 
+async def test_admin_saves_the_room_default_for_everyone(
+    hass: HomeAssistant,
+    manager: RemoteManager,
+    area: str,
+    hass_ws_client,
+    hass_read_only_access_token,
+) -> None:
+    """An admin's "save for everyone" changes the remote of everyone following the default."""
+    admin = await hass_ws_client(hass)
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await make_device(admin, area)
+    layout = (await ws(admin, type="remote_ua/room", area_id=area))["result"]["layout"]
+    for section in layout["sections"]:
+        if section.get("role") == "numbers":
+            section["hidden"] = True
+    # Not for people without edit rights.
+    res = await ws(user, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert not res["success"]
+    res = await ws(admin, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert res["success"], res
+    for client in (admin, user):
+        view = (await ws(client, type="remote_ua/room", area_id=area))["result"]
+        assert not any(s.get("role") == "numbers" for s in view["sections"])
+        assert view["template"]["shared"] is True
+    # Saving again updates the same default rather than piling up templates.
+    count = len(manager.storage.templates)
+    await ws(admin, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert len(manager.storage.templates) == count
+
+
 async def test_layout_edit_is_per_user(
     hass: HomeAssistant,
     manager: RemoteManager,
@@ -220,10 +250,10 @@ async def test_shared_template_follow_and_fork(
     assert view["template"]["name"] == "Simple (mine)"
 
 
-async def test_roles_prefer_soundbar_for_volume(
+async def test_roles_guess_tv_for_power_and_volume(
     hass: HomeAssistant, manager: RemoteManager, area: str, hass_ws_client
 ) -> None:
-    """The combined remote takes volume from the soundbar, navigation from the TV."""
+    """The guess takes power and volume from the TV; the room setup can move them."""
     admin = await hass_ws_client(hass)
     tv = await make_device(admin, area)
     res = await ws(
@@ -236,13 +266,13 @@ async def test_roles_prefer_soundbar_for_volume(
     )
     bar = res["result"]["device_id"]
     view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
-    assert view["roles"]["volume"] == bar
-    assert view["roles"]["navigation"] == tv
-    assert view["roles"]["power"] in (tv, bar)
-    # An explicit assignment wins.
-    await ws(admin, type="remote_ua/room/update", area_id=area, roles={"volume": tv})
-    view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
     assert view["roles"]["volume"] == tv
+    assert view["roles"]["navigation"] == tv
+    assert view["roles"]["power"] == tv
+    # An explicit assignment wins.
+    await ws(admin, type="remote_ua/room/update", area_id=area, roles={"volume": bar})
+    view = (await ws(admin, type="remote_ua/room", area_id=area))["result"]
+    assert view["roles"]["volume"] == bar
     # Room actions can serve power.
     await ws(
         admin,

@@ -58,6 +58,8 @@ export const cardStyles = css`
     color: var(--ua-accent);
   }
   .chip.dim { opacity: 0.6; }
+  .focus { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+  .focus-label { color: var(--ua-muted); font-size: 13px; flex-basis: 100%; }
   select.chip.more { width: auto; flex: none; appearance: auto; margin-right: 2px; }
   .found h3 { margin: 4px 0; }
   .found .row ha-icon { color: var(--ua-accent); }
