@@ -12,13 +12,15 @@ import "./dialogs";
 import "./setup-panel";
 import "./panel";
 
-const VERSION = "0.2.5";
+const VERSION = "0.2.6";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
 /** A still touch held this long is a hold: it fires and starts repeating. */
 const HOLD_DELAY = 400;
 /** A touch that moves further than this (px) is a scroll, not a press. */
 const MOVE_SLOP = 10;
+/** A touch this soon after the page scrolled is stopping the scroll, not pressing. */
+const SCROLL_QUIET = 300;
 
 interface Gesture {
   button: ButtonView;
@@ -27,6 +29,8 @@ interface Gesture {
   x: number;
   y: number;
   fired: boolean;
+  /** Where the button was on screen when the touch started. */
+  top: number;
   holdTimer?: number;
 }
 const PIN_KEY = "remote_ua.pinned_room";
@@ -273,18 +277,53 @@ export class RemoteUaCard extends LitElement {
     if (ev.button !== 0) return;
     this.endGesture();
     const el = ev.currentTarget as HTMLElement;
-    const g: Gesture = { button: b, el, pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, fired: false };
-    this.gesture = g;
+    const top = el.getBoundingClientRect().top;
+    const g: Gesture = { button: b, el, pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, fired: false, top };
     if (ev.pointerType === "mouse") {
+      this.gesture = g;
       g.fired = true;
       this.fire(b, el, true);
       return;
     }
+    this.watchScroll(ev);
+    // A touch that lands while the page is still moving (a fling) only stops it.
+    if (performance.now() - this.lastScroll < SCROLL_QUIET) return;
+    this.gesture = g;
     g.holdTimer = window.setTimeout(() => {
       if (this.gesture !== g) return;
+      if (this.moved(g)) {
+        this.endGesture();
+        return;
+      }
       g.fired = true;
       this.fire(b, el, true, false);
     }, HOLD_DELAY);
+  }
+
+  private lastScroll = -Infinity;
+  private watched = new WeakSet<EventTarget>();
+
+  /**
+   * Note every scroll of whatever the button sits in (the panel, the
+   * dashboard, the page). Some browsers start scrolling without telling the
+   * button, so a scroll during a touch drops the press too.
+   */
+  private watchScroll(ev: PointerEvent): void {
+    const onScroll = () => {
+      this.lastScroll = performance.now();
+      if (this.gesture) this.endGesture();
+    };
+    for (const node of [...ev.composedPath(), window]) {
+      if (this.watched.has(node)) continue;
+      if (node !== window && !(node instanceof HTMLElement)) continue;
+      this.watched.add(node);
+      node.addEventListener("scroll", onScroll, { passive: true });
+    }
+  }
+
+  /** The button moved on screen since the touch started, so the page scrolled. */
+  private moved(g: Gesture): boolean {
+    return Math.abs(g.el.getBoundingClientRect().top - g.top) > MOVE_SLOP / 2;
   }
 
   private pointerMove(ev: PointerEvent): void {
@@ -296,7 +335,7 @@ export class RemoteUaCard extends LitElement {
   private pointerUp(ev: PointerEvent): void {
     const g = this.gesture;
     if (!g || g.pointerId !== ev.pointerId) return;
-    if (!g.fired) this.fire(g.button, g.el, false);
+    if (!g.fired && !this.moved(g)) this.fire(g.button, g.el, false);
     this.endGesture();
   }
 
