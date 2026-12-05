@@ -116,6 +116,36 @@ async def test_selected_users_rule(
     assert view["result"]["permissions"]["edit"] is False
 
 
+async def test_admin_saves_the_room_default_for_everyone(
+    hass: HomeAssistant,
+    manager: RemoteManager,
+    area: str,
+    hass_ws_client,
+    hass_read_only_access_token,
+) -> None:
+    """An admin's "save for everyone" changes the remote of everyone following the default."""
+    admin = await hass_ws_client(hass)
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await make_device(admin, area)
+    layout = (await ws(admin, type="remote_ua/room", area_id=area))["result"]["layout"]
+    for section in layout["sections"]:
+        if section.get("role") == "numbers":
+            section["hidden"] = True
+    # Not for people without edit rights.
+    res = await ws(user, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert not res["success"]
+    res = await ws(admin, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert res["success"], res
+    for client in (admin, user):
+        view = (await ws(client, type="remote_ua/room", area_id=area))["result"]
+        assert not any(s.get("role") == "numbers" for s in view["sections"])
+        assert view["template"]["shared"] is True
+    # Saving again updates the same default rather than piling up templates.
+    count = len(manager.storage.templates)
+    await ws(admin, type="remote_ua/layout/save_default", area_id=area, layout=layout)
+    assert len(manager.storage.templates) == count
+
+
 async def test_layout_edit_is_per_user(
     hass: HomeAssistant,
     manager: RemoteManager,

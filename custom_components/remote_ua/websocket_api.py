@@ -236,6 +236,23 @@ async def ws_layout_save(
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): f"{DOMAIN}/layout/save_default",
+        vol.Required("area_id"): str,
+        vol.Required("layout"): _LAYOUT,
+    }
+)
+@websocket_api.async_response
+@_guard
+async def ws_layout_save_default(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Save a layout as the room's default for everyone."""
+    template = _manager(hass).save_room_default(connection.user, msg["area_id"], msg["layout"])
+    connection.send_result(msg["id"], {"template_id": template["id"]})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): f"{DOMAIN}/template/save",
         vol.Optional("template_id"): str,
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=60)),
@@ -814,6 +831,7 @@ COMMANDS = (
     ws_room_focus,
     ws_layout_choose,
     ws_layout_save,
+    ws_layout_save_default,
     ws_template_save,
     ws_template_delete,
     ws_room_update,

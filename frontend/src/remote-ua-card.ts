@@ -387,6 +387,18 @@ export class RemoteUaCard extends LitElement {
     await this.refresh();
   }
 
+  private async saveDefaultLayout(): Promise<void> {
+    if (!this.api || !this.room) return;
+    try {
+      await this.api.saveDefaultLayout(this.room.area_id, this.layoutDraft);
+      this.draft = null;
+      this.showToast(t("layout.saved_default"));
+      await this.refresh();
+    } catch (err) {
+      this.showToast((err as Error).message);
+    }
+  }
+
   private async saveTemplate(): Promise<void> {
     if (!this.api || !this.room) return;
     try {
@@ -431,6 +443,7 @@ export class RemoteUaCard extends LitElement {
       </div>
       <div class="actions-row">
         <button class="action primary" ?disabled=${!this.draft} @click=${this.saveLayout}>${t("layout.save")}</button>
+        ${room.permissions.edit ? html`<button class="action" @click=${this.saveDefaultLayout}>${t("layout.save_default")}</button>` : nothing}
       </div>
       <h3>${t("layout.save_template")}</h3>
       <label class="field">${t("device.name")}<input .value=${this.templateName} @input=${(e: InputEvent) => (this.templateName = (e.target as HTMLInputElement).value)} /></label>

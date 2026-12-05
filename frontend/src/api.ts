@@ -233,6 +233,8 @@ export class RemoteApi {
     this.ws<void>("layout/choose", { area_id, template_id });
   saveLayout = (area_id: string, layout: Layout) =>
     this.ws<{ template_id: string }>("layout/save", { area_id, layout });
+  saveDefaultLayout = (area_id: string, layout: Layout) =>
+    this.ws<{ template_id: string }>("layout/save_default", { area_id, layout });
   saveTemplate = (data: { name: string; kind: string; shared: boolean; area_id?: string | null; layout: Layout; template_id?: string }) =>
     this.ws<TemplateInfo>("template/save", data);
   deleteTemplate = (template_id: string) => this.ws<void>("template/delete", { template_id });

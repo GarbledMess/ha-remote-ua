@@ -240,9 +240,9 @@ test("edit mode: room setup with roles, actions, receivers and permissions", asy
   await c.locator('button[title="Edit"]').click();
   await c.locator(".panel .tab", { hasText: "Room setup" }).click();
   await c.locator("ua-room-panel h3", { hasText: "Permissions in this room" }).waitFor();
-  // Every part of the Room remote starts on the best guess and can go to any device, or be off.
+  // Every part of the Room remote starts on the default and can go to any device, or be off.
   const volume = c.locator("ua-room-panel .row", { hasText: "Volume" }).locator("select");
-  assert.match(await volume.locator("option:checked").textContent(), /^Best guess \(TV\)/);
+  assert.match(await volume.locator("option:checked").textContent(), /^Default \(TV\)/);
   await c.getByText("Pick which device each part of the Room remote uses.").waitFor();
   await page.screenshot({ path: join(shots, "04-edit-room-setup.png"), fullPage: true });
   await volume.selectOption("off");
@@ -262,6 +262,27 @@ test("layout edit hides a section and saves only for this user", async () => {
   await c.locator("button", { hasText: "Save my layout" }).click();
   const saved = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/layout/save"));
   assert.ok(saved.layout.sections.find((s) => s.id === "numbers").hidden);
+  await page.close();
+});
+
+test("an admin saves the layout for everyone in the room", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Layout" }).click();
+  await c.locator('[data-layout-row="numbers"] button[title="Hide"]').click();
+  await page.screenshot({ path: join(shots, "05b-layout-save-for-everyone.png"), fullPage: true });
+  await c.locator("button", { hasText: "Save for everyone" }).click();
+  const saved = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/layout/save_default"));
+  assert.ok(saved.layout.sections.find((s) => s.id === "numbers").hidden);
+  await page.close();
+});
+
+test("an everyday user has no save for everyone", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  assert.equal(await c.locator("button", { hasText: "Save for everyone" }).count(), 0);
   await page.close();
 });
 

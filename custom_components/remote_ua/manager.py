@@ -601,6 +601,38 @@ class RemoteManager:
         self.storage.async_schedule_save()
         return template
 
+    @callback
+    def save_room_default(self, user: User, area_id: str, layout: dict[str, Any]) -> dict[str, Any]:
+        """Make a layout this room's default for everyone (edit permission).
+
+        People who follow the default see it at once; anyone who saved their
+        own layout keeps it. The caller goes back to following the default.
+        """
+        self.check(user, area_id, PERM_EDIT)
+        room = self.room_or_raise(area_id, create=True)
+        template = self.storage.templates.get(room.get("default_template") or "")
+        if not (
+            template
+            and template.get("owner") is None
+            and template.get("kind") == TEMPLATE_ROOM
+            and template.get("area_id") == area_id
+        ):
+            area = ar.async_get(self.hass).async_get_area(area_id)
+            template = {
+                "id": new_id(),
+                "name": f"{area.name if area else 'Room'} default",
+                "kind": TEMPLATE_ROOM,
+                "owner": None,
+                "area_id": area_id,
+            }
+            self.storage.templates[template["id"]] = template
+        template["layout"] = layout
+        room["default_template"] = template["id"]
+        settings = self.storage.user(user.id)
+        settings["rooms"].setdefault(area_id, {})["template"] = None
+        self._changed("templates", area_id)
+        return template
+
     def save_template(
         self,
         user: User,
