@@ -238,6 +238,179 @@ test("touch: a tap that stops a scroll, or lands mid-scroll, sends nothing", asy
   await page.close();
 });
 
+// ---- Scroll versus press, driven through Chromium's real touch input and
+// scrolling (CDP), on a phone-sized page in the sidebar panel.
+
+async function phone() {
+  const page = await mount({ role: "user", panel: true, touch: true });
+  const cdp = await page.context().newCDPSession(page);
+  const scroller = page.locator("remote-ua-panel .scroller");
+  const centre = async (title) => {
+    const b = await page.locator(`remote-ua-card button[title="${title}"]`).first().boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  const touch = (type, x, y) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] });
+  // A quick swipe: Chromium scrolls with the finger, then glides on after
+  // the lift (checked: the page keeps moving for ~350 ms).
+  const flick = async (x, y, dy) => {
+    await touch("touchStart", x, y);
+    for (let i = 1; i <= 8; i++) {
+      await touch("touchMove", x, y + (dy * i) / 8);
+      await page.waitForTimeout(8);
+    }
+    await touch("touchEnd");
+  };
+  const settle = async () => {
+    let last = -1;
+    for (let i = 0; i < 60; i++) {
+      const top = await scroller.evaluate((el) => el.scrollTop);
+      if (top === last) return;
+      last = top;
+      await page.waitForTimeout(50);
+    }
+  };
+  const top = () => scroller.evaluate((el) => el.scrollTop);
+  const toTop = () => scroller.evaluate((el) => el.scrollTo(0, 0));
+  return { page, cdp, centre, touch, flick, settle, top, toTop };
+}
+
+test("touch: flicks that start on any kind of button never press it", async () => {
+  const p = await phone();
+  for (const title of ["Power", "Input", "Down", "OK", "Vol +", "Mute", "Ch +"]) {
+    await p.toTop();
+    await p.settle();
+    const [x, y] = await p.centre(title);
+    await p.flick(x, y, -240);
+    await p.settle();
+    assert.ok((await p.top()) > 50, `the page scrolled from ${title}`);
+    assert.equal(await sendCount(p.page), 0, `flick from ${title} pressed nothing`);
+  }
+  // Flicks back down, starting on whatever is under the finger.
+  for (let i = 0; i < 3; i++) {
+    await p.flick(195, 600, 250);
+    await p.settle();
+  }
+  assert.equal(await sendCount(p.page), 0, "flicks down pressed nothing");
+  await p.page.close();
+});
+
+test("touch: slow drags, rest-then-drag and drag-off-the-button never press", async () => {
+  const p = await phone();
+  for (const title of ["Power", "Vol +", "Play/Pause"]) {
+    await p.toTop();
+    await p.settle();
+    // A slow creep that only becomes a scroll later.
+    let [x, y] = await p.centre(title);
+    await p.touch("touchStart", x, y);
+    for (let i = 1; i <= 30; i++) {
+      await p.touch("touchMove", x, y - i * 2);
+      await p.page.waitForTimeout(30);
+    }
+    await p.touch("touchEnd");
+    await p.settle();
+    assert.equal(await sendCount(p.page), 0, `slow drag on ${title}`);
+    // Rest the finger (under the hold time), then scroll.
+    await p.toTop();
+    await p.settle();
+    [x, y] = await p.centre(title);
+    await p.touch("touchStart", x, y);
+    await p.page.waitForTimeout(350);
+    for (let i = 1; i <= 10; i++) {
+      await p.touch("touchMove", x, y - i * 20);
+      await p.page.waitForTimeout(16);
+    }
+    await p.touch("touchEnd");
+    await p.settle();
+    assert.equal(await sendCount(p.page), 0, `rest then drag on ${title}`);
+  }
+  // A long rest on a button that doesn't repeat, then a scroll: still nothing.
+  await p.toTop();
+  await p.settle();
+  const [px, py] = await p.centre("Power");
+  await p.touch("touchStart", px, py);
+  await p.page.waitForTimeout(900);
+  for (let i = 1; i <= 10; i++) {
+    await p.touch("touchMove", px, py - i * 20);
+    await p.page.waitForTimeout(16);
+  }
+  await p.touch("touchEnd");
+  await p.settle();
+  assert.equal(await sendCount(p.page), 0, "long rest on Power then scroll");
+  // Slide from one button onto another and lift there.
+  await p.toTop();
+  await p.settle();
+  const [ax, ay] = await p.centre("Back");
+  const [bx, by] = await p.centre("Home");
+  await p.touch("touchStart", ax, ay);
+  for (let i = 1; i <= 10; i++) {
+    await p.touch("touchMove", ax + ((bx - ax) * i) / 10, ay + ((by - ay) * i) / 10);
+    await p.page.waitForTimeout(16);
+  }
+  await p.touch("touchEnd");
+  await p.page.waitForTimeout(200);
+  assert.equal(await sendCount(p.page), 0, "slid from Back to Home");
+  await p.page.close();
+});
+
+test("touch: a tap during a flick's glide stops it; taps after it settles work", async () => {
+  const p = await phone();
+  const [x, y] = await p.centre("Down");
+  await p.flick(x, y, -300);
+  // Tap straight away, while the page is still gliding.
+  const gliding = await p.top();
+  await p.page.waitForTimeout(30);
+  assert.ok((await p.top()) > gliding, "the page is still gliding");
+  const [tx, ty] = await p.centre("Mute");
+  await p.touch("touchStart", tx, ty);
+  await p.touch("touchEnd");
+  await p.settle();
+  assert.equal(await sendCount(p.page), 0, "the tap only stopped the glide");
+  await p.page.waitForTimeout(400);
+  await p.toTop();
+  await p.settle();
+  await p.page.waitForTimeout(400);
+  for (const title of ["Power", "Mute", "OK"]) {
+    const [cx, cy] = await p.centre(title);
+    await p.touch("touchStart", cx, cy);
+    await p.page.waitForTimeout(60);
+    await p.touch("touchEnd");
+    await p.page.waitForTimeout(80);
+  }
+  const sends = await p.page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/send").map((m) => m.command));
+  assert.deepEqual(sends, ["power", "mute", "ok"], "each tap sends exactly once");
+  await p.page.close();
+});
+
+test("touch: holding a repeating button repeats, and scrolling stops it at once", async () => {
+  const p = await phone();
+  const [x, y] = await p.centre("Vol +");
+  await p.touch("touchStart", x, y);
+  await p.page.waitForTimeout(1400);
+  const held = await sendCount(p.page);
+  assert.ok(held >= 3, `a still hold repeats (${held})`);
+  for (let i = 1; i <= 10; i++) {
+    await p.touch("touchMove", x, y - i * 20);
+    await p.page.waitForTimeout(16);
+  }
+  const afterMove = await sendCount(p.page);
+  await p.page.waitForTimeout(800);
+  await p.touch("touchEnd");
+  assert.ok(afterMove - held <= 1, "at most one in-flight repeat after moving");
+  assert.equal(await sendCount(p.page), afterMove, "nothing more once it moved");
+  // A still hold on a button that doesn't repeat sends once, on lift.
+  const before = await sendCount(p.page);
+  await p.settle();
+  const [px, py] = await p.centre("Mute");
+  await p.touch("touchStart", px, py);
+  await p.page.waitForTimeout(1000);
+  assert.equal(await sendCount(p.page), before, "nothing while held");
+  await p.touch("touchEnd");
+  await p.page.waitForTimeout(100);
+  assert.equal(await sendCount(p.page), before + 1, "once on lift");
+  await p.page.close();
+});
+
 test("touch: a tap sends once and a still hold repeats", async () => {
   const page = await mount({ role: "user", touch: true });
   const box = await page.locator('remote-ua-card button[title="Vol +"]').boundingBox();

@@ -113,6 +113,11 @@ else's remote.
 3. Open **Remote** in the sidebar (reload the page or app once if it hasn't
    appeared). That's it.
 
+**Updating.** A release that only changes the remote's screen (its notes say
+"no restart needed") doesn't need a restart. Update it in HACS, then go to
+Settings → Devices & services → Universal Remote → ⋮ → Reload, and refresh the
+page or app. Releases that change the integration itself still need a restart.
+
 To change who can use it, or the sidebar name and icon, or to turn the sidebar
 entry off: Settings → Devices & services → Universal Remote → Configure
 (the cog).

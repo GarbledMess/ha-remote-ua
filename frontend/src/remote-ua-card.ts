@@ -11,28 +11,11 @@ import { roleLabel, t } from "./strings";
 import "./dialogs";
 import "./setup-panel";
 import "./panel";
+import { PressTracker } from "./press";
 
-const VERSION = "0.2.6";
+const VERSION = "0.2.7";
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 300;
-/** A still touch held this long is a hold: it fires and starts repeating. */
-const HOLD_DELAY = 400;
-/** A touch that moves further than this (px) is a scroll, not a press. */
-const MOVE_SLOP = 10;
-/** A touch this soon after the page scrolled is stopping the scroll, not pressing. */
-const SCROLL_QUIET = 300;
-
-interface Gesture {
-  button: ButtonView;
-  el: HTMLElement;
-  pointerId: number;
-  x: number;
-  y: number;
-  fired: boolean;
-  /** Where the button was on screen when the touch started. */
-  top: number;
-  holdTimer?: number;
-}
 const PIN_KEY = "remote_ua.pinned_room";
 
 function readPin(): string | null {
@@ -92,7 +75,6 @@ export class RemoteUaCard extends LitElement {
   private repeatTimer?: number;
   /** Bumped whenever a hold ends, so a send still in flight doesn't restart it. */
   private repeatRun = 0;
-  private gesture?: Gesture;
   private toastTimer?: number;
   private onVisible = () => {
     if (document.visibilityState === "visible") void this.refresh();
@@ -117,6 +99,7 @@ export class RemoteUaCard extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     document.addEventListener("visibilitychange", this.onVisible);
+    this.presses.attach();
     if (this.api) void this.subscribe();
   }
 
@@ -125,7 +108,7 @@ export class RemoteUaCard extends LitElement {
     document.removeEventListener("visibilitychange", this.onVisible);
     void this.unsubEvents?.();
     this.unsubEvents = undefined;
-    this.endGesture();
+    this.presses.detach();
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -260,98 +243,21 @@ export class RemoteUaCard extends LitElement {
     return {
       learnMode: this.learnMode,
       flash: this.flash,
-      down: (b, ev) => this.pointerDown(b, ev),
-      move: (ev) => this.pointerMove(ev),
-      up: (ev) => this.pointerUp(ev),
-      cancel: (ev) => this.pointerCancel(ev),
+      down: (b, ev) => this.presses.down(b, ev),
+      move: (ev) => this.presses.move(ev),
+      up: (ev) => this.presses.up(ev),
+      cancel: (ev) => this.presses.cancel(ev),
       activate: (b) => this.fire(b, undefined, false),
     };
   }
 
-  /**
-   * Mouse presses fire straight away. Touch and pen presses wait: a tap fires
-   * on lift, a still hold fires and repeats, and any movement (or the browser
-   * starting a scroll) drops the press so the page scrolls instead.
-   */
-  private pointerDown(b: ButtonView, ev: PointerEvent): void {
-    if (ev.button !== 0) return;
-    this.endGesture();
-    const el = ev.currentTarget as HTMLElement;
-    const top = el.getBoundingClientRect().top;
-    const g: Gesture = { button: b, el, pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, fired: false, top };
-    if (ev.pointerType === "mouse") {
-      this.gesture = g;
-      g.fired = true;
-      this.fire(b, el, true);
-      return;
-    }
-    this.watchScroll(ev);
-    // A touch that lands while the page is still moving (a fling) only stops it.
-    if (performance.now() - this.lastScroll < SCROLL_QUIET) return;
-    this.gesture = g;
-    g.holdTimer = window.setTimeout(() => {
-      if (this.gesture !== g) return;
-      if (this.moved(g)) {
-        this.endGesture();
-        return;
-      }
-      g.fired = true;
-      this.fire(b, el, true, false);
-    }, HOLD_DELAY);
-  }
-
-  private lastScroll = -Infinity;
-  private watched = new WeakSet<EventTarget>();
-
-  /**
-   * Note every scroll of whatever the button sits in (the panel, the
-   * dashboard, the page). Some browsers start scrolling without telling the
-   * button, so a scroll during a touch drops the press too.
-   */
-  private watchScroll(ev: PointerEvent): void {
-    const onScroll = () => {
-      this.lastScroll = performance.now();
-      if (this.gesture) this.endGesture();
-    };
-    for (const node of [...ev.composedPath(), window]) {
-      if (this.watched.has(node)) continue;
-      if (node !== window && !(node instanceof HTMLElement)) continue;
-      this.watched.add(node);
-      node.addEventListener("scroll", onScroll, { passive: true });
-    }
-  }
-
-  /** The button moved on screen since the touch started, so the page scrolled. */
-  private moved(g: Gesture): boolean {
-    return Math.abs(g.el.getBoundingClientRect().top - g.top) > MOVE_SLOP / 2;
-  }
-
-  private pointerMove(ev: PointerEvent): void {
-    const g = this.gesture;
-    if (!g || g.pointerId !== ev.pointerId || ev.pointerType === "mouse") return;
-    if (Math.hypot(ev.clientX - g.x, ev.clientY - g.y) > MOVE_SLOP) this.endGesture();
-  }
-
-  private pointerUp(ev: PointerEvent): void {
-    const g = this.gesture;
-    if (!g || g.pointerId !== ev.pointerId) return;
-    if (!g.fired && !this.moved(g)) this.fire(g.button, g.el, false);
-    this.endGesture();
-  }
-
-  private pointerCancel(ev: PointerEvent): void {
-    if (this.gesture?.pointerId === ev.pointerId) this.endGesture();
-  }
-
-  private endGesture(): void {
-    const g = this.gesture;
-    if (g) {
-      window.clearTimeout(g.holdTimer);
-      if (g.fired) g.el.classList.remove("pressed");
-    }
-    this.gesture = undefined;
-    this.stopRepeat();
-  }
+  private readonly presses = new PressTracker(this, {
+    fire: (b, el, held, fromTouch) => this.fire(b, el, held, !fromTouch),
+    stop: (el) => {
+      this.stopRepeat();
+      el.classList.remove("pressed");
+    },
+  });
 
   /** Run a button. With repeat, keep sending until the gesture ends. */
   private fire(b: ButtonView, el: HTMLElement | undefined, repeat: boolean, delayRepeat = true): void {
@@ -398,7 +304,7 @@ export class RemoteUaCard extends LitElement {
     if (!el) return;
     el.classList.add("pressed");
     window.setTimeout(() => {
-      if (this.gesture?.el !== el) el.classList.remove("pressed");
+      el.classList.remove("pressed");
     }, 150);
   }
 
