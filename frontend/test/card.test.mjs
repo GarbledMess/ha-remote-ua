@@ -271,18 +271,18 @@ test("an admin saves the layout for everyone in the room", async () => {
   await c.locator('button[title="Edit"]').click();
   await c.locator(".panel .tab", { hasText: "Layout" }).click();
   await c.locator('[data-layout-row="numbers"] button[title="Hide"]').click();
-  await page.screenshot({ path: join(shots, "05b-layout-save-for-everyone.png"), fullPage: true });
-  await c.locator("button", { hasText: "Save for everyone" }).click();
+  await page.screenshot({ path: join(shots, "05b-layout-set-default.png"), fullPage: true });
+  await c.locator("button", { hasText: "Set default" }).click();
   const saved = await page.evaluate(() => window.__calls.find((m) => m.type === "remote_ua/layout/save_default"));
   assert.ok(saved.layout.sections.find((s) => s.id === "numbers").hidden);
   await page.close();
 });
 
-test("an everyday user has no save for everyone", async () => {
+test("an everyday user cannot set the default", async () => {
   const page = await mount({ role: "user" });
   const c = card(page);
   await c.locator('button[title="Edit"]').click();
-  assert.equal(await c.locator("button", { hasText: "Save for everyone" }).count(), 0);
+  assert.equal(await c.locator("button", { hasText: "Set default" }).count(), 0);
   await page.close();
 });
 

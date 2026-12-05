@@ -24,7 +24,7 @@ const en: Record<string, string> = {
   "layout.save_template": "Save as template",
   "layout.shared": "Share with everyone",
   "layout.saved": "Saved. Only your remote changed.",
-  "layout.save_default": "Save for everyone",
+  "layout.save_default": "Set default",
   "layout.saved_default": "Saved as this room's default. Anyone who saved their own layout keeps it.",
   "layout.hidden": "hidden",
   "device.add": "Add device",

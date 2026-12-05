@@ -50,7 +50,7 @@ else's remote.
   device for themselves with the "Arrows and menus control" buttons.
 - **Layouts per person, with a room default.** Anyone can hide or reorder
   sections for themselves (edit mode, Layout, "Save my layout"). Someone who
-  can edit the room can use "Save for everyone" to make it the room's default.
+  can edit the room can use "Set default" to make it the room's default.
   It applies to everyone who hasn't saved their own layout.
 - **Sends through** Broadlink `remote` entities (named commands, exactly as
   before, or raw codes) and native Home Assistant `infrared` emitters (ESPHome
