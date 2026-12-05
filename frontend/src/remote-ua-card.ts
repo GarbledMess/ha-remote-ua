@@ -86,6 +86,8 @@ export class RemoteUaCard extends LitElement {
   private api?: RemoteApi;
   private unsubEvents?: () => Promise<void>;
   private repeatTimer?: number;
+  /** Bumped whenever a hold ends, so a send still in flight doesn't restart it. */
+  private repeatRun = 0;
   private gesture?: Gesture;
   private toastTimer?: number;
   private onVisible = () => {
@@ -331,17 +333,25 @@ export class RemoteUaCard extends LitElement {
         this.stopRepeat();
         this.showToast((err as Error).message);
       });
-    void send();
-    navigator.vibrate?.(10);
     this.stopRepeat();
+    const first = send();
+    navigator.vibrate?.(10);
     if (!repeat || !el) {
       this.blink(el);
       return;
     }
     el.classList.add("pressed");
-    const start = () => (this.repeatTimer = window.setInterval(() => void send(), REPEAT_EVERY));
-    if (delayRepeat) this.repeatTimer = window.setTimeout(start, REPEAT_DELAY);
-    else start();
+    // Send the next repeat only once the last one is done, so a slow device
+    // (a Fire TV over ADB) never builds up a backlog that keeps going after
+    // the finger lifts.
+    const run = this.repeatRun;
+    const after = (sent: Promise<unknown>, started: number, gap: number) =>
+      void sent.then(() => {
+        if (run !== this.repeatRun) return;
+        const wait = Math.max(0, gap - (performance.now() - started));
+        this.repeatTimer = window.setTimeout(() => after(send(), performance.now(), REPEAT_EVERY), wait);
+      });
+    after(first, performance.now(), delayRepeat ? REPEAT_DELAY : REPEAT_EVERY);
   }
 
   /** Show a short pressed state for a tap, which has no hold to show. */
@@ -354,9 +364,9 @@ export class RemoteUaCard extends LitElement {
   }
 
   private stopRepeat(): void {
+    this.repeatRun++;
     if (this.repeatTimer !== undefined) {
       window.clearTimeout(this.repeatTimer);
-      window.clearInterval(this.repeatTimer);
       this.repeatTimer = undefined;
     }
   }

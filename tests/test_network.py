@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature as F
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -265,3 +267,50 @@ async def test_choosing_apps(
     assert [c for c in device["commands"] if c.startswith("app_")] == ["app_youtube"]
     setup = manager.room_view(hass_admin_user, area)["setup"]["devices"][0]
     assert setup["app_sources"] == ["Netflix", "YouTube"]
+
+
+async def test_fire_tv_presses_made_while_busy_go_out_together(
+    hass: HomeAssistant, manager: RemoteManager, area: str, hass_admin_user
+) -> None:
+    """Presses that queue behind a slow ADB call share one ``input keyevent`` call."""
+    media, _ = add_entities(hass, area, "androidtv", "Fire TV")
+    device = manager.create_device(
+        hass_admin_user,
+        area,
+        {"name": "Fire TV", "type": "streamer", "backend": "network", "entity_id": media},
+    )
+    sent: list[str] = []
+    release = asyncio.Event()
+
+    async def slow_send(call: ServiceCall) -> None:
+        sent.append(call.data["command"][0])
+        if len(sent) == 1:
+            await release.wait()
+
+    hass.services.async_register("remote", "send_command", slow_send)
+
+    def press(command: str) -> asyncio.Task[Any]:
+        return hass.async_create_task(
+            manager.async_send(hass_admin_user, device["id"], command, None)
+        )
+
+    first = press("down")
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    waiting = [press(c) for c in ("down", "down", "right")]
+    await asyncio.sleep(0)
+    assert not any(t.done() for t in waiting), "presses wait for the busy call"
+    release.set()
+    await asyncio.gather(first, *waiting)
+    assert sent == ["input keyevent 20", "input keyevent 20 20 22"]
+
+    # A failed call fails every press it carried, and the queue keeps working.
+    async def broken(call: ServiceCall) -> None:
+        raise HomeAssistantError("adb down")
+
+    hass.services.async_register("remote", "send_command", broken)
+    with pytest.raises(HomeAssistantError):
+        await manager.async_send(hass_admin_user, device["id"], "up", None)
+    hass.services.async_register("remote", "send_command", slow_send)
+    await manager.async_send(hass_admin_user, device["id"], "up", None)
+    assert sent[-1] == "input keyevent 19"
