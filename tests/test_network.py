@@ -43,6 +43,8 @@ class Calls:
             ("media_player", "volume_up"),
             ("media_player", "volume_mute"),
             ("media_player", "toggle"),
+            ("media_player", "turn_on"),
+            ("media_player", "turn_off"),
             ("media_player", "media_play_pause"),
         ):
             hass.services.async_register(domain, service, self._recorder(f"{domain}.{service}"))
@@ -144,12 +146,56 @@ async def test_fire_tv_over_adb(
     await hass.async_block_till_done()
     # Opening the setup also looks for installed apps, which isn't a key press.
     sent = [c for c in calls.calls if "pm list packages" not in c[1].get("command", "")]
+    # Everything goes through the media player: the androidtv remote entity
+    # never reconnects after a failed command (see the test below).
     assert sent == [
-        ("remote.send_command", {"entity_id": remote, "command": ["input keyevent 19"]}),
-        ("remote.send_command", {"entity_id": remote, "command": ["input keyevent 7"]}),
+        ("androidtv.adb_command", {"entity_id": media, "command": "input keyevent 19"}),
+        ("androidtv.adb_command", {"entity_id": media, "command": "input keyevent 7"}),
         ("media_player.select_source", {"entity_id": media, "source": "Netflix"}),
-        ("remote.turn_on", {"entity_id": remote}),
+        ("media_player.turn_on", {"entity_id": media}),
     ]
+
+
+async def test_fire_tv_keeps_working_when_its_remote_entity_is_unavailable(
+    hass: HomeAssistant, manager: RemoteManager, area: str, calls: Calls, hass_admin_user
+) -> None:
+    """The androidtv remote entity goes unavailable after one failed ADB command
+    and, because it never polls, stays that way; HA then skips it silently.
+    Presses must not depend on it."""
+    media, remote = add_entities(hass, area, "androidtv", "Fire TV")
+    device = manager.create_device(
+        hass_admin_user,
+        area,
+        {"name": "Fire TV", "type": "streamer", "backend": "network", "entity_id": media},
+    )
+    assert remote is not None
+    hass.states.async_set(remote, "unavailable")
+    for command in ("ok", "power_off"):
+        await manager.async_send(hass_admin_user, device["id"], command, None)
+    assert [c for c in calls.calls if "pm list" not in c[1].get("command", "")] == [
+        ("androidtv.adb_command", {"entity_id": media, "command": "input keyevent 23"}),
+        ("media_player.turn_off", {"entity_id": media}),
+    ]
+
+
+async def test_fire_tv_that_is_not_connected_says_so(
+    hass: HomeAssistant, manager: RemoteManager, area: str, calls: Calls, hass_admin_user
+) -> None:
+    """A press on a Fire TV HA can't reach is an error, not a silent no-op."""
+    media, _ = add_entities(hass, area, "androidtv", "Fire TV")
+    device = manager.create_device(
+        hass_admin_user,
+        area,
+        {"name": "Fire TV", "type": "streamer", "backend": "network", "entity_id": media},
+    )
+    hass.states.async_set(media, "unavailable")
+    for command in ("up", "power_on", "app_netflix", "play_pause"):
+        if command not in device["commands"]:
+            continue
+        with pytest.raises(HomeAssistantError) as err:
+            await manager.async_send(hass_admin_user, device["id"], command, None)
+        assert "isn't connected" in (err.value.translation_placeholders or {})["error"], command
+    assert [c for c in calls.calls if "pm list" not in c[1].get("command", "")] == []
 
 
 async def test_fire_tv_without_remote_entity_uses_adb_command(
@@ -285,11 +331,11 @@ async def test_fire_tv_presses_made_while_busy_go_out_together(
     release = asyncio.Event()
 
     async def slow_send(call: ServiceCall) -> None:
-        sent.append(call.data["command"][0])
+        sent.append(call.data["command"])
         if len(sent) == 1:
             await release.wait()
 
-    hass.services.async_register("remote", "send_command", slow_send)
+    hass.services.async_register("androidtv", "adb_command", slow_send)
 
     def press(command: str) -> asyncio.Task[Any]:
         return hass.async_create_task(
@@ -310,9 +356,9 @@ async def test_fire_tv_presses_made_while_busy_go_out_together(
     async def broken(call: ServiceCall) -> None:
         raise HomeAssistantError("adb down")
 
-    hass.services.async_register("remote", "send_command", broken)
+    hass.services.async_register("androidtv", "adb_command", broken)
     with pytest.raises(HomeAssistantError):
         await manager.async_send(hass_admin_user, device["id"], "up", None)
-    hass.services.async_register("remote", "send_command", slow_send)
+    hass.services.async_register("androidtv", "adb_command", slow_send)
     await manager.async_send(hass_admin_user, device["id"], "up", None)
     assert sent[-1] == "input keyevent 19"

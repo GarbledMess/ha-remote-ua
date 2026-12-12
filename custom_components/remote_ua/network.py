@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from homeassistant.components.media_player import MediaPlayerEntityFeature
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -470,23 +471,58 @@ class AdbKeyQueue:
         return moved
 
     async def _async_send_plain(self, keys: list[str], context: Context | None) -> None:
-        command = f"input keyevent {' '.join(keys)}"
-        if remote := self.device.get("remote_entity"):
-            await self.hass.services.async_call(
-                "remote",
-                "send_command",
-                {"entity_id": remote, "command": [command]},
-                blocking=True,
-                context=context,
+        await async_adb_shell(self.hass, self.device, f"input keyevent {' '.join(keys)}", context)
+
+
+def require_connected(hass: HomeAssistant, device: dict[str, Any], entity_id: str) -> None:
+    """Fail loudly when the entity that would send is unavailable.
+
+    Home Assistant skips unavailable entities in a service call without an
+    error, so without this a press "works" and nothing happens.
+    """
+    state = hass.states.get(entity_id)
+    if state is None or state.state == STATE_UNAVAILABLE:
+        name = device.get("name") or entity_id
+        if device.get("platform") == "androidtv":
+            raise NetworkError(
+                f"{name} isn't connected to Home Assistant ({entity_id} is unavailable). "
+                "Check it's on and on the network, and that the TV's "
+                '"Allow USB debugging" prompt was accepted'
             )
-        else:
-            await self.hass.services.async_call(
-                "androidtv",
-                "adb_command",
-                {"entity_id": self.device["media_entity"], "command": command},
-                blocking=True,
-                context=context,
-            )
+        raise NetworkError(f"{name} isn't connected to Home Assistant ({entity_id} is unavailable)")
+
+
+async def async_adb_shell(
+    hass: HomeAssistant, device: dict[str, Any], command: str, context: Context | None
+) -> None:
+    """Run a shell command on an Android TV / Fire TV.
+
+    Goes through the media player's ``androidtv.adb_command``, not the remote
+    entity: the androidtv remote never polls, so after one failed ADB command
+    it stays unavailable (and Home Assistant silently skips it) until the
+    integration is reloaded. The media player reconnects on its next update.
+    """
+    if media := device.get("media_entity"):
+        require_connected(hass, device, media)
+        await hass.services.async_call(
+            "androidtv",
+            "adb_command",
+            {"entity_id": media, "command": command},
+            blocking=True,
+            context=context,
+        )
+        return
+    remote = device.get("remote_entity")
+    if not remote:
+        raise NetworkError("no remote or media player entity")
+    require_connected(hass, device, remote)
+    await hass.services.async_call(
+        "remote",
+        "send_command",
+        {"entity_id": remote, "command": [command]},
+        blocking=True,
+        context=context,
+    )
 
 
 def _save(hass: HomeAssistant) -> None:
@@ -525,11 +561,27 @@ async def async_send_network(
     kind = action.get("kind")
     remote = device.get("remote_entity")
     media = device.get("media_entity")
+    androidtv = device.get("platform") == "androidtv"
+    if kind in ("remote", "remote_on", "remote_off") and androidtv and media:
+        # See async_adb_shell: the androidtv remote entity can go dead.
+        keyevent = _KEYEVENT.match(str(action.get("command", "")))
+        if kind == "remote" and keyevent:
+            await _key_queue(hass, device).async_press(keyevent.group(1), context)
+        elif kind == "remote":
+            await async_adb_shell(hass, device, str(action["command"]), context)
+        else:
+            require_connected(hass, device, media)
+            service = "turn_on" if kind == "remote_on" else "turn_off"
+            await hass.services.async_call(
+                "media_player", service, {"entity_id": media}, blocking=True, context=context
+            )
+        return media
     if kind in ("remote", "remote_on", "remote_off"):
         if not remote:
             raise NetworkError("no remote entity")
+        require_connected(hass, device, remote)
         keyevent = _KEYEVENT.match(str(action.get("command", "")))
-        if kind == "remote" and keyevent and device.get("platform") == "androidtv":
+        if kind == "remote" and keyevent and androidtv:
             await _key_queue(hass, device).async_press(keyevent.group(1), context)
         elif kind == "remote":
             await hass.services.async_call(
@@ -550,14 +602,9 @@ async def async_send_network(
     if kind == "adb" and (keyevent := _KEYEVENT.match(str(action.get("command", "")))):
         await _key_queue(hass, device).async_press(keyevent.group(1), context)
     elif kind == "adb":
-        await hass.services.async_call(
-            "androidtv",
-            "adb_command",
-            {"entity_id": media, "command": action["command"]},
-            blocking=True,
-            context=context,
-        )
+        await async_adb_shell(hass, device, str(action["command"]), context)
     elif kind == "mute_toggle":
+        require_connected(hass, device, media)
         state = hass.states.get(media)
         muted = bool(state and state.attributes.get("is_volume_muted"))
         await hass.services.async_call(
@@ -579,6 +626,7 @@ async def async_send_network(
         domain, _, service = str(action["service"]).partition(".")
         if domain != "media_player":
             raise NetworkError(f"unsupported action {action['service']}")
+        require_connected(hass, device, media)
         await hass.services.async_call(
             domain,
             service,
