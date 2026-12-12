@@ -78,12 +78,17 @@ class FakeAdb:
         self.media = media
         self.shell: list[str] = []
         self.remote: list[str] = []
+        self.keyevents: list[str] = []
         self.answer: Callable[[str], str] = lambda cmd: ""
         hass.services.async_register("androidtv", "adb_command", self._adb)
         hass.services.async_register("remote", "send_command", self._remote)
 
     async def _adb(self, call: ServiceCall) -> None:
         command = call.data["command"]
+        if command.startswith("input keyevent "):
+            # Plain key presses go to the media player, never the remote entity.
+            self.keyevents.append(command)
+            return
         token, _, rest = command.partition("; ")
         self.shell.append(rest)
         out = "\n".join(x for x in (token.removeprefix("echo "), self.answer(rest)) if x)
@@ -95,6 +100,7 @@ class FakeAdb:
 
     async def _remote(self, call: ServiceCall) -> None:
         self.remote.extend(call.data["command"])
+        self.keyevents.extend(call.data["command"])
 
 
 def fire_tv_answers(path: str = "/dev/input/event4") -> Callable[[str], str]:
@@ -142,12 +148,12 @@ async def test_learn_and_send_fast_keys(
     adb.shell.clear()
     await manager.async_send(hass_admin_user, device["id"], "up", None)
     assert adb.shell == [f"{UP_SCRIPT} && echo rua_ok"]
-    assert adb.remote == [], "a learned key skips input keyevent"
+    assert adb.keyevents == [], "a learned key skips input keyevent"
 
     # A key with nothing learned goes the usual way.
     adb.shell.clear()
     await manager.async_send(hass_admin_user, device["id"], "home", None)
-    assert adb.remote == ["input keyevent 3"]
+    assert adb.keyevents == ["input keyevent 3"]
 
 
 async def test_fast_keys_follow_the_remote_to_a_new_path(
@@ -160,7 +166,7 @@ async def test_fast_keys_follow_the_remote_to_a_new_path(
     adb.shell.clear()
     await manager.async_send(hass_admin_user, device["id"], "up", None)
     assert adb.shell[-1] == UP_SCRIPT.replace("event4", "event5") + " && echo rua_ok"
-    assert adb.remote == []
+    assert adb.keyevents == []
     assert manager.storage.devices[device["id"]]["fast_keys"]["up"]["path"] == "/dev/input/event5"
 
 
@@ -171,7 +177,7 @@ async def test_fast_keys_fall_back_when_the_remote_is_gone(
     await manager.async_learn_fast_key(hass_admin_user, device["id"], "up")
     adb.answer = lambda cmd: "No such file or directory" if "sendevent" in cmd else ""
     await manager.async_send(hass_admin_user, device["id"], "up", None)
-    assert adb.remote == ["input keyevent 19"], "the press still happens, the slow way"
+    assert adb.keyevents == ["input keyevent 19"], "the press still happens, the slow way"
 
     manager.forget_fast_keys(hass_admin_user, device["id"])
     adb.shell.clear()
@@ -279,7 +285,7 @@ async def test_pair_with_the_fire_tv_api_and_press_keys(
     assert calls[2][1] == {"direction": "back", "keyAction": {"keyActionType": "keyDown"}}
     assert calls[0][2]["X-Client-Token"] == "Wj9PP8I"
     assert calls[0][2]["X-Api-Key"] == "0987654321"
-    assert adb.remote == ["input keyevent 26"], "keys the API doesn't have still go over ADB"
+    assert adb.keyevents == ["input keyevent 26"], "keys the API doesn't have still go over ADB"
     assert [c for c in adb.shell if "pm list" not in c] == []
 
     # Apps open through the API too.
@@ -311,13 +317,13 @@ async def test_fire_tv_api_is_woken_then_falls_back(
         f"http://{HOST}:8009/apps/FireTVRemote",
         f"{API}/v1/FireTV?action=dpad_down",
     ], "a sleeping API server is started, then the key goes through"
-    assert adb.remote == []
+    assert adb.keyevents == []
 
     # A refused token: the press goes over ADB, and setup asks to pair again.
     aioclient_mock.clear_requests()
     aioclient_mock.post(f"{API}/v1/FireTV", status=403)
     await manager.async_send(hass_admin_user, device["id"], "left", None)
-    assert adb.remote == ["input keyevent 21"]
+    assert adb.keyevents == ["input keyevent 21"]
     setup = manager.room_view(hass_admin_user, area)["setup"]["devices"][0]
     assert setup["firetv"]["refused"] is True
     aioclient_mock.clear_requests()

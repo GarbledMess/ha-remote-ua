@@ -99,6 +99,8 @@ export interface DeviceView {
   icon: string;
   remote: SectionView[];
   missing: string[];
+  /** An unpaired Fire TV this person may pair for fast control. */
+  firetv_pair?: boolean;
 }
 
 export interface NetworkAction { kind: string; command?: string; service?: string; data?: Record<string, unknown> }

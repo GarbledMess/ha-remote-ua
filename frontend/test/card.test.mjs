@@ -674,6 +674,37 @@ test("Fire TV fast control: pair with a PIN shown on the TV, no remote needed", 
   await page.close();
 });
 
+test("Fire TV fast control is offered on the remote itself, not only in its setup", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  const banner = c.locator("[data-firetv-banner]");
+  await banner.getByText("can respond much faster").waitFor();
+  await page.screenshot({ path: join(shots, "30-firetv-banner.png") });
+  await banner.locator("button", { hasText: "Show PIN on the TV" }).click();
+  const pin = banner.locator("input");
+  await pin.fill("9999");
+  await banner.locator("button", { hasText: "Pair" }).click();
+  await banner.getByText("That PIN wasn't accepted").waitFor();
+  await pin.fill("1234");
+  await page.screenshot({ path: join(shots, "31-firetv-banner-pin.png") });
+  await pin.press("Enter");
+  await c.locator(".toast", { hasText: "Paired." }).waitFor();
+  const calls = await page.evaluate(() => window.__calls.filter((m) => m.type.startsWith("remote_ua/firetv/")).map((m) => [m.type, m.pin]));
+  assert.deepEqual(calls, [["remote_ua/firetv/pin", undefined], ["remote_ua/firetv/pair", "9999"], ["remote_ua/firetv/pair", "1234"]]);
+  await page.close();
+
+  // "Not now" puts it away on this screen, and an everyday user never sees it.
+  const again = await mount({ role: "admin" });
+  const b2 = card(again).locator("[data-firetv-banner]");
+  await b2.locator("button", { hasText: "Not now" }).click();
+  assert.equal(await b2.count(), 0);
+  await again.close();
+  const user = await mount({ role: "user" });
+  await card(user).locator(".section").first().waitFor();
+  assert.equal(await card(user).locator("[data-firetv-banner]").count(), 0);
+  await user.close();
+});
+
 test("Fire TV fast keys: learn each key from the TV's own remote", async () => {
   const page = await mount({ role: "admin" });
   const c = card(page);

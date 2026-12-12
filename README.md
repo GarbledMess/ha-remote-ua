@@ -71,6 +71,11 @@ else's remote.
   integration's remote key names. Anything else gets the media controls its
   entity supports, and any button can be set by hand to a remote command or a
   `media_player` action.
+  A Fire TV has to be added to Home Assistant's Android Debug Bridge
+  integration first (with ADB debugging on, accept the "Allow USB debugging"
+  prompt the TV shows). Keys go through its media player, which reconnects by
+  itself; if Home Assistant can't reach it, a press says so instead of doing
+  nothing.
 - **Finding codes**, stopping at the first thing that works:
   1. press a couple of buttons on the original remote near an `infrared`
      receiver and it identifies the code set ("Looks like Samsung TV, matched
