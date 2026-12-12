@@ -162,6 +162,7 @@ const en: Record<string, string> = {
   "firetv.pin": "PIN shown on the TV",
   "firetv.pair": "Pair",
   "firetv.unpair": "Turn off",
+  "firetv.banner": "{name} can respond much faster. Pair it once with a PIN shown on the TV (no Fire TV remote needed).",
   "firetv.paired": "Paired. Keys now go straight to the Fire TV.",
   "fast.or": "Have the Fire TV's own remote? You can also teach its buttons instead.",
   "fast.title": "Fast keys",

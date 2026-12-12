@@ -353,6 +353,7 @@ class RemoteManager:
                     "icon": DEVICE_TYPES.get(d["type"], DEVICE_TYPES["generic"]).icon,
                     "remote": device_remote(d),
                     "missing": [c for c in device_commands(d) if c not in d.get("commands", {})],
+                    "firetv_pair": permissions[PERM_LEARN] and self._firetv_unpaired(d),
                 }
                 for d in room_devices
             ],
@@ -848,6 +849,20 @@ class RemoteManager:
             for c in device.get("extra_commands", [])
             if c in device["commands"] or not c.startswith(APP_PREFIX)
         ]
+
+    def _firetv_unpaired(self, device: dict[str, Any]) -> bool:
+        """Say whether a Fire TV could use its fast app connection but isn't paired.
+
+        The room remote offers the PIN pairing for these, so it isn't only
+        found by opening the device's setup.
+        """
+        media = device.get("media_entity")
+        if device.get("platform") != "androidtv" or not media:
+            return False
+        paired = device.get("firetv") or {}
+        if paired.get("token") and not paired.get("refused"):
+            return False
+        return firetv_host(self.hass, media) is not None
 
     def _setup_device(self, device: dict[str, Any]) -> dict[str, Any]:
         out = _setup_device(device)

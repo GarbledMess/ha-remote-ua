@@ -35,6 +35,24 @@ function writePin(areaId: string | null): void {
   }
 }
 
+const FIRETV_LATER_KEY = "remote_ua.firetv_later";
+
+function readLater(): string[] {
+  try {
+    return JSON.parse(window.localStorage.getItem(FIRETV_LATER_KEY) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function writeLater(ids: string[]): void {
+  try {
+    window.localStorage.setItem(FIRETV_LATER_KEY, JSON.stringify(ids));
+  } catch {
+    /* storage blocked: the banner just comes back */
+  }
+}
+
 interface CardConfig { type: string; room?: string; title?: string }
 
 type Dialog =
@@ -69,6 +87,9 @@ export class RemoteUaCard extends LitElement {
   @state() private pinned: string | null = readPin();
   @state() private denied = false;
   @state() private found: Suggestion[] | null = null;
+  /** Fire TV pairing offered on the remote itself. */
+  @state() private ftPair: { device: string; pin: string; shown: boolean; busy?: boolean; message?: string } | null = null;
+  @state() private ftLater: string[] = readLater();
 
   private api?: RemoteApi;
   private unsubEvents?: () => Promise<void>;
@@ -593,6 +614,59 @@ export class RemoteUaCard extends LitElement {
     return this.room?.devices.find((d) => d.id === deviceId)?.missing ?? [];
   }
 
+  /** Offer the Fire TV PIN pairing right on the remote, not only in its setup. */
+  private renderFireTvBanner(): TemplateResult | typeof nothing {
+    const d = this.room?.devices.find((x) => x.firetv_pair && (!this.ftLater.includes(x.id) || this.ftPair?.device === x.id));
+    if (!d || !this.api) return nothing;
+    const p = this.ftPair?.device === d.id ? this.ftPair : null;
+    const showPin = async () => {
+      this.ftPair = { device: d.id, pin: "", shown: false, busy: true };
+      try {
+        await this.api!.firetvPin(d.id);
+        this.ftPair = { device: d.id, pin: "", shown: true };
+      } catch (err) {
+        this.ftPair = { device: d.id, pin: "", shown: false, message: (err as Error).message };
+      }
+    };
+    const pair = async () => {
+      if (!p) return;
+      this.ftPair = { ...p, busy: true };
+      try {
+        await this.api!.firetvPair(d.id, p.pin.trim());
+        this.ftPair = null;
+        this.showToast(t("firetv.paired"));
+        await this.loadRoom();
+      } catch (err) {
+        this.ftPair = { ...p, busy: false, message: (err as Error).message };
+      }
+    };
+    const later = () => {
+      this.ftLater = [...this.ftLater.filter((x) => x !== d.id), d.id];
+      writeLater(this.ftLater);
+      this.ftPair = null;
+    };
+    return html`<div class="banner firetv" data-firetv-banner>
+      ${icon("mdi:television-play")}
+      <div class="grow">
+        <div>${t("firetv.banner", { name: d.name })}</div>
+        ${p?.shown
+          ? html`<div class="actions-row">
+              <label class="field" style="margin:0">${t("firetv.pin")}
+                <input inputmode="numeric" autocomplete="one-time-code" .value=${p.pin}
+                  @input=${(e: InputEvent) => (this.ftPair = { ...p, pin: (e.target as HTMLInputElement).value })}
+                  @keydown=${(e: KeyboardEvent) => { if (e.key === "Enter" && p.pin.trim()) void pair(); }} /></label>
+              <button class="action primary" ?disabled=${!p.pin.trim() || p.busy} @click=${pair}>${t("firetv.pair")}</button>
+              <button class="action" @click=${() => (this.ftPair = null)}>${t("cancel")}</button>
+            </div>`
+          : html`<div class="actions-row">
+              <button class="action primary" ?disabled=${p?.busy} @click=${showPin}>${t("firetv.show_pin")}</button>
+              <button class="action" @click=${later}>${t("heard.dismiss")}</button>
+            </div>`}
+        ${p?.message ? html`<div class="note">${p.message}</div>` : nothing}
+      </div>
+    </div>`;
+  }
+
   render(): TemplateResult {
     if (this.denied) {
       return html`<ha-card><div class="empty denied">${icon("mdi:lock")}<div>${t("access.denied")}</div></div></ha-card>`;
@@ -628,6 +702,7 @@ export class RemoteUaCard extends LitElement {
             <button class="action primary" @click=${async () => { await this.pickRoom(this.heard!.area_id); this.heard = null; this.editing = true; void this.openAdd(); }}>${t("heard.setup")}</button>
             <button class="action" @click=${() => (this.heard = null)}>${t("heard.dismiss")}</button></div>`
         : nothing}
+      ${this.editing ? nothing : this.renderFireTvBanner()}
       ${this.renderRemote()}
       ${this.editing ? this.renderEdit() : nothing}
       ${this.toast ? html`<div class="toast" role="status">${this.toast}</div>` : nothing}

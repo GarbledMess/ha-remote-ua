@@ -247,6 +247,9 @@ export const cardStyles = css`
   .banner.error { background: color-mix(in srgb, var(--ua-warn) 12%, transparent); }
   .banner.unsure { background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); }
   .banner > ha-icon { color: var(--warning-color, #ffa600); }
+  .banner.firetv { align-items: flex-start; }
+  .banner.firetv > ha-icon { color: var(--info-color, #039be5); margin-top: 2px; }
+  .banner.firetv .actions-row { margin: 8px 0 0; align-items: flex-end; }
   .toast {
     position: sticky;
     bottom: 0;
