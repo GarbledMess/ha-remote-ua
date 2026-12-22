@@ -52,6 +52,11 @@ else's remote.
   own area, or its device's) and sit on the Room remote as one switch, a
   dimmer and a chip per light. Untick any you don't want, or turn them off, in
   Room setup.
+- **The room's plugs**: smart plugs in the room's area whose name mentions
+  media equipment (TV, Fire Stick, DVD, video, soundbar, console and so on)
+  show on the Room remote. Tick any other plug to add it, or untick one to hide
+  it, in Room setup. Turning a plug off takes two taps, so a stray tap can't
+  cut the power to the TV.
 - **Entity controls**: add any Home Assistant entity to a room in Room setup.
   Switches, fans and lights toggle, scenes and scripts run, buttons press,
   covers and locks open and close, and anything else shows its state. Only

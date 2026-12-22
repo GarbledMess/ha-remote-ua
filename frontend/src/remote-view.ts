@@ -16,7 +16,9 @@ export interface PressHandlers {
   activate(button: ButtonView): void;
   learnMode: boolean;
   flash?: string | null;
-  /** Live entity states, for the lights and entity controls. */
+  /** The target waiting for its second tap, if any. */
+  confirming?: string | null;
+  /** Live entity states, for the lights, plugs and entity controls. */
   states?: Hass["states"];
   /** Set the brightness (percent) of the room's lights or one light. */
   dim?(target: string, value: number): void;
@@ -289,6 +291,31 @@ function renderLights(s: SectionView, h: PressHandlers): TemplateResult {
   </div>`;
 }
 
+/**
+ * The room's plugs. Turning one on takes a tap; turning one off cuts the power
+ * to the TV or whatever is on it, so that takes a second tap.
+ */
+function renderPlugs(s: SectionView, h: PressHandlers): TemplateResult {
+  return html`<div class="section" data-section=${s.id}>
+    <div class="section-title">${s.title || t("plugs.title")}</div>
+    <div class="grid">
+      ${(s.controls ?? []).map((c) => {
+        const st = h.states?.[c.entity_id];
+        const name = String(st?.attributes?.friendly_name ?? c.name);
+        const lit = st?.state === "on";
+        const asking = lit && h.confirming === c.entity_id;
+        const b: ButtonView = {
+          target: c.entity_id, action: lit ? "turn_off" : "turn_on", confirm: lit, label: name,
+          icon: String(st?.attributes?.icon ?? c.icon), available: !!st && st.state !== "unavailable",
+        };
+        const value = asking ? t("plugs.confirm") : st ? stateLabel(c.domain, st.state, st.attributes) : t("controls.missing");
+        return btn(b, h, `control ${lit ? "on" : ""} ${asking ? "confirming" : ""} ${b.available ? "" : "gone"}`,
+          html`${icon(b.icon)}<span>${name}</span>${value ? html`<span class="state">${value}</span>` : nothing}`);
+      })}
+    </div>
+  </div>`;
+}
+
 /** Entities added to the room in the room setup. */
 function renderEntities(s: SectionView, h: PressHandlers): TemplateResult {
   const controls = s.controls ?? [];
@@ -310,6 +337,7 @@ function renderEntities(s: SectionView, h: PressHandlers): TemplateResult {
 
 export function renderSection(s: SectionView, h: PressHandlers, showTitle = true): TemplateResult {
   if (s.kind === "lights") return renderLights(s, h);
+  if (s.kind === "plugs") return renderPlugs(s, h);
   if (s.kind === "entities") return renderEntities(s, h);
   const role = s.kind === "actions" ? "actions" : s.role;
   const title = s.title || (role ? roleLabel(role) : "");

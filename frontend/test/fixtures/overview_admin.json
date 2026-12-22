@@ -267,6 +267,10 @@
       "role": "apps"
      },
      {
+      "id": "plugs",
+      "plugs": true
+     },
+     {
       "entities": true,
       "id": "entities"
      }
@@ -281,7 +285,7 @@
   "default_template": null,
   "hold": "guess_on_open",
   "hold_minutes": 10,
-  "id": "e604d15c316c4e13ac9fd6211d8bfb85",
+  "id": "79a5521261774f25a01fd6626374347e",
   "last_room": null
  }
 }

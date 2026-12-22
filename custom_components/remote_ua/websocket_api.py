@@ -309,6 +309,11 @@ async def ws_template_delete(
             vol.Optional("enabled", default=True): bool,
             vol.Optional("exclude", default=list): [str],
         },
+        vol.Optional("plugs"): {
+            vol.Optional("enabled", default=True): bool,
+            vol.Optional("show", default=list): [str],
+            vol.Optional("hide", default=list): [str],
+        },
         vol.Optional("entities"): [vol.All(str, vol.Match(r"^[a-z0-9_]+\.[a-z0-9_]+$"))],
         vol.Optional("permissions"): {vol.In((PERM_LEARN, PERM_EDIT)): _PERM_RULE},
     }
@@ -476,7 +481,9 @@ async def ws_action_run(
         vol.Required("type"): f"{DOMAIN}/control",
         vol.Required("area_id"): str,
         vol.Required("target"): str,
-        vol.Optional("action", default="press"): vol.In(("press", "brightness")),
+        vol.Optional("action", default="press"): vol.In(
+            ("press", "brightness", "turn_on", "turn_off")
+        ),
         vol.Optional("value"): vol.All(int, vol.Range(min=0, max=100)),
     }
 )
@@ -485,7 +492,7 @@ async def ws_action_run(
 async def ws_control(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
-    """Press an entity control, or switch or dim the room's lights."""
+    """Press an entity control, switch a plug, or switch or dim the room's lights."""
     await _manager(hass).async_control(
         msg["area_id"], msg["target"], msg["action"], msg.get("value"), connection.context(msg)
     )

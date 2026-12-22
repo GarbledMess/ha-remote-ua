@@ -10,6 +10,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.remote_ua.const import DOMAIN
+from custom_components.remote_ua.controls import is_media_name
 from custom_components.remote_ua.manager import NotFound, RemoteManager
 
 
@@ -22,8 +23,10 @@ def add_light(
     on_device: bool = False,
     hidden: bool = False,
     attrs: dict[str, Any] | None = None,
+    domain: str = "light",
+    category: er.EntityCategory | None = None,
 ) -> str:
-    """Register a light in an area, on itself or through its device."""
+    """Register a light (or a plug) in an area, on itself or through its device."""
     entry = MockConfigEntry(domain="hue")
     entry.add_to_hass(hass)
     ent_reg = er.async_get(hass)
@@ -35,12 +38,13 @@ def add_light(
         dr.async_get(hass).async_update_device(device.id, area_id=area)
         device_id = device.id
     entity_id = ent_reg.async_get_or_create(
-        "light",
+        domain,
         "hue",
         name,
         suggested_object_id=name.lower().replace(" ", "_"),
         device_id=device_id,
         config_entry=entry,
+        entity_category=category,
         hidden_by=er.RegistryEntryHider.USER if hidden else None,
     ).entity_id
     if not on_device:
@@ -176,3 +180,107 @@ async def test_control_websocket(
         }
     )
     assert not (await client.receive_json())["success"]
+
+
+@pytest.mark.parametrize(
+    ("name", "area", "expected"),
+    [
+        ("TV plug", "", True),
+        ("LoungeTV", "", True),
+        ("TVPlug", "", True),
+        ("tv_plug_2", "", True),
+        ("Bedroom Firestick", "", True),
+        ("Fire Stick socket", "", True),
+        ("DVD player", "", True),
+        ("Blu-ray", "", True),
+        ("PlayStation 5", "", True),
+        ("Speakers", "", True),
+        ("Kettle", "", False),
+        ("CCTV", "", False),
+        ("Lamp", "", False),
+        ("Nintendo dock", "", True),
+        ("Light switch", "", False),
+        # The room's own name says nothing about the plug.
+        ("Media Room kettle", "Media room", False),
+        ("Media Room TV", "Media room", True),
+    ],
+)
+def test_media_names(name: str, area: str, expected: bool) -> None:
+    assert is_media_name(name, area) is expected
+
+
+async def test_plugs_found_by_name(
+    hass: HomeAssistant,
+    manager: RemoteManager,
+    hass_admin_user,
+    hass_read_only_user,
+    hass_ws_client,
+    rooms,
+) -> None:
+    lounge, kitchen = rooms
+
+    def plug(area: str, name: str, **kwargs: Any) -> str:
+        return add_light(hass, area, name, "on", domain="switch", **kwargs)
+
+    tv = plug(lounge, "TV plug", on_device=True)
+    heater = plug(lounge, "Heater plug")
+    plug(kitchen, "Kitchen TV plug")
+    plug(lounge, "TV plug child lock", category=er.EntityCategory.CONFIG)
+    # A switch that is a feature of a media player, not a plug.
+    feature = plug(lounge, "TV game mode", on_device=True)
+    ent_reg = er.async_get(hass)
+    ent_reg.async_get_or_create(
+        "media_player", "hue", "tv", device_id=ent_reg.async_get(feature).device_id
+    )
+
+    def shown() -> list[str]:
+        view = manager.room_view(hass_read_only_user, lounge)
+        return [
+            c["entity_id"] for s in view["sections"] if s["kind"] == "plugs" for c in s["controls"]
+        ]
+
+    # The media plug shows by itself; the other is only offered in the setup.
+    assert shown() == [tv]
+    view = manager.room_view(hass_admin_user, lounge)
+    assert [
+        (p["entity_id"], p["suggested"], p["shown"]) for p in view["setup"]["plugs"]["found"]
+    ] == [(heater, False, False), (tv, True, True)]
+    ids = [s["id"] for s in view["layout"]["sections"]]
+    assert ids[-2:] == ["plugs", "entities"]
+
+    # On and off say what they mean, so a stale card can't do the opposite.
+    off = record(hass, "switch", "turn_off")
+    client = await hass_ws_client(hass)
+    control = {"type": f"{DOMAIN}/control", "area_id": lounge, "action": "turn_off"}
+    await client.send_json_auto_id(control | {"target": tv})
+    assert (await client.receive_json())["success"]
+    assert off[-1].data["entity_id"] == [tv]
+    # A plug that isn't on the remote can't be switched through it.
+    await client.send_json_auto_id(control | {"target": heater})
+    assert not (await client.receive_json())["success"]
+
+    # Add one, hide the other.
+    await client.send_json_auto_id(
+        {
+            "type": f"{DOMAIN}/room/update",
+            "area_id": lounge,
+            "plugs": {"show": [heater], "hide": [tv]},
+        }
+    )
+    assert (await client.receive_json())["success"]
+    assert shown() == [heater]
+    with pytest.raises(NotFound):
+        await manager.async_control(lounge, tv, "turn_off", None, None)
+
+    # One already added as an entity control isn't shown twice.
+    manager.update_room(hass_admin_user, lounge, {"entities": [heater]})
+    assert shown() == []
+    # Turned off altogether.
+    manager.update_room(
+        hass_admin_user,
+        lounge,
+        {"entities": [], "plugs": {"enabled": False, "show": [heater], "hide": []}},
+    )
+    assert shown() == []
+    with pytest.raises(NotFound):
+        await manager.async_control(lounge, tv, "turn_on", None, None)

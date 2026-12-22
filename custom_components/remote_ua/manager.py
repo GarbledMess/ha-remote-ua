@@ -55,7 +55,7 @@ from .const import (
     TEMPLATE_ROLE,
     TEMPLATE_ROOM,
 )
-from .controls import LIGHTS, async_act, control_view, room_lights
+from .controls import LIGHTS, async_act, control_view, room_lights, room_plugs
 from .device_types import (
     APP_PREFIX,
     DEVICE_TYPES,
@@ -324,6 +324,7 @@ class RemoteManager:
         room_devices = [devices[d] for d in room.get("device_ids", []) if d in devices]
         permissions = perms.summary(user, self.global_permissions, room)
         lights = room_lights(self.hass, room, area_id)
+        plugs = room_plugs(self.hass, room, area_id, self.area_name(area_id) or "")
         controls = [control_view(self.hass, e) for e in room.get("entities", [])]
         view: dict[str, Any] = {
             "area_id": area_id,
@@ -343,6 +344,9 @@ class RemoteManager:
                 focus,
                 lights["entity_ids"] if lights["enabled"] else None,
                 controls,
+                [control_view(self.hass, e) for e in plugs["entity_ids"]]
+                if plugs["enabled"]
+                else None,
             ),
             "devices": [
                 {
@@ -381,6 +385,16 @@ class RemoteManager:
                     "enabled": lights["enabled"],
                     "found": [control_view(self.hass, e) for e in lights["found"]],
                     "exclude": (room.get("lights") or {}).get("exclude", []),
+                },
+                "plugs": {
+                    "enabled": plugs["enabled"],
+                    "found": [
+                        control_view(self.hass, e)
+                        | {"suggested": e in plugs["suggested"], "shown": e in plugs["entity_ids"]}
+                        for e in plugs["found"]
+                    ],
+                    "show": (room.get("plugs") or {}).get("show", []),
+                    "hide": (room.get("plugs") or {}).get("hide", []),
                 },
                 "entities": room.get("entities", []),
             }
@@ -725,6 +739,7 @@ class RemoteManager:
             "default_template",
             "actions",
             "lights",
+            "plugs",
             "entities",
         ):
             if key in changes:
@@ -1130,7 +1145,7 @@ class RemoteManager:
         value: int | None,
         context: Context | None,
     ) -> None:
-        """Act on the room's lights, or on an entity added to the room.
+        """Act on the room's lights or plugs, or on an entity added to the room.
 
         Only what the room's remote shows can be acted on, so the remote never
         becomes a way to call any service on any entity.
@@ -1142,9 +1157,11 @@ class RemoteManager:
                 raise NotFound("no lights in this room")
             await async_act(self.hass, lights["entity_ids"], action, value, context, group=True)
             return
+        plugs = room_plugs(self.hass, room, area_id, self.area_name(area_id) or "")
         if (
             target not in room.get("entities", [])
             and target not in room_lights(self.hass, room, area_id)["entity_ids"]
+            and not (plugs["enabled"] and target in plugs["entity_ids"])
         ):
             raise NotFound(target)
         await async_act(self.hass, [target], action, value, context)

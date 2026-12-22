@@ -40,7 +40,7 @@ jobs:
           python - <<'PY' > extra.txt
           import json, pathlib, homeassistant
           base = pathlib.Path(homeassistant.__file__).parent / "components"
-          for c in ("infrared", "frontend"):
+          for c in ("bluetooth", "infrared", "frontend"):
               print(*json.loads((base / c / "manifest.json").read_text())["requirements"], sep="\n")
           PY
           pip install -r extra.txt

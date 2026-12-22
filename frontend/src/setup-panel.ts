@@ -338,6 +338,32 @@ export class UaRoomPanel extends LitElement {
       </div>`;
   }
 
+  private renderPlugs(): TemplateResult {
+    const { enabled, found, show, hide } = this.room.setup!.plugs;
+    // Only a choice that differs from the default is kept, so a plug that is
+    // renamed later still follows its name.
+    const pick = (id: string, suggested: boolean, on: boolean) => {
+      const others = (ids: string[]) => ids.filter((x) => x !== id);
+      return this.save({ plugs: {
+        enabled,
+        show: on && !suggested ? [...others(show), id] : others(show),
+        hide: !on && suggested ? [...others(hide), id] : others(hide),
+      } });
+    };
+    return html`<h3>${t("plugs.setup")}</h3>
+      <div class="note">${t("plugs.setup_note")}</div>
+      <div class="list" data-setup="plugs">
+        <label class="row"><div class="grow">${t("plugs.show")}</div>
+          <input type="checkbox" style="width:auto" .checked=${enabled} @change=${(e: Event) => this.save({ plugs: { enabled: (e.target as HTMLInputElement).checked, show, hide } })} /></label>
+        ${found.length
+          ? found.map((p) => html`<label class="row" style=${enabled ? "" : "opacity:.45"}>
+              ${icon(p.icon)}<div class="grow">${p.name}<div class="sub">${p.entity_id}</div></div>
+              <input type="checkbox" style="width:auto" ?disabled=${!enabled} .checked=${p.shown}
+                @change=${(e: Event) => pick(p.entity_id, p.suggested, (e.target as HTMLInputElement).checked)} /></label>`)
+          : html`<div class="row"><div class="grow note">${t("plugs.none")}</div></div>`}
+      </div>`;
+  }
+
   private renderControls(): TemplateResult {
     const current = this.room.setup!.entities;
     const states = this.hass?.states ?? {};
@@ -428,7 +454,7 @@ export class UaRoomPanel extends LitElement {
 
   render(): TemplateResult {
     if (!this.room.setup || !this.room.permissions.edit) return html``;
-    return html`${this.renderRoles()}${this.renderLights()}${this.renderControls()}${this.renderActions()}${this.renderReceivers()}
+    return html`${this.renderRoles()}${this.renderLights()}${this.renderPlugs()}${this.renderControls()}${this.renderActions()}${this.renderReceivers()}
       <h3>${t("layout.template")}</h3>
       <div class="list"><div class="row"><div class="grow">Room default</div>
         <select style="max-width:55%" @change=${(e: Event) => this.save({ default_template: (e.target as HTMLSelectElement).value || null })}>

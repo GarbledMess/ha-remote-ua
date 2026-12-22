@@ -164,6 +164,8 @@ export const cardStyles = css`
   .btn .state { font-size: 12px; color: var(--ua-muted); }
   .btn.on ha-icon { color: var(--state-light-active-color, var(--state-active-color, #ffb300)); }
   .btn.control.on ha-icon { color: var(--state-active-color, var(--ua-accent)); }
+  .btn.confirming { outline: 2px solid var(--ua-warn); outline-offset: -2px; }
+  .btn.confirming .state { color: var(--ua-warn); }
   .btn.readonly { cursor: default; }
   .lights-row { display: grid; grid-template-columns: minmax(96px, 1fr) 2fr; gap: var(--ua-gap); }
   .dimmer {
@@ -192,7 +194,7 @@ export const cardStyles = css`
     gap: 6px;
   }
   .btn.light-chip ha-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
-  .btn.light-chip.gone { opacity: 0.45; }
+  .btn.gone { opacity: 0.45; }
   .btn.missing { opacity: 0.35; filter: grayscale(1); cursor: default; }
   .btn.missing:hover { background: var(--ua-btn-bg); }
   .btn.learnable { opacity: 1; filter: none; outline: 2px dashed var(--ua-warn); outline-offset: -2px; cursor: pointer; }

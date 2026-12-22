@@ -48,6 +48,10 @@ export interface Overview {
 export interface ButtonView {
   /** A Home Assistant entity (or "lights", the room's lights) instead of a device command. */
   target?: string;
+  /** What to do to the target; a press toggles it. */
+  action?: "turn_on" | "turn_off";
+  /** Needs a second tap, because an accidental one would cut the power. */
+  confirm?: boolean;
   device_id?: string;
   command?: string;
   action_id?: string;
@@ -66,9 +70,12 @@ export interface ControlView {
   actionable: boolean;
 }
 
+/** A plug in the room's area. Suggested: its name says it powers media equipment. */
+export interface PlugView extends ControlView { suggested: boolean; shown: boolean }
+
 export interface SectionView {
   id: string;
-  kind: "role" | "device" | "actions" | "lights" | "entities";
+  kind: "role" | "device" | "actions" | "lights" | "plugs" | "entities";
   entity_ids?: string[];
   controls?: ControlView[];
   role?: string;
@@ -83,6 +90,7 @@ export interface LayoutSection {
   device_id?: string;
   actions?: boolean;
   lights?: boolean;
+  plugs?: boolean;
   entities?: boolean;
   hidden?: boolean;
   title?: string;
@@ -164,6 +172,7 @@ export interface RoomView {
     room_permissions: Record<string, { mode: string; users: string[] }>;
     devices: DeviceSetup[];
     lights: { enabled: boolean; found: ControlView[]; exclude: string[] };
+    plugs: { enabled: boolean; found: PlugView[]; show: string[]; hide: string[] };
     entities: string[];
   };
 }
@@ -271,7 +280,7 @@ export class RemoteApi {
   deleteDevice = (device_id: string) => this.ws<void>("device/delete", { device_id });
   send = (device_id: string, command: string, confirm = false) =>
     this.ws<{ transmitter: string | null; heard: boolean | null }>("send", { device_id, command, confirm });
-  control = (area_id: string, target: string, action: "press" | "brightness" = "press", value?: number) =>
+  control = (area_id: string, target: string, action: "press" | "brightness" | "turn_on" | "turn_off" = "press", value?: number) =>
     this.ws<void>("control", { area_id, target, action, ...(value === undefined ? {} : { value }) });
   runAction = (area_id: string, action_id: string) => this.ws<void>("action/run", { area_id, action_id });
   pasteCode = (device_id: string, command: string, code: string, format = "auto") =>

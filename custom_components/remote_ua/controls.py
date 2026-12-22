@@ -1,12 +1,13 @@
-"""Home Assistant entities on the remote: the room's lights, and any entity added by hand.
+"""Home Assistant entities on the remote: the room's lights and plugs, and any added by hand.
 
-Lights are found from the area registry (an entity's own area, else its
+Lights and plugs are found from the area registry (an entity's own area, else its
 device's area), so nothing is tied to entity ids. Anything else is added in
 the room setup and acted on by domain.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Any, Final
 
 from homeassistant.const import ATTR_ENTITY_ID, STATE_ON
@@ -18,6 +19,61 @@ from .const import DOMAIN
 
 #: The room lights control, as an entity-like id in calls from the card.
 LIGHTS: Final = "lights"
+
+#: Words in a plug's name that say it powers something you watch or listen to.
+#: Matched as whole words, so "TV" is found in "TV plug" but not in "CCTV".
+MEDIA_WORDS: Final = (
+    "amp",
+    "amplifier",
+    "apple ?tv",
+    "audio",
+    "av",
+    "blu[ -]?ray",
+    "chromecast",
+    "cinema",
+    "console",
+    "dvd",
+    "dvr",
+    "entertainment",
+    "fire ?stick",
+    "fire ?tv",
+    "freesat",
+    "freeview",
+    "games? console",
+    "gaming",
+    "google ?tv",
+    "hdmi",
+    "hi-?fi",
+    "htpc",
+    "kodi",
+    "media",
+    "nintendo",
+    "nvidia shield",
+    "play ?station",
+    "projector",
+    "ps[345]",
+    "receiver",
+    "record player",
+    "roku",
+    "set[ -]?top",
+    "sonos",
+    "sound ?bar",
+    "speaker",
+    "stereo",
+    "streamer",
+    "streaming",
+    "sub ?woofer",
+    "television",
+    "telly",
+    "turntable",
+    "tv",
+    "vcr",
+    "video",
+    "x ?box",
+)
+_MEDIA_NAME: Final = re.compile(rf"(?<![a-z])(?:{'|'.join(MEDIA_WORDS)})s?(?![a-z])")
+#: Where a word starts inside a run-together name ("LoungeTV", "TVPlug").
+_WORD_START: Final = re.compile(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
 #: Domains where a press toggles the entity.
 TOGGLE_DOMAINS: Final = frozenset(
@@ -76,17 +132,17 @@ def entity_area(entry: er.RegistryEntry, dev_reg: dr.DeviceRegistry) -> str | No
     return None
 
 
-def area_lights(hass: HomeAssistant, area_id: str) -> list[str]:
-    """Lights in an area, as Home Assistant's own area targeting finds them.
+def area_entities(hass: HomeAssistant, area_id: str, domain: str) -> list[str]:
+    """Entities in an area, as Home Assistant's own area targeting finds them.
 
-    Hidden and disabled lights are left out, and so is a light group whose
-    members are all here already, so the count of lights that are on is real.
+    Hidden and disabled ones are left out, and so is a group whose members are
+    all here already, so the count of lights that are on is real.
     """
     dev_reg = dr.async_get(hass)
     found = [
         entry.entity_id
         for entry in er.async_get(hass).entities.values()
-        if entry.domain == "light"
+        if entry.domain == domain
         and not entry.disabled
         and not entry.hidden
         and entry.platform != DOMAIN
@@ -106,12 +162,64 @@ def area_lights(hass: HomeAssistant, area_id: str) -> list[str]:
 def room_lights(hass: HomeAssistant, room: dict[str, Any], area_id: str) -> dict[str, Any]:
     """Return the room's lights: what was found, and what the remote drives."""
     setting = room.get("lights") or {}
-    found = area_lights(hass, area_id)
+    found = area_entities(hass, area_id, "light")
     exclude = set(setting.get("exclude", []))
     return {
         "enabled": setting.get("enabled", True),
         "found": found,
         "entity_ids": [e for e in found if e not in exclude],
+    }
+
+
+def is_media_name(name: str, area_name: str = "") -> bool:
+    """Whether a plug's name says it powers media equipment.
+
+    The room's own name is ignored: in a "Media room", every plug has it.
+    """
+    if area_name:
+        name = re.sub(re.escape(area_name), " ", name, flags=re.IGNORECASE)
+    return any(_MEDIA_NAME.search(n.lower()) for n in (name, _WORD_START.sub(" ", name)))
+
+
+def area_plugs(hass: HomeAssistant, area_id: str) -> list[str]:
+    """Switches in an area that could be plugs.
+
+    Many plugs don't say they are outlets, so every switch counts, except
+    settings (a plug's child lock) and features of a media player or remote.
+    """
+    ent_reg = er.async_get(hass)
+    out = []
+    for entity_id in area_entities(hass, area_id, "switch"):
+        entry = ent_reg.async_get(entity_id)
+        if entry is None or entry.entity_category is not None:
+            continue
+        if entry.device_id and any(
+            e.domain in ("media_player", "remote")
+            for e in er.async_entries_for_device(ent_reg, entry.device_id)
+        ):
+            continue
+        out.append(entity_id)
+    return out
+
+
+def room_plugs(
+    hass: HomeAssistant, room: dict[str, Any], area_id: str, area_name: str
+) -> dict[str, Any]:
+    """Return the room's plugs: what was found, and what the remote shows.
+
+    Plugs with a media name show unless hidden; the rest show once added. One
+    that is already an entity control stays there and isn't repeated.
+    """
+    setting = room.get("plugs") or {}
+    show, hide = set(setting.get("show", [])), set(setting.get("hide", []))
+    controls = set(room.get("entities", []))
+    found = [e for e in area_plugs(hass, area_id) if e not in controls]
+    suggested = {e for e in found if is_media_name(_name(hass, e), area_name)}
+    return {
+        "enabled": setting.get("enabled", True),
+        "found": found,
+        "suggested": suggested,
+        "entity_ids": [e for e in found if e not in hide and (e in suggested or e in show)],
     }
 
 
@@ -164,6 +272,11 @@ async def async_act(
             await hass.services.async_call(
                 "light", "turn_on", target | {"brightness_pct": value}, True, context
             )
+        return
+    if action in ("turn_on", "turn_off"):
+        if domain != "switch":
+            raise HomeAssistantError("Only plugs are turned on or off by name")
+        await hass.services.async_call(domain, action, target, True, context)
         return
     if action != "press":
         raise HomeAssistantError(f"Unknown action {action}")

@@ -13,9 +13,11 @@ import "./setup-panel";
 import "./panel";
 import { PressTracker } from "./press";
 
-const VERSION = "0.2.10";
+const VERSION = "0.2.11";
 const REPEAT_DELAY = 1000;
 const REPEAT_EVERY = 300;
+/** How long (ms) a button that needs a second tap waits for it. */
+const CONFIRM_FOR = 4000;
 const PIN_KEY = "remote_ua.pinned_room";
 
 function readPin(): string | null {
@@ -80,6 +82,8 @@ export class RemoteUaCard extends LitElement {
   @state() private heard: { area_id: string; room: string; protocol: string } | null = null;
   @state() private toast = "";
   @state() private flash: string | null = null;
+  /** A target that has been tapped once and needs a second tap. */
+  @state() private confirming: string | null = null;
   @state() private draft: Layout | null = null;
   @state() private templateName = "";
   @state() private templateShared = false;
@@ -97,6 +101,7 @@ export class RemoteUaCard extends LitElement {
   /** Bumped whenever a hold ends, so a send still in flight doesn't restart it. */
   private repeatRun = 0;
   private toastTimer?: number;
+  private confirmTimer?: number;
   private onVisible = () => {
     if (document.visibilityState === "visible") void this.refresh();
   };
@@ -265,6 +270,7 @@ export class RemoteUaCard extends LitElement {
       learnMode: this.learnMode,
       flash: this.flash,
       states: this.hass?.states,
+      confirming: this.confirming,
       dim: (target, value) => {
         if (!this.api || !this.room) return;
         void this.api.control(this.room.area_id, target, "brightness", value).catch((err) => this.showToast((err as Error).message));
@@ -291,7 +297,10 @@ export class RemoteUaCard extends LitElement {
     if (b.target) {
       // A Home Assistant entity, or the room's lights: one press, never repeated.
       if (b.available === false) return;
-      void this.api.control(this.room.area_id, b.target).catch((err) => this.showToast((err as Error).message));
+      const confirmed = this.confirming === b.target;
+      this.askConfirm(b.confirm && !confirmed ? b.target : null);
+      if (b.confirm && !confirmed) return;
+      void this.api.control(this.room.area_id, b.target, b.action).catch((err) => this.showToast((err as Error).message));
       navigator.vibrate?.(10);
       this.blink(el);
       return;
@@ -333,6 +342,13 @@ export class RemoteUaCard extends LitElement {
     after(first, performance.now(), delayRepeat ? REPEAT_DELAY : REPEAT_EVERY);
   }
 
+  /** Wait a few seconds for the second tap on a target, or stop waiting. */
+  private askConfirm(target: string | null): void {
+    window.clearTimeout(this.confirmTimer);
+    this.confirming = target;
+    if (target) this.confirmTimer = window.setTimeout(() => (this.confirming = null), CONFIRM_FOR);
+  }
+
   /** Show a short pressed state for a tap, which has no hold to show. */
   private blink(el: HTMLElement | undefined): void {
     if (!el) return;
@@ -365,6 +381,7 @@ export class RemoteUaCard extends LitElement {
   private sectionName(s: LayoutSection): string {
     if (s.actions) return roleLabel("actions");
     if (s.lights) return t("lights.title");
+    if (s.plugs) return t("plugs.title");
     if (s.entities) return t("controls.title");
     if (s.role) return roleLabel(s.role);
     return this.room?.devices.find((d) => d.id === s.device_id)?.name ?? s.title ?? s.id;
@@ -522,7 +539,7 @@ export class RemoteUaCard extends LitElement {
     const room = this.room!;
     const h = this.handlers();
     if (!room.devices.length && !room.actions.length) {
-      // No remote set up yet; the room's lights and entity controls still work.
+      // No remote set up yet; the room's lights, plugs and entity controls still work.
       const found = this.found?.length ? this.renderFound() : nothing;
       if (room.sections.length) return html`${renderSections(room.sections, h)}${found}`;
       if (found !== nothing) return found;
