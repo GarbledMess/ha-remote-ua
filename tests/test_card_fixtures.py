@@ -114,6 +114,10 @@ async def test_card_fixtures(
     add_light(hass, living, "Ceiling", "on", attrs={"brightness": 153})
     add_light(hass, living, "Floor lamp", on_device=True)
     add_light(hass, living, "TV backlight", "on", attrs={"brightness": 51})
+    # Its plugs: two with a media name, which show, and one offered in the setup.
+    add_light(hass, living, "TV plug", "on", domain="switch")
+    add_light(hass, living, "Firestick plug", "off", domain="switch")
+    add_light(hass, living, "Heater plug", "off", domain="switch")
     hass.states.async_set("fan.living_room", "on", {"friendly_name": "Ceiling fan"})
     hass.states.async_set("scene.movie_lights", "unknown", {"friendly_name": "Movie lights"})
     manager.update_room(

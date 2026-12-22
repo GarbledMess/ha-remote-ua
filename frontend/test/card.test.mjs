@@ -69,6 +69,9 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
         "light.tv_backlight": { state: "on", attributes: { friendly_name: "TV backlight", brightness: 51 } },
         "fan.living_room": { state: "on", attributes: { friendly_name: "Ceiling fan" } },
         "scene.movie_lights": { state: "unknown", attributes: { friendly_name: "Movie lights" } },
+        "switch.tv_plug": { state: "on", attributes: { friendly_name: "TV plug" } },
+        "switch.firestick_plug": { state: "off", attributes: { friendly_name: "Firestick plug" } },
+        "switch.heater_plug": { state: "off", attributes: { friendly_name: "Heater plug" } },
         "switch.kettle": { state: "off", attributes: { friendly_name: "Kettle" } },
       },
       callWS: async (msg) => {
@@ -105,7 +108,8 @@ async function mount({ role = "admin", dark = false, width = 390, height = 844, 
           return null;
         }
         if (t === "fast_keys/learn") {
-          await new Promise((r) => setTimeout(r, 400));
+          // window.__holdKey keeps one key's prompt up until the test has seen it.
+          do await new Promise((r) => setTimeout(r, 100)); while (window.__holdKey === msg.command);
           return { learned: msg.command !== "menu", device: "Amazon Fire TV Remote" };
         }
         return null;
@@ -715,9 +719,11 @@ test("Fire TV fast keys: learn each key from the TV's own remote", async () => {
   await fast.getByText("Have the Fire TV's own remote?").waitFor();
   await fast.scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(shots, "25-fast-keys-off.png") });
+  await page.evaluate(() => (window.__holdKey = "down"));
   await fast.locator("button", { hasText: "Learn from the TV's remote" }).click();
   await fast.getByText("Press Down on the TV's own remote now").waitFor();
   await page.screenshot({ path: join(shots, "26-fast-keys-learning.png") });
+  await page.evaluate(() => (window.__holdKey = null));
   await fast.getByText("10 fast keys learned.").waitFor({ timeout: 10000 });
   const asked = await page.evaluate(() => window.__calls.filter((m) => m.type === "remote_ua/fast_keys/learn").map((m) => m.command));
   assert.deepEqual(asked, ["up", "down", "left", "right", "ok", "back", "home", "menu", "play_pause", "rewind", "fast_forward"]);
@@ -963,5 +969,45 @@ test("layout: lights and controls can be moved or hidden like any section", asyn
   await c.getByRole("button", { name: "Save my layout" }).click();
   const save = await page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/layout/save"));
   assert.equal(save.layout.sections.find((s) => s.id === "lights").hidden, true);
+  await page.close();
+});
+
+test("room plugs: media ones show; on takes a tap, off takes two", async () => {
+  const page = await mount({ role: "user" });
+  const c = card(page);
+  const plugs = c.locator('.section[data-section="plugs"]');
+  await plugs.waitFor();
+  assert.deepEqual(await plugs.locator("button").evaluateAll((els) => els.map((e) => e.title)), ["Firestick plug", "TV plug"]);
+  await plugs.screenshot({ path: join(shots, "32-room-plugs.png") });
+  await plugs.locator('button[title="Firestick plug"]').click();
+  const tv = plugs.locator('button[title="TV plug"]');
+  await tv.click();
+  await plugs.getByText("Tap again to turn off").waitFor();
+  assert.deepEqual(await controlCalls(page), [{ target: "switch.firestick_plug", action: "turn_on" }], "one tap doesn't cut the TV's power");
+  await plugs.screenshot({ path: join(shots, "33-room-plugs-confirm.png") });
+  // Left alone, it forgets the first tap.
+  await plugs.getByText("Tap again to turn off").waitFor({ state: "detached", timeout: 6000 });
+  await tv.click();
+  assert.equal((await controlCalls(page)).length, 1);
+  await tv.click();
+  assert.deepEqual((await controlCalls(page))[1], { target: "switch.tv_plug", action: "turn_off" });
+  await page.close();
+});
+
+test("room setup: add or hide a plug with a tick", async () => {
+  const page = await mount({ role: "admin" });
+  const c = card(page);
+  await c.locator('button[title="Edit"]').click();
+  await c.locator(".panel .tab", { hasText: "Room setup" }).click();
+  const plugs = c.locator('ua-room-panel [data-setup="plugs"]');
+  await c.locator("ua-room-panel h3", { hasText: "Room plugs" }).scrollIntoViewIfNeeded();
+  const box = (name) => plugs.locator(".row", { hasText: name }).locator("input");
+  assert.deepEqual([await box("TV plug").isChecked(), await box("Firestick plug").isChecked(), await box("Heater plug").isChecked()], [true, true, false]);
+  await plugs.screenshot({ path: join(shots, "34-setup-plugs.png") });
+  const last = () => page.evaluate(() => window.__calls.findLast((m) => m.type === "remote_ua/room/update").plugs);
+  await box("Heater plug").check();
+  assert.deepEqual(await last(), { enabled: true, show: ["switch.heater_plug"], hide: [] });
+  await box("TV plug").uncheck();
+  assert.deepEqual(await last(), { enabled: true, show: [], hide: ["switch.tv_plug"] });
   await page.close();
 });

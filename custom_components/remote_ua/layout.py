@@ -172,15 +172,17 @@ def full_template() -> dict[str, Any]:
 
 #: Sections for Home Assistant entities rather than a device's commands.
 LIGHTS_SECTION: Final = {"id": "lights", "lights": True}
+PLUGS_SECTION: Final = {"id": "plugs", "plugs": True}
 ENTITIES_SECTION: Final = {"id": "entities", "entities": True}
 #: Small sections at the top that the room lights sit straight after.
 _TOP = ("actions", "power", "input")
 
 
 def with_controls(layout: dict[str, Any] | None) -> dict[str, Any]:
-    """Add the lights and entity sections to a layout saved before they existed.
+    """Add the lights, plugs and entity sections to a layout saved before they existed.
 
-    Lights go under the top row (actions, power, input), entities at the end.
+    Lights go under the top row (actions, power, input), entities at the
+    end, and plugs just above them, away from the buttons pressed most.
     A layout that has them, shown or hidden, is left alone.
     """
     sections = list((layout or {}).get("sections", []))
@@ -194,6 +196,9 @@ def with_controls(layout: dict[str, Any] | None) -> dict[str, Any]:
         sections.insert(at, dict(LIGHTS_SECTION))
     if not any(s.get("entities") for s in sections):
         sections.append(dict(ENTITIES_SECTION))
+    if not any(s.get("plugs") for s in sections):
+        at = next(i for i, s in enumerate(sections) if s.get("entities"))
+        sections.insert(at, dict(PLUGS_SECTION))
     return {**(layout or {}), "sections": sections}
 
 
@@ -271,11 +276,12 @@ def resolve_layout(
     focus: str | None = None,
     lights: list[str] | None = None,
     controls: list[dict[str, Any]] | None = None,
+    plugs: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Turn a template into concrete sections for a room.
 
     A role slot whose role nothing in the room serves is hidden, and so are
-    the lights and entity sections when the room has none.
+    the lights, plugs and entity sections when the room has none.
     """
     out: list[dict[str, Any]] = []
     roles = role_assignments(room, devices, focus)
@@ -289,14 +295,16 @@ def resolve_layout(
             if lights:
                 out.append({"id": sid, "kind": "lights", "entity_ids": list(lights), "buttons": []})
             continue
-        if section.get("entities"):
-            if controls:
+        if section.get("plugs") or section.get("entities"):
+            kind = "plugs" if section.get("plugs") else "entities"
+            items = plugs if kind == "plugs" else controls
+            if items:
                 out.append(
                     {
                         "id": sid,
-                        "kind": "entities",
+                        "kind": kind,
                         "title": section.get("title"),
-                        "controls": list(controls),
+                        "controls": list(items),
                         "buttons": [],
                     }
                 )
